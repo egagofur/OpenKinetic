@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>OpenKinetic memakai mikrofon untuk membuat subtitle animasi dari suara Anda. Audio diproses di perangkat ini dan tidak disimpan.</string>
+  <key>NSAudioCaptureUsageDescription</key>
+  <string>OpenKinetic menangkap audio sistem untuk membuat subtitle animasi dari suara aplikasi lain. Audio diproses di perangkat ini dan tidak disimpan.</string>
+</dict>
+</plist>

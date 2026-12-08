@@ -1,6 +1,7 @@
 //! Audio capture types. Callbacks only copy into pre-sized buffers (Requirement 3.5);
 //! downmix, resampling and framing happen on the Normalizer thread.
 
+pub mod loopback;
 pub mod microphone;
 pub mod normalizer;
 

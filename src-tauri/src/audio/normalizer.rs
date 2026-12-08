@@ -74,7 +74,7 @@ impl Normalizer {
                 self.mono_in.push(frame.iter().sum::<f32>() * inv);
             }
             while self.mono_in.len() >= self.in_chunk {
-                let r = self.resampler.as_mut().expect("resampler present");
+                let Some(r) = self.resampler.as_mut() else { break };
                 let input = InterleavedSlice::new(&self.mono_in[..self.in_chunk], 1, self.in_chunk).expect("input size");
                 let out_cap = self.resample_out.len();
                 let mut output = InterleavedSlice::new_mut(&mut self.resample_out, 1, out_cap).expect("output size");

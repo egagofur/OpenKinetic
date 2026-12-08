@@ -28,24 +28,24 @@
   - [x] 0.7 Jalankan semua test sampai lulus, commit
   - _Requirements: 13, 14, 15, 16_
 
-- [ ] 1. Normalizer dan FrameRing
-  - [ ] 1.1 Tulis test gagal: `ring_matches_vecdeque_model`, `normalizer_outputs_fixed_frames_for_any_rate_and_channels`, `normalizer_survives_rate_change_mid_stream`, `callback_push_does_not_allocate`
-  - [ ] 1.2 Implementasi `FrameRing`, `Normalizer`, `AudioFrame` (512 sampel, 16 kHz, mono, float32), `AudioSource`, `AudioError`
-  - [ ] 1.3 Jalankan sampai lulus, commit
+- [x] 1. Normalizer dan FrameRing
+  - [x] 1.1 Tulis test gagal: `ring_matches_vecdeque_model`, `normalizer_outputs_fixed_frames_for_any_rate_and_channels`, `normalizer_survives_rate_change_mid_stream`, `callback_push_does_not_allocate`
+  - [x] 1.2 Implementasi `FrameRing`, `Normalizer`, `AudioFrame` (512 sampel, 16 kHz, mono, float32), `AudioSource`, `AudioError`
+  - [x] 1.3 Jalankan sampai lulus, commit
   - _Requirements: 3, 1.4_
 
-- [ ] 2. Microphone Capture (CPAL)
-  - [ ] 2.1 Tulis test gagal dengan `DeviceEnumerator` palsu: `no_input_device_reports_no_input_device`, `permission_denied_names_the_microphone_permission`, `device_lost_stops_session_without_panic`
-  - [ ] 2.2 Implementasi `MicrophoneSource` dan `DeviceEnumerator`
-  - [ ] 2.3 Jalankan sampai lulus, commit
+- [x] 2. Microphone Capture (CPAL)
+  - [x] 2.1 Tulis test gagal dengan `DeviceEnumerator` palsu: `no_input_device_reports_no_input_device`, `permission_denied_names_the_microphone_permission`, `device_lost_stops_session_without_panic`
+  - [x] 2.2 Implementasi `MicrophoneSource` dan `DeviceEnumerator`
+  - [x] 2.3 Jalankan sampai lulus, commit
   - _Requirements: 2_
 
-- [ ] 3. System Audio Capture (Loopback)
-  - [ ] 3.1 Tulis test gagal: `backend_selection_by_version`, `permission_denied_names_the_missing_permission`
-  - [ ] 3.2 Implementasi `select_loopback_backend` dan `LoopbackSource` (ScreenCaptureKit untuk macOS 13 sampai 14.1, Process Taps untuk 14.2 ke atas)
-  - [ ] 3.3 Tambah `NSAudioCaptureUsageDescription` dan `NSMicrophoneUsageDescription` ke `Info.plist`, tulis `docs/permissions.md`
+- [x] 3. System Audio Capture (Loopback)
+  - [x] 3.1 Tulis test gagal: `backend_selection_by_version`, `permission_denied_names_the_missing_permission`
+  - [x] 3.2 Implementasi `select_loopback_backend` dan `LoopbackSource` (ScreenCaptureKit untuk macOS 13 sampai 14.1, Process Taps untuk 14.2 ke atas)
+  - [x] 3.3 Tambah `NSAudioCaptureUsageDescription` dan `NSMicrophoneUsageDescription` ke `Info.plist`, tulis `docs/permissions.md`
   - [ ] 3.4 Uji manual `#[ignore]` pada build `.app` bertanda tangan ad-hoc: capture 5 detik, `stop()` kurang dari 1 detik
-  - [ ] 3.5 Jalankan sampai lulus, commit
+  - [x] 3.5 Jalankan sampai lulus, commit
   - _Requirements: 1_
 
 - [ ] 4. VAD (Silero + Segmenter)
