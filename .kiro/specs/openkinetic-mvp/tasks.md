@@ -54,10 +54,10 @@
   - [x] 4.3 Jalankan sampai lulus, commit
   - _Requirements: 4_
 
-- [ ] 5. SpeechEngine, tipe, dan MockEngine
-  - [ ] 5.1 Tulis test gagal untuk kontrak `SpeechEngine`: `exactly_one_final_per_segment` pada MockEngine (P11)
-  - [ ] 5.2 Implementasi trait `SpeechEngine`, `EngineConfig`, `Hypothesis`, `Token`, `SegmentId`, `SpeechError`, `MockEngine`, `create_engine`; pindahkan `SegmentId` sementara dari Task 4
-  - [ ] 5.3 Jalankan sampai lulus, commit
+- [x] 5. SpeechEngine, tipe, dan MockEngine
+  - [x] 5.1 Tulis test gagal untuk kontrak `SpeechEngine`: `exactly_one_final_per_segment` pada MockEngine (P11)
+  - [x] 5.2 Implementasi trait `SpeechEngine`, `EngineConfig`, `Hypothesis`, `Token`, `SegmentId`, `SpeechError`, `MockEngine`, `create_engine`; pindahkan `SegmentId` sementara dari Task 4
+  - [x] 5.3 Jalankan sampai lulus, commit
   - _Requirements: 5_
 
 - [ ] 6. Reconciler
