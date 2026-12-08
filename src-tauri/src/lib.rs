@@ -41,6 +41,7 @@ pub fn run() {
             commands::session::start_session,
             commands::session::stop_session,
             commands::session::latency_samples_ms,
+            commands::session::app_info,
             commands::subscribe::subscribe_events,
         ])
         .build(tauri::generate_context!())

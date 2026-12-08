@@ -123,11 +123,11 @@
   - [x] 14.4 Jalankan sampai lulus, commit
   - _Requirements: 12_
 
-- [ ] 15. Panel kontrol minimal dan alur izin
-  - [ ] 15.1 Tulis test gagal: `start_failure_shows_component_and_hint`, `restart_after_failure_begins_clean`, `stop_clears_all_session_state`, `control_panel_has_one_primary_button`, `focus_ring_visible_on_all_controls`
-  - [ ] 15.2 Implementasi `Button`, `Select`, `StatusPill` (masing-masing dengan `*.meta.json`), `ControlPanel`, `useSession`, `sessionStore`; flag CLI `--source`, `--engine`, `--port`, `--no-overlay` (D6)
-  - [ ] 15.3 Jalankan `npm run validate:ui`; checklist visual manual (Task 12.4)
-  - [ ] 15.4 Jalankan sampai lulus, commit
+- [x] 15. Panel kontrol minimal dan alur izin
+  - [x] 15.1 Tulis test gagal: `start_failure_shows_component_and_hint`, `restart_after_failure_begins_clean`, `stop_clears_all_session_state`, `control_panel_has_one_primary_button`, `focus_ring_visible_on_all_controls`
+  - [x] 15.2 Implementasi `Button`, `Select`, `StatusPill` di `src/components/ui/` (masing-masing dengan `*.meta.json`; folder `ui/` dipilih karena validator menganggapnya primitif), `ControlPanel`, `useSession`, `sessionStore`; flag CLI `--source`, `--engine`, `--port`, `--no-overlay` (D6)
+  - [x] 15.3 Jalankan `pnpm validate:ui`; render Chromium 420x520 terang dan gelap (dicek). Checklist lengkap Task 12.4 masih terbuka
+  - [x] 15.4 Jalankan sampai lulus, commit
   - _Requirements: 14, 16_
 
 - [ ] 16. Audit privasi, error end-to-end, dan CI

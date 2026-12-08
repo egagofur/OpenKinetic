@@ -1,0 +1,17 @@
+{
+  "component": "Select",
+  "aliases": ["dropdown", "picker", "option list"],
+  "replaces": ["<select>"],
+  "whenToUse": [
+    "Choosing one value from a short fixed list, such as the audio source or the speech engine"
+  ],
+  "whenNotToUse": [
+    "Free text: use a text input",
+    "Lists of more than about 12 items: use a searchable combobox",
+    "Triggering an action: use <Button />"
+  ],
+  "limits": {
+    "maxLabelChars": 24
+  },
+  "example": "<Select label=\"Sumber suara\" options={[{ value: \"mic\", label: \"Mikrofon\" }]} />"
+}

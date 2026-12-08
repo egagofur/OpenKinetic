@@ -1,0 +1,18 @@
+{
+  "component": "Button",
+  "aliases": ["CTA", "action button", "submit button"],
+  "replaces": ["<button>"],
+  "whenToUse": [
+    "Triggering an action such as starting or stopping a caption session"
+  ],
+  "whenNotToUse": [
+    "Navigating to another page or URL: use a link",
+    "Choosing between options: use <Select />",
+    "Icon-only triggers without text: add an aria-label and keep the 40px hit area"
+  ],
+  "limits": {
+    "maxPrimaryPerView": 1,
+    "maxLabelChars": 24
+  },
+  "example": "<Button variant=\"primary\">Mulai</Button>"
+}

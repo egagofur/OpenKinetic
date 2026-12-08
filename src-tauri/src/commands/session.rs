@@ -82,6 +82,31 @@ pub fn stop_session(state: State<'_, AppState>) {
     state.manager.stop();
 }
 
+#[derive(serde::Serialize)]
+pub struct AppInfo {
+    pub port: u16,
+    pub overlay: bool,
+    pub source: &'static str,
+    pub engine: &'static str,
+}
+
+/// Defaults the control panel shows before the user changes anything.
+#[tauri::command]
+pub fn app_info(state: State<'_, AppState>) -> AppInfo {
+    AppInfo {
+        port: state.cli.port,
+        overlay: state.cli.wants_overlay(),
+        source: match state.cli.source {
+            SourceChoice::Mic => "mic",
+            SourceChoice::System => "system",
+        },
+        engine: match state.cli.engine {
+            EngineKind::Whisper => "whisper",
+            EngineKind::Sherpa => "sherpa",
+        },
+    }
+}
+
 #[tauri::command]
 pub fn latency_samples_ms(state: State<'_, AppState>) -> Vec<f64> {
     state.manager.latency_samples_ms()

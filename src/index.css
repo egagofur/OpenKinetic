@@ -37,3 +37,30 @@ body {
   outline-offset: 2px;
   transition: none;
 }
+
+/* Press and hover feedback for controls. Only transform and opacity move, and hover sits behind a media query. */
+.ok-button {
+  transition:
+    transform var(--dur-press) var(--ease-out),
+    opacity var(--dur-hover) ease;
+}
+
+.ok-button:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ok-button:not(:disabled):hover {
+    opacity: 0.9;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ok-button {
+    transition: opacity var(--dur-hover) ease;
+  }
+
+  .ok-button:not(:disabled):active {
+    transform: none;
+  }
+}

@@ -9,13 +9,18 @@ import type { SubtitleSource } from "./types";
  */
 export class TauriChannelSource implements SubtitleSource {
   subscribe(on: (envelope: SubtitleEnvelope) => void): () => void {
-    const channel = new Channel<SubtitleEnvelope>();
     let open = true;
-    channel.onmessage = (env) => {
-      if (open) on(env);
-    };
-    // The backend forwarding thread ends by itself when this webview goes away.
-    void invoke("subscribe_events", { onEvent: channel });
+    try {
+      const channel = new Channel<SubtitleEnvelope>();
+      channel.onmessage = (env) => {
+        if (open) on(env);
+      };
+      // The backend forwarding thread ends by itself when this webview goes away.
+      invoke("subscribe_events", { onEvent: channel }).catch((e: unknown) => console.error("subscribe_events failed", e));
+    } catch (e) {
+      // Outside the Tauri shell (a plain browser tab) there is no IPC. The page stays usable, just silent.
+      console.error("Tauri IPC unavailable", e);
+    }
     return () => {
       open = false;
     };

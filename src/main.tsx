@@ -1,12 +1,13 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
+import { ControlPanel } from "@/features/audio/ControlPanel";
 
 const root = document.getElementById("root");
 if (root) {
   createRoot(root).render(
     <StrictMode>
-      <main className="p-6">OpenKinetic</main>
+      <ControlPanel />
     </StrictMode>,
   );
 }

@@ -1,0 +1,16 @@
+{
+  "component": "StatusPill",
+  "aliases": ["badge", "status tag", "state label"],
+  "replaces": [],
+  "whenToUse": [
+    "Showing the current session state in one or two words, such as Siap, Berjalan or Gagal"
+  ],
+  "whenNotToUse": [
+    "Explaining an error: show the message and hint as text",
+    "Navigation or actions: use <Button />"
+  ],
+  "limits": {
+    "maxLabelChars": 16
+  },
+  "example": "<StatusPill tone=\"active\">Berjalan</StatusPill>"
+}
