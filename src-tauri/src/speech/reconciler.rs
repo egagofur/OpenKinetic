@@ -177,6 +177,11 @@ impl Reconciler {
         out
     }
 
+    /// Segments that have received hypotheses but no final yet.
+    pub fn open_segments(&self) -> Vec<SegmentId> {
+        self.segments.iter().filter(|(_, s)| !s.finalized).map(|(id, _)| *id).collect()
+    }
+
     /// Starts a new session with no memory of the previous one (Requirement 14.3).
     pub fn reset(&mut self) {
         self.segments.clear();

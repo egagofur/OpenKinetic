@@ -118,6 +118,13 @@ pub struct RenderConfig {
     pub line_height: f32,
 }
 
+impl RenderConfig {
+    /// The built-in preset (`presets/default.json`).
+    pub fn default_preset() -> Self {
+        serde_json::from_str(include_str!("../../../presets/default.json")).expect("presets/default.json is valid")
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

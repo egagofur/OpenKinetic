@@ -89,10 +89,10 @@
   - [x] 9.5 Jalankan sampai lulus, commit
   - _Requirements: 8, 15_
 
-- [ ] 10. EventHub, SnapshotStore, dan Pipeline headless
-  - [ ] 10.1 Tulis test gagal: `snapshot_plus_stream_equals_full_stream`, `seq_is_gapless_and_snapshot_seq_matches`, `reset_matches_fresh_instance`, `first_word_latency_uses_injected_clock`, `fatal_error_stops_session_and_drops_buffers`
-  - [ ] 10.2 Implementasi `EventHub`, `SnapshotStore`, `Pipeline`, `SessionHandle`, `LatencyProbe`, `word_event_to_payload`
-  - [ ] 10.3 Jalankan sampai lulus (MockEngine dan audio palsu), commit
+- [x] 10. EventHub, SnapshotStore, dan Pipeline headless
+  - [x] 10.1 Tulis test gagal: `snapshot_plus_stream_equals_full_stream`, `seq_is_gapless_and_snapshot_seq_matches`, `reset_matches_fresh_instance`, `first_word_latency_uses_injected_clock`, `fatal_error_stops_session_and_drops_buffers`
+  - [x] 10.2 Implementasi `EventHub`, `SnapshotStore`, `Pipeline`, `SessionHandle`, `LatencyProbe`, `word_event_to_payload`
+  - [x] 10.3 Jalankan sampai lulus (MockEngine dan audio palsu), commit
   - _Requirements: 9, 13, 14, 15_
 
 - [ ] 11. Animation Engine (TypeScript)
