@@ -4,6 +4,8 @@
 pub mod contract;
 pub mod mock;
 pub mod reconciler;
+pub mod whisper;
+pub mod worker;
 
 use std::path::PathBuf;
 
@@ -80,6 +82,17 @@ pub trait SpeechEngine: Send {
     fn begin_segment(&mut self, id: SegmentId) -> Result<(), SpeechError>;
     /// Returns zero or one partial hypothesis. Partial scheduling belongs to the backend.
     fn push_frame(&mut self, id: SegmentId, frame: &AudioFrame) -> Result<Option<Hypothesis>, SpeechError>;
+    /// Pushes a batch of consecutive frames and returns the newest partial, if any. Backends override this to
+    /// run at most one inference per batch, so a backlog slows partials down instead of piling them up.
+    fn push_frames(&mut self, id: SegmentId, frames: &[AudioFrame]) -> Result<Option<Hypothesis>, SpeechError> {
+        let mut latest = None;
+        for f in frames {
+            if let Some(h) = self.push_frame(id, f)? {
+                latest = Some(h);
+            }
+        }
+        Ok(latest)
+    }
     /// Exactly one final hypothesis; its revision exceeds every partial of this segment.
     fn end_segment(&mut self, id: SegmentId) -> Result<Hypothesis, SpeechError>;
     fn abort_segment(&mut self, id: SegmentId);
@@ -112,7 +125,7 @@ pub fn create_engine(cfg: &EngineConfig) -> Result<Box<dyn SpeechEngine>, Speech
         return Err(SpeechError::ModelLoadFailed { path: cfg.model_path.clone(), reason: "path does not exist".into() });
     }
     match cfg.kind {
-        EngineKind::Whisper => Err(SpeechError::BackendUnavailable { name: "whisper" }),
+        EngineKind::Whisper => Ok(Box::new(whisper::WhisperBackend::new(cfg)?)),
         EngineKind::Sherpa => Err(SpeechError::BackendUnavailable { name: "sherpa" }),
     }
 }

@@ -66,11 +66,11 @@
   - [x] 6.3 Jalankan sampai lulus, commit
   - _Requirements: 9_
 
-- [ ] 7. Whisper_Backend dan SpeechWorker
-  - [ ] 7.1 Tulis test gagal: `partial_scheduled_every_500ms_of_audio`, `exactly_one_final_per_segment`, `groups_subword_tokens_into_words`, `inference_failure_aborts_only_that_segment`, `worker_coalesces_backlog_before_inference`
-  - [ ] 7.2 Implementasi `WhisperBackend` (`language = "id"`, word timestamps) dan `SpeechWorker`
-  - [ ] 7.3 Uji model nyata `#[ignore]`: `word_timestamps_present`
-  - [ ] 7.4 Jalankan sampai lulus, commit
+- [x] 7. Whisper_Backend dan SpeechWorker
+  - [x] 7.1 Tulis test gagal: `partial_scheduled_every_500ms_of_audio`, `exactly_one_final_per_segment`, `groups_subword_tokens_into_words`, `inference_failure_aborts_only_that_segment`, `worker_coalesces_backlog_before_inference`
+  - [x] 7.2 Implementasi `WhisperBackend` (`language = "id"`, word timestamps) dan `SpeechWorker`
+  - [x] 7.3 Uji model nyata `#[ignore]`: `word_timestamps_present`
+  - [x] 7.4 Jalankan sampai lulus, commit
   - _Requirements: 5, 6_
 
 - [ ] 8. Sherpa_Backend
