@@ -39,3 +39,25 @@ cargo run --release --bin okbench -- --dataset <dir> --whisper ../models/ggml-sm
 ```
 
 Hasil JSON memuat mesin uji dan ukuran model (Requirement 15.2). Jangan unggah rekaman orang lain.
+
+## Perbandingan model dan optimasi encoder (2026-12-08)
+
+Dataset yang sama (dengan satu klip panjang 22 detik ditambahkan: `long-id`), mesin Apple M1, jalur `okbench`. Semua klip TTS Damayanti, jadi angka ini hanya menunjukkan urutan kasar antar model, bukan akurasi pada suara manusia.
+
+| Model | WER | WER `mixed-id-en` | RTF p50 | Kata pertama p50 | Cocok untuk live? |
+|---|---|---|---|---|---|
+| Whisper tiny | 34% | 47% | 0,48 | 1,7 s | Cepat tapi terlalu salah dan tidak stabil (1,8 revisi per kata) |
+| Whisper base | 13,5% | 21% | 0,33 | 0,6 s | Ya |
+| **Whisper small** | **7,1%** | 12,5% | 0,72 | 0,7 s | **Ya, dipilih sebagai default bila ada** |
+| Whisper large-v3-turbo q5_0 | 5,4% | 8,3% | 10,1 | 5,3 s | Tidak: 10 kali lebih lambat dari ucapan |
+| Sherpa Qwen3-ASR 0.6B int8 | 16,9% | 31% | 3,1 | 1,3 s | Hanya untuk final; clean-id 3% (terbaik), istilah Inggris lemah |
+
+### Optimasi `trim_encoder` (Whisper tiny, base, small)
+
+Whisper menambah padding setiap klip hingga 30 detik sebelum encoder. Memotong jendela encoder sesuai panjang audio (`audio_ctx`) memberi pada small: kata pertama 1,6 s menjadi 0,7 s, RTF 2,5 menjadi 0,7, dengan WER sama (8,3%). Pada large-v3-turbo opsi ini merusak hasil (WER 125%), jadi hanya dipakai untuk lebar encoder sampai 768 (`trim_supported`).
+
+### Catatan
+
+- Default model Whisper sekarang: small, lalu base, lalu tiny. Model besar hanya dipakai lewat `--model`.
+- Qwen3-ASR dan large-v3-turbo menarik untuk kualitas, tetapi pada M1 ini terlalu lambat untuk partial real-time. Pendekatan hibrida (small untuk partial, model besar untuk final) belum dicoba.
+- Hasil antar jalan bisa berbeda beberapa poin. Untuk keputusan, ukur ulang dengan rekaman nyata (lihat bagian "Cara mengukur yang benar").

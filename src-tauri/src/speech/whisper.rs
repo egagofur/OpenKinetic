@@ -65,6 +65,21 @@ pub struct WhisperTranscriber {
     state: whisper_rs::WhisperState,
     language: String,
     threads: i32,
+    trim_encoder: bool,
+}
+
+/// Encoder frames for `samples` of 16 kHz audio: 50 per second, plus two seconds of slack, within whisper's
+/// 30 s (1500 frame) window. Whisper pads every clip to 30 s by default, which makes a 2 s partial cost as
+/// much as a 30 s one.
+/// Trimming was checked on tiny, base and small (encoder width 384, 512, 768). On large-v3-turbo it turns the
+/// transcript into garbage (125% WER on the smoke set), so wider encoders keep whisper's padded window.
+pub fn trim_supported(audio_state: i32) -> bool {
+    audio_state <= 768
+}
+
+pub fn audio_ctx_for(samples: usize) -> i32 {
+    let frames = (samples as f64 / 16_000.0 * 50.0).ceil() as i32 + 100;
+    frames.clamp(256, 1500)
 }
 
 impl WhisperTranscriber {
@@ -74,9 +89,10 @@ impl WhisperTranscriber {
         let path = cfg.model_path.to_str().ok_or_else(|| fail("path is not valid UTF-8".into()))?;
         let ctx = whisper_rs::WhisperContext::new_with_params(path, whisper_rs::WhisperContextParameters::default())
             .map_err(|e| fail(e.to_string()))?;
+        let trim_encoder = cfg.trim_encoder && trim_supported(ctx.model_n_audio_state());
         let state = ctx.create_state().map_err(|e| fail(e.to_string()))?;
         let threads = std::thread::available_parallelism().map_or(4, |n| n.get().min(8)) as i32;
-        Ok(Self { state, language: cfg.language.clone(), threads })
+        Ok(Self { state, language: cfg.language.clone(), threads, trim_encoder })
     }
 }
 
@@ -92,6 +108,9 @@ impl Transcriber for WhisperTranscriber {
         params.set_token_timestamps(true);
         params.set_suppress_blank(true);
         params.set_suppress_nst(true);
+        if self.trim_encoder {
+            params.set_audio_ctx(audio_ctx_for(audio.len()));
+        }
         params.set_print_special(false);
         params.set_print_progress(false);
         params.set_print_realtime(false);
@@ -138,6 +157,21 @@ mod tests {
             got,
             vec![("production,".into(), 100, 410), ("ke".into(), 450, 600), ("Next.js".into(), 700, 950)]
         );
+    }
+
+    #[test]
+    fn trimming_is_limited_to_the_encoder_widths_that_were_checked() {
+        assert!([384, 512, 768].iter().all(|w| trim_supported(*w)));
+        assert!(![1024, 1280].iter().any(|w| trim_supported(*w)), "medium is unchecked, large breaks");
+    }
+
+    #[test]
+    fn audio_ctx_follows_the_audio_length_within_whispers_window() {
+        assert_eq!(audio_ctx_for(0), 256);
+        assert_eq!(audio_ctx_for(16_000 * 2), 256, "2 s of audio is 100 frames + 100 slack, floored at 256");
+        assert_eq!(audio_ctx_for(16_000 * 10), 600);
+        assert_eq!(audio_ctx_for(16_000 * 29), 1500, "never above the 30 s window");
+        assert_eq!(audio_ctx_for(16_000 * 60), 1500);
     }
 
     #[test]

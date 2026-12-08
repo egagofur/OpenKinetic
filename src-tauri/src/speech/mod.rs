@@ -113,11 +113,13 @@ pub struct EngineConfig {
     /// "id" for Indonesian (assumption A1).
     pub language: String,
     pub partial_interval_ms: u32,
+    /// Whisper only: shorten the encoder window to the audio that exists instead of a padded 30 s.
+    pub trim_encoder: bool,
 }
 
 impl EngineConfig {
     pub fn new(kind: EngineKind, model_path: impl Into<PathBuf>) -> Self {
-        Self { kind, model_path: model_path.into(), language: "id".into(), partial_interval_ms: 500 }
+        Self { kind, model_path: model_path.into(), language: "id".into(), partial_interval_ms: 500, trim_encoder: true }
     }
 }
 

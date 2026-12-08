@@ -1,9 +1,8 @@
 //! Sherpa-ONNX backend (Requirement 7) through the official `sherpa-onnx` crate.
 //!
 //! D12: no streaming Indonesian model is known, so this backend runs an offline model and gets partials by
-//! re-inference, exactly like Whisper (see `reinference`). The model directory layout accepted today is the
-//! Whisper export shipped by sherpa-onnx (`*encoder*.onnx`, `*decoder*.onnx`, `*tokens.txt`). Other offline
-//! families (Dolphin, Qwen3-ASR) can be added after the benchmark (Task 9) shows they are worth it.
+//! re-inference, exactly like Whisper (see `reinference`). Two model layouts are recognised (see `Layout`):
+//! the Whisper export and the Qwen3-ASR family, which lists Indonesian among its languages.
 
 use std::path::{Path, PathBuf};
 
@@ -92,25 +91,65 @@ fn find(dir: &Path, needle: &str, ext: &str) -> Option<PathBuf> {
     hits.into_iter().next()
 }
 
+/// The model families this backend knows how to configure, recognised by the files in the model directory.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Layout {
+    /// `*encoder*.onnx`, `*decoder*.onnx`, `*tokens.txt` (the sherpa-onnx Whisper export).
+    Whisper { encoder: PathBuf, decoder: PathBuf, tokens: PathBuf },
+    /// `conv_frontend.onnx`, `*encoder*.onnx`, `*decoder*.onnx`, `tokenizer/` (Qwen3-ASR and Rumble-2-Flash).
+    Qwen3 { conv_frontend: PathBuf, encoder: PathBuf, decoder: PathBuf, tokenizer: PathBuf },
+}
+
+pub fn detect_layout(dir: &Path) -> Result<Layout, String> {
+    if !dir.is_dir() {
+        return Err("expected a model directory".into());
+    }
+    let need = |what: &str, needle: &str, ext: &str| find(dir, needle, ext).ok_or_else(|| format!("no {what} in the model directory"));
+    if dir.join("conv_frontend.onnx").is_file() {
+        let tokenizer = dir.join("tokenizer");
+        if !tokenizer.is_dir() {
+            return Err("no tokenizer/ folder in the model directory".into());
+        }
+        return Ok(Layout::Qwen3 {
+            conv_frontend: dir.join("conv_frontend.onnx"),
+            encoder: need("*encoder*.onnx", "encoder", ".onnx")?,
+            decoder: need("*decoder*.onnx", "decoder", ".onnx")?,
+            tokenizer,
+        });
+    }
+    Ok(Layout::Whisper {
+        encoder: need("*encoder*.onnx", "encoder", ".onnx")?,
+        decoder: need("*decoder*.onnx", "decoder", ".onnx")?,
+        tokens: need("*tokens.txt", "tokens", ".txt")?,
+    })
+}
+
 impl SherpaTranscriber {
     pub fn load(cfg: &EngineConfig) -> Result<Self, SpeechError> {
         let fail = |reason: String| SpeechError::ModelLoadFailed { path: cfg.model_path.clone(), reason };
-        let dir = &cfg.model_path;
-        if !dir.is_dir() {
-            return Err(fail("expected a model directory".into()));
-        }
-        let encoder = find(dir, "encoder", ".onnx").ok_or_else(|| fail("no *encoder*.onnx in the model directory".into()))?;
-        let decoder = find(dir, "decoder", ".onnx").ok_or_else(|| fail("no *decoder*.onnx in the model directory".into()))?;
-        let tokens = find(dir, "tokens", ".txt").ok_or_else(|| fail("no *tokens.txt in the model directory".into()))?;
         let s = |p: &Path| p.to_str().map(String::from).ok_or_else(|| fail("path is not valid UTF-8".into()));
 
         let mut c = OfflineRecognizerConfig::default();
-        c.model_config.whisper.encoder = Some(s(&encoder)?);
-        c.model_config.whisper.decoder = Some(s(&decoder)?);
-        c.model_config.whisper.language = Some(cfg.language.clone());
-        c.model_config.whisper.task = Some("transcribe".into());
-        c.model_config.whisper.enable_token_timestamps = true;
-        c.model_config.tokens = Some(s(&tokens)?);
+        match detect_layout(&cfg.model_path).map_err(fail)? {
+            Layout::Whisper { encoder, decoder, tokens } => {
+                c.model_config.whisper.encoder = Some(s(&encoder)?);
+                c.model_config.whisper.decoder = Some(s(&decoder)?);
+                c.model_config.whisper.language = Some(cfg.language.clone());
+                c.model_config.whisper.task = Some("transcribe".into());
+                c.model_config.whisper.enable_token_timestamps = true;
+                c.model_config.tokens = Some(s(&tokens)?);
+            }
+            Layout::Qwen3 { conv_frontend, encoder, decoder, tokenizer } => {
+                let q = &mut c.model_config.qwen3_asr;
+                q.conv_frontend = Some(s(&conv_frontend)?);
+                q.encoder = Some(s(&encoder)?);
+                q.decoder = Some(s(&decoder)?);
+                q.tokenizer = Some(s(&tokenizer)?);
+                // Room for a 30 s segment of Indonesian (about 100 to 200 tokens).
+                q.max_total_len = 1024;
+                q.max_new_tokens = 512;
+            }
+        }
         c.model_config.num_threads = std::thread::available_parallelism().map_or(4, |n| n.get().min(8)) as i32;
         c.model_config.debug = false;
         c.model_config.provider = Some("cpu".into());
@@ -221,6 +260,36 @@ mod tests {
         let f = AudioFrame { samples: [0.0; FRAME_SAMPLES], seq: 1, captured_at: Instant::now() };
         e.push_frame(SegmentId(9), &f).unwrap();
         assert_eq!(e.end_segment(SegmentId(9)).unwrap().timestamp_quality, TimestampQuality::Approximate);
+    }
+
+    fn tmp_dir(name: &str, files: &[&str], dirs: &[&str]) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("ok-sherpa-{}-{name}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        for f in files {
+            std::fs::write(d.join(f), b"x").unwrap();
+        }
+        for x in dirs {
+            std::fs::create_dir_all(d.join(x)).unwrap();
+        }
+        d
+    }
+
+    #[test]
+    fn layout_is_detected_from_the_files() {
+        let w = tmp_dir("w", &["tiny-encoder.onnx", "tiny-encoder.int8.onnx", "tiny-decoder.onnx", "tiny-tokens.txt"], &[]);
+        match detect_layout(&w).unwrap() {
+            Layout::Whisper { encoder, tokens, .. } => {
+                assert!(encoder.to_string_lossy().contains("int8"), "the int8 export is preferred");
+                assert!(tokens.ends_with("tiny-tokens.txt"));
+            }
+            other => panic!("{other:?}"),
+        }
+        let q = tmp_dir("q", &["conv_frontend.onnx", "encoder.int8.onnx", "decoder.int8.onnx"], &["tokenizer"]);
+        assert!(matches!(detect_layout(&q).unwrap(), Layout::Qwen3 { .. }));
+        let no_tok = tmp_dir("qn", &["conv_frontend.onnx", "encoder.int8.onnx", "decoder.int8.onnx"], &[]);
+        assert!(detect_layout(&no_tok).unwrap_err().contains("tokenizer"));
+        assert!(detect_layout(&tmp_dir("empty", &[], &[])).unwrap_err().contains("encoder"));
     }
 
     #[test]

@@ -1,6 +1,6 @@
 //! `okbench`: compares the STT backends on a dataset (Requirement 8).
 //!
-//! okbench --dataset <dir> [--whisper <model.bin>] [--sherpa <model-dir>] [--lang id] [--out <dir>]
+//! okbench --dataset <dir> [--whisper <model.bin>] [--sherpa <model-dir>] [--lang id] [--no-trim] [--out <dir>]
 
 use std::path::PathBuf;
 
@@ -16,6 +16,7 @@ fn main() {
     let mut args = std::env::args().skip(1);
     let (mut dataset, mut whisper, mut sherpa, mut out) = (None, None, None, PathBuf::from("."));
     let mut lang = "id".to_string();
+    let mut no_trim = false;
     while let Some(a) = args.next() {
         let mut next = || args.next().unwrap_or_else(|| usage());
         match a.as_str() {
@@ -23,6 +24,7 @@ fn main() {
             "--whisper" => whisper = Some(PathBuf::from(next())),
             "--sherpa" => sherpa = Some(PathBuf::from(next())),
             "--lang" => lang = next(),
+            "--no-trim" => no_trim = true,
             "--out" => out = PathBuf::from(next()),
             _ => usage(),
         }
@@ -37,6 +39,7 @@ fn main() {
         if let Some(model) = model {
             let mut cfg = EngineConfig::new(kind, model);
             cfg.language = lang.clone();
+            cfg.trim_encoder = !no_trim;
             specs.push(EngineSpec::from_config(name, &cfg));
         }
     }
