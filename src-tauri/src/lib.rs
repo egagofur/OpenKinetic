@@ -10,6 +10,7 @@ pub mod metrics;
 pub mod overlay;
 pub mod pipeline;
 pub mod redact;
+pub mod server;
 pub mod session;
 pub mod testing;
 pub mod speech;
@@ -31,7 +32,8 @@ pub fn run() {
             use std::sync::Arc;
             let hub = events::hub::EventHub::new(Arc::new(events::RealMonoClock::new()), 1024);
             let overlay = overlay::TauriOverlay(app.handle().clone());
-            let manager = session::SessionManager::new(hub, Arc::new(metrics::LatencyProbe::new()), Box::new(overlay));
+            let servers = server::RealServerStarter { port: cli.port, assets: Arc::new(server::assets::EmbeddedAssets) };
+            let manager = session::SessionManager::new(hub, Arc::new(metrics::LatencyProbe::new()), Box::new(overlay), Box::new(servers));
             tauri::Manager::manage(app, commands::AppState { manager, cli: cli.clone(), models_dir: models_dir.clone() });
             Ok(())
         })

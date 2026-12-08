@@ -1,5 +1,6 @@
 //! Starts and stops sessions and keeps the overlay in step with them (Requirement 11.4, 11.5, 14.3).
 
+use std::net::SocketAddr;
 use std::sync::{Arc, Mutex};
 
 use crate::cli::CliArgs;
@@ -9,24 +10,56 @@ use crate::metrics::LatencyProbe;
 use crate::overlay::Overlay;
 use crate::pipeline::{Pipeline, PipelineOpts, SessionHandle};
 
+/// A running local server. Dropping it shuts the server down.
+pub trait ServerGuard: Send {
+    fn addr(&self) -> Option<SocketAddr>;
+}
+
+/// Starts the server a session serves OBS from. Faked in tests.
+pub trait ServerStarter: Send + Sync {
+    fn start(&self, hub: Arc<EventHub>) -> Result<Box<dyn ServerGuard>, AppError>;
+}
+
+/// For sessions that need no server (tests, or a build without OBS output).
+pub struct NoServer;
+
+struct NoGuard;
+impl ServerGuard for NoGuard {
+    fn addr(&self) -> Option<SocketAddr> {
+        None
+    }
+}
+
+impl ServerStarter for NoServer {
+    fn start(&self, _: Arc<EventHub>) -> Result<Box<dyn ServerGuard>, AppError> {
+        Ok(Box::new(NoGuard))
+    }
+}
+
+struct Running {
+    handle: SessionHandle,
+    server: Box<dyn ServerGuard>,
+}
+
 pub struct SessionManager {
     pub hub: Arc<EventHub>,
     pub probe: Arc<LatencyProbe>,
     overlay: Box<dyn Overlay>,
-    current: Mutex<Option<SessionHandle>>,
+    servers: Box<dyn ServerStarter>,
+    current: Mutex<Option<Running>>,
 }
 
 impl SessionManager {
-    pub fn new(hub: Arc<EventHub>, probe: Arc<LatencyProbe>, overlay: Box<dyn Overlay>) -> Self {
-        Self { hub, probe, overlay, current: Mutex::new(None) }
+    pub fn new(hub: Arc<EventHub>, probe: Arc<LatencyProbe>, overlay: Box<dyn Overlay>, servers: Box<dyn ServerStarter>) -> Self {
+        Self { hub, probe, overlay, servers, current: Mutex::new(None) }
     }
 
-    fn lock(&self) -> std::sync::MutexGuard<'_, Option<SessionHandle>> {
+    fn lock(&self) -> std::sync::MutexGuard<'_, Option<Running>> {
         self.current.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     pub fn is_running(&self) -> bool {
-        self.lock().as_ref().is_some_and(|s| !s.is_finished())
+        self.lock().as_ref().is_some_and(|r| !r.handle.is_finished())
     }
 
     /// Starts a session. A session that is still running, or one that stopped by itself, is cleaned up first so
@@ -34,10 +67,14 @@ impl SessionManager {
     pub fn start(&self, opts: PipelineOpts, cli: &CliArgs) -> Result<String, AppError> {
         let mut cur = self.lock();
         if let Some(old) = cur.take() {
-            old.stop();
+            old.handle.stop();
+            drop(old.server);
             self.overlay.close();
         }
         let (w, h) = (opts.render_config.max_width_px, opts.render_config.max_height_px);
+        // The server comes first: if its port is taken the session never starts and no audio thread exists
+        // (Requirement 12.6).
+        let server = self.servers.start(self.hub.clone())?;
         let handle = Pipeline::start(opts, self.hub.clone(), self.probe.clone())?;
         let id = handle.session_id().to_string();
         if cli.wants_overlay() {
@@ -46,16 +83,22 @@ impl SessionManager {
                 crate::events::hub::EventHub::publish(&self.hub, crate::events::schema::SubtitlePayload::Error(crate::error::to_payload(&e)));
             }
         }
-        *cur = Some(handle);
+        *cur = Some(Running { handle, server });
         Ok(id)
     }
 
     pub fn stop(&self) {
-        let handle = self.lock().take();
-        if let Some(h) = handle {
-            h.stop();
+        let running = self.lock().take();
+        if let Some(r) = running {
+            r.handle.stop();
+            drop(r.server);
         }
         self.overlay.close();
+    }
+
+    /// Address the OBS Browser Source should load, while a session runs.
+    pub fn server_addr(&self) -> Option<SocketAddr> {
+        self.lock().as_ref().and_then(|r| r.server.addr())
     }
 
     pub fn latency_samples_ms(&self) -> Vec<f64> {
@@ -96,7 +139,7 @@ mod tests {
     fn manager() -> (SessionManager, Arc<Calls>) {
         let calls = Arc::new(Calls::default());
         let hub = EventHub::new(Arc::new(RealMonoClock::new()), 1024);
-        (SessionManager::new(hub, Arc::new(LatencyProbe::new()), Box::new(Rec(calls.clone()))), calls)
+        (SessionManager::new(hub, Arc::new(LatencyProbe::new()), Box::new(Rec(calls.clone())), Box::new(NoServer)), calls)
     }
 
     fn opts(h: &SourceHandle) -> PipelineOpts {
@@ -177,6 +220,30 @@ mod tests {
         }
         assert_eq!(codes, vec![("OverlayFailed".to_string(), false)]);
         m.stop();
+    }
+
+    struct Busy;
+    impl ServerStarter for Busy {
+        fn start(&self, _: Arc<EventHub>) -> Result<Box<dyn ServerGuard>, AppError> {
+            Err(AppError::PortInUse { port: 8787 })
+        }
+    }
+
+    #[test]
+    fn port_in_use_reports_port_and_session_not_started() {
+        let calls = Arc::new(Calls::default());
+        let hub = EventHub::new(Arc::new(RealMonoClock::new()), 64);
+        let m = SessionManager::new(hub.clone(), Arc::new(LatencyProbe::new()), Box::new(Rec(calls.clone())), Box::new(Busy));
+        let h = SourceHandle::default();
+        let mut sub = hub.subscribe();
+        let err = m.start(opts(&h), &CliArgs::default()).unwrap_err();
+        let p = crate::error::to_payload(&err);
+        assert_eq!((p.code.as_str(), p.component.as_str()), ("PortInUse", "server"));
+        assert!(p.message.contains("8787"));
+        assert!(!m.is_running());
+        assert!(h.producer.lock().unwrap().is_none(), "the audio source was never started");
+        assert_eq!(calls.shown.load(Ordering::SeqCst), 0, "no overlay either");
+        assert!(sub.try_recv().is_none(), "no session_started was published");
     }
 
     #[test]

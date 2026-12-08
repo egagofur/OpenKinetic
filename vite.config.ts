@@ -7,6 +7,8 @@ import path from "node:path";
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: { alias: { "@": path.resolve(import.meta.dirname, "src") } },
+  // Relative asset URLs: the OBS page is served from `/` of the local server, the windows from the app bundle.
+  base: "./",
   clearScreen: false,
   server: { port: 1420, strictPort: true, host: "127.0.0.1" },
   build: {
@@ -16,6 +18,7 @@ export default defineConfig({
       input: {
         main: path.resolve(import.meta.dirname, "index.html"),
         overlay: path.resolve(import.meta.dirname, "overlay.html"),
+        obs: path.resolve(import.meta.dirname, "obs.html"),
       },
     },
   },

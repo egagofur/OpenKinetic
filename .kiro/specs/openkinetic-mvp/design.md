@@ -1036,7 +1036,7 @@ Tambahan yang diuji: perangkat berganti sample rate (Task 1, P9), perangkat terp
 #### Task 14: Local_Server (Axum + WebSocket)
 
 **Files:**
-- Create: `src-tauri/src/server/{mod.rs,ws.rs,assets.rs}`, `src/renderer/sources/WebSocketSource.ts`, `src/renderer/obs/{main.tsx,obs.html}`
+- Create: `src-tauri/src/server/{mod.rs,ws.rs,assets.rs}`, `src/renderer/sources/WebSocketSource.ts`, `src/renderer/obs/main.tsx`, `obs.html` (di root repo)
 - Modify: `vite.config.ts` (entry `obs.html`, `base: "./"`), `src-tauri/src/pipeline.rs` (start server lebih dulu)
 - Test: `src-tauri/tests/server.rs`, `src/renderer/sources/WebSocketSource.test.ts`
 

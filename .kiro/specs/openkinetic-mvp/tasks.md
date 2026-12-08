@@ -105,7 +105,7 @@
   - [x] 12.1 Tulis test gagal: `renders_words_at_frame_positions`, `body_background_is_transparent`, `loop_sleeps_when_next_wake_is_null`, `preset_default_matches_requirements_values`, `caption_css_uses_tokens_only_and_animates_transform_opacity_only`, `reduced_motion_removes_scale_and_translate_keeps_opacity`
   - [x] 12.2 Implementasi `CaptionView` (tulis `--ok-opacity` dan `--ok-scale` lewat ref, Motion spring untuk `x`, `y`, `scrollY`), `useAnimationLoop`, `CaptionStage`, `parsePreset`, `CaptionView.meta.json`
   - [x] 12.3 Jalankan `npm run validate:ui`, perbaiki pelanggaran
-  - [ ] 12.4 Checklist visual manual (lihat "Verifikasi visual" di `design.md`): lebar 375/768/1280, mode gelap, reduced motion, zoom 200%, scrub 10% kecepatan, picu event berulang
+  - [ ] 12.4 Checklist visual manual (sebagian: render Chromium 940x240 normal dan reduced-motion; belum 375/768/1280, mode gelap, zoom 200%, scrub 10%) (lihat "Verifikasi visual" di `design.md`): lebar 375/768/1280, mode gelap, reduced motion, zoom 200%, scrub 10% kecepatan, picu event berulang
   - [x] 12.5 Jalankan sampai lulus, commit
   - _Requirements: 10, 12.4, 16_
 
@@ -116,11 +116,11 @@
   - [x] 13.4 Jalankan sampai lulus, commit
   - _Requirements: 11_
 
-- [ ] 14. Local_Server (Axum + WebSocket)
-  - [ ] 14.1 Tulis test gagal: `binds_loopback_only`, `serves_obs_page_on_root`, `port_in_use_reports_port_and_session_not_started`, `client_joining_mid_sentence_gets_snapshot_first`, `closing_one_client_does_not_affect_another`, `rejects_foreign_origin_and_host`, `lagging_client_receives_fresh_snapshot`, `websocket_source_ignores_unknown_event_types`
-  - [ ] 14.2 Implementasi `LocalServer`, `WebSocketSource` (reconnect dengan backoff), halaman `obs.html`; server dimulai lebih dulu di `Pipeline`
-  - [ ] 14.3 Uji manual di OBS: Browser Source `http://127.0.0.1:8787/`, latar transparan
-  - [ ] 14.4 Jalankan sampai lulus, commit
+- [x] 14. Local_Server (Axum + WebSocket)
+  - [x] 14.1 Tulis test gagal: `binds_loopback_only`, `serves_obs_page_on_root`, `port_in_use_reports_port_and_session_not_started`, `client_joining_mid_sentence_gets_snapshot_first`, `closing_one_client_does_not_affect_another`, `rejects_foreign_origin_and_host`, `lagging_client_receives_fresh_snapshot`, `websocket_source_ignores_unknown_event_types`
+  - [x] 14.2 Implementasi `LocalServer`, `WebSocketSource` (reconnect dengan backoff), halaman `obs.html`; server dimulai lebih dulu di `Pipeline`
+  - [ ] 14.3 Uji manual di OBS: Browser Source `http://127.0.0.1:8787/`, latar transparan (belum; diganti uji headless Chromium lewat `cargo run --example obs_demo`, hasil: latar transparan, kata tampil, tanpa error konsol)
+  - [x] 14.4 Jalankan sampai lulus, commit
   - _Requirements: 12_
 
 - [ ] 15. Panel kontrol minimal dan alur izin
