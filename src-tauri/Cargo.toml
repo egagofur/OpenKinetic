@@ -1,0 +1,24 @@
+[package]
+name = "openkinetic"
+version = "0.0.1"
+description = "Real-time animated captions for every conversation, meeting, and stream."
+license = "Apache-2.0"
+edition = "2021"
+rust-version = "1.80"
+
+[lib]
+name = "openkinetic_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.157"
+tauri = { version = "2", features = ["macos-private-api"] }
+thiserror = "2.0.21"
+ts-rs = { version = "12.0.1", features = ["serde-compat"] }
+
+[dev-dependencies]
+proptest = "1.8.0"

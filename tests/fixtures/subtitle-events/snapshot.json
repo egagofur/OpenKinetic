@@ -1,0 +1,1 @@
+{"v":1,"seq":8,"session_id":"2f0c8c1e-6f58-4a52-9c1b-0b7f5b1d9a11","t_ms":5100,"type":"snapshot","words":[{"segment_id":3,"index":0,"text":"Deploy","state":"committed","age_ms":1200},{"segment_id":3,"index":1,"text":"ke","state":"tentative","age_ms":300}]}

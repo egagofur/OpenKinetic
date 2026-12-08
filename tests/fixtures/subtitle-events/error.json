@@ -1,0 +1,1 @@
+{"v":1,"seq":3,"session_id":"2f0c8c1e-6f58-4a52-9c1b-0b7f5b1d9a11","t_ms":10,"type":"error","component":"audio","code":"PermissionDenied","message":"Izin Screen & System Audio Recording belum diberikan.","hint":"Buka System Settings > Privacy & Security > Screen & System Audio Recording dan aktifkan OpenKinetic.","fatal":true}

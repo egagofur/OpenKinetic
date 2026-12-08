@@ -1,0 +1,11 @@
+# OpenKinetic: aturan untuk agent dan kontributor
+
+- Spec ada di `.kiro/specs/openkinetic-mvp/` (`requirements.md`, `design.md`, `tasks.md`). Kerjakan task sesuai urutan di `tasks.md`.
+- Sebelum membuat atau mengubah UI, baca `*.meta.json` di samping komponen terkait.
+- Setelah setiap edit UI jalankan `pnpm validate:ui` dan perbaiki semua pelanggaran sebelum selesai.
+- Semua warna, font, radius, dan spasi lewat token di `src/styles/tokens.css` (semantic roles). Tidak ada literal warna di luar berkas itu.
+- Animasi hanya `transform` dan `opacity`. Tanpa `transition: all`, tanpa `ease-in`. Hover dibungkus `@media (hover: hover)`. Sediakan jalur `prefers-reduced-motion`.
+- Isi ucapan tidak boleh muncul di log. Bungkus teks ucapan dengan `Redacted<T>`.
+- Tidak ada kode jaringan keluar. Model STT disediakan manual (`docs/setup-models.md`).
+- Tipe event TypeScript dihasilkan oleh `cargo test` (ts-rs) ke `src/types/generated`. Jangan diedit manual.
+- Perintah: `pnpm test`, `pnpm typecheck`, `pnpm validate:ui`, `cargo test` (di `src-tauri`).

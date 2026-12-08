@@ -1,0 +1,39 @@
+@import "tailwindcss";
+@import "./styles/tokens.css";
+
+/* shadcn/ui theme variables are bound to semantic roles, never to primitives or literals. */
+@theme inline {
+  --color-background: var(--surface-primary);
+  --color-foreground: var(--content-primary);
+  --color-card: var(--surface-secondary);
+  --color-card-foreground: var(--content-primary);
+  --color-primary: var(--action-primary);
+  --color-primary-foreground: var(--action-primary-content);
+  --color-secondary: var(--surface-secondary);
+  --color-secondary-foreground: var(--content-primary);
+  --color-muted: var(--surface-secondary);
+  --color-muted-foreground: var(--content-tertiary);
+  --color-destructive: var(--status-danger);
+  --color-border: var(--border-subtle);
+  --color-input: var(--border-strong);
+  --color-ring: var(--focus-ring);
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+}
+
+html,
+body {
+  overflow-x: clip;
+  background: var(--surface-primary);
+  color: var(--content-primary);
+  font-family: var(--font-sans);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  transition: none;
+}
