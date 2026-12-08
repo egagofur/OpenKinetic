@@ -4,6 +4,7 @@ pub mod audio;
 pub mod bench;
 pub mod cli;
 pub mod commands;
+pub mod config;
 pub mod diagnose;
 pub mod error;
 pub mod events;
@@ -18,7 +19,12 @@ pub mod speech;
 pub mod vad;
 
 pub fn run() {
-    let cli = match cli::parse_args(std::env::args().skip(1)) {
+    // Defaults, then config.json, then command-line flags.
+    let (base, config_error) = match config::default_config_path() {
+        Some(path) => config::apply_config_file(cli::CliArgs::default(), &path),
+        None => (cli::CliArgs::default(), None),
+    };
+    let cli = match cli::parse_args_from(base, std::env::args().skip(1)) {
         Ok(c) => c,
         Err(message) => {
             eprintln!("openkinetic: {message}");
@@ -42,7 +48,7 @@ pub fn run() {
             let overlay = overlay::TauriOverlay(app.handle().clone());
             let servers = server::RealServerStarter { port: cli.port, assets: Arc::new(server::assets::EmbeddedAssets) };
             let manager = session::SessionManager::new(hub, Arc::new(metrics::LatencyProbe::new()), Box::new(overlay), Box::new(servers));
-            tauri::Manager::manage(app, commands::AppState { manager, cli: cli.clone(), models_dir: models_dir.clone() });
+            tauri::Manager::manage(app, commands::AppState { manager, cli: cli.clone(), models_dir: models_dir.clone(), config_error: config_error.as_ref().map(error::to_payload) });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -50,6 +56,7 @@ pub fn run() {
             commands::session::stop_session,
             commands::session::latency_samples_ms,
             commands::session::app_info,
+            commands::session::list_input_devices,
             commands::subscribe::subscribe_events,
         ])
         .build(tauri::generate_context!())

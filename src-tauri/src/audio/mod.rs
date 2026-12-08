@@ -1,6 +1,7 @@
 //! Audio capture types. Callbacks only copy into pre-sized buffers (Requirement 3.5);
 //! downmix, resampling and framing happen on the Normalizer thread.
 
+pub mod level;
 pub mod loopback;
 pub mod microphone;
 pub mod normalizer;
@@ -64,6 +65,8 @@ pub enum AudioError {
     NoInputDevice,
     #[error("input device lost")]
     DeviceLost,
+    #[error("input device '{name}' not found")]
+    DeviceNotFound { name: String, available: Vec<String> },
     #[error("unsupported macOS version {macos}")]
     Unsupported { macos: String },
     #[error("audio backend error: {source_message}")]
@@ -78,6 +81,7 @@ impl From<AudioError> for AppError {
             }
             AudioError::NoInputDevice => AppError::NoInputDevice,
             AudioError::DeviceLost => AppError::DeviceLost,
+            AudioError::DeviceNotFound { name, available } => AppError::InputDeviceNotFound { name, available },
             AudioError::Unsupported { macos } => AppError::UnsupportedPlatform { detail: format!("macOS {macos}") },
             AudioError::Backend { source_message } => AppError::UnsupportedPlatform { detail: source_message },
         }

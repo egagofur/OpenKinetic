@@ -16,6 +16,7 @@ use std::time::{Duration, Instant};
 
 use crossbeam_channel::{bounded, unbounded, TrySendError};
 
+use crate::audio::level::LevelMeter;
 use crate::audio::normalizer::Normalizer;
 use crate::audio::{raw_channel, AudioSource, FrameRing, RawConsumer};
 use crate::error::{to_payload, AppError};
@@ -40,7 +41,12 @@ pub struct PipelineOpts {
     pub reconciler_cfg: ReconcilerConfig,
     pub frame_ring_capacity: usize,
     pub raw_capacity_blocks: usize,
+    /// Receives the input level in dBFS about ten times a second. Levels never enter the event hub, so the
+    /// sequence numbers that OBS clients rely on stay gapless.
+    pub on_level: Option<LevelSink>,
 }
+
+pub type LevelSink = Arc<dyn Fn(f32) + Send + Sync>;
 
 impl PipelineOpts {
     pub fn new(source: Box<dyn AudioSource>, vad: Box<dyn SpeechProbability + Send>, engine: Box<dyn SpeechEngine>) -> Self {
@@ -53,6 +59,7 @@ impl PipelineOpts {
             reconciler_cfg: ReconcilerConfig::default(),
             frame_ring_capacity: 512,
             raw_capacity_blocks: 64,
+            on_level: None,
         }
     }
 }
@@ -161,8 +168,9 @@ impl Pipeline {
         {
             let (shared, ring, hub) = (shared.clone(), ring.clone(), hub.clone());
             let mut source = opts.source;
+            let on_level = opts.on_level.clone();
             threads.push(spawn("openkinetic-capture", move || {
-                capture_loop(&mut *source, consumer, Normalizer::new(format), &ring, &shared, &hub);
+                capture_loop(&mut *source, consumer, Normalizer::new(format), &ring, &shared, &hub, on_level.as_deref());
                 source.stop();
                 shared.capture_done.store(true, Ordering::SeqCst);
             }));
@@ -196,8 +204,17 @@ impl Pipeline {
     }
 }
 
-fn capture_loop(source: &mut dyn AudioSource, raw: RawConsumer, mut norm: Normalizer, ring: &FrameRing, shared: &Shared, hub: &EventHub) {
+fn capture_loop(
+    source: &mut dyn AudioSource,
+    raw: RawConsumer,
+    mut norm: Normalizer,
+    ring: &FrameRing,
+    shared: &Shared,
+    hub: &EventHub,
+    on_level: Option<&(dyn Fn(f32) + Send + Sync)>,
+) {
     let mut frames = Vec::new();
+    let mut meter = LevelMeter::default();
     loop {
         if let Some(err) = source.poll_error() {
             fail(shared, hub, err.into());
@@ -209,6 +226,9 @@ fn capture_loop(source: &mut dyn AudioSource, raw: RawConsumer, mut norm: Normal
             frames.clear();
             norm.process(&block.samples[..block.len], &mut frames);
             for f in frames.drain(..) {
+                if let (Some(sink), Some(db)) = (on_level, meter.push(&f)) {
+                    sink(db);
+                }
                 ring.push(f);
             }
         }

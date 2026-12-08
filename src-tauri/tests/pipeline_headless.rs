@@ -152,3 +152,30 @@ fn a_new_session_starts_clean_after_the_previous_one() {
     second.stop();
 }
 
+
+#[test]
+fn audio_level_not_sent_over_websocket() {
+    // Levels go to their own sink. The event hub, and therefore every OBS client, never sees them.
+    let (hub, probe, handle, mut sub) = setup();
+    let levels = Arc::new(std::sync::Mutex::new(Vec::<f32>::new()));
+    let sink = levels.clone();
+    let mut opts = PipelineOpts::new(Box::new(FakeSource(handle.clone())), Box::new(AmplitudeVad), Box::new(MockEngine::new(deploy_script(), 16)));
+    opts.on_level = Some(Arc::new(move |db| sink.lock().unwrap().push(db)));
+    let session = Pipeline::start(opts, hub.clone(), probe).unwrap();
+    handle.push(&tone(60)); // 1.92 s of loud audio
+    handle.push(&vec![0.0; 10 * FRAME_SAMPLES]);
+    std::thread::sleep(Duration::from_millis(400));
+    session.stop();
+
+    let got = levels.lock().unwrap().clone();
+    assert!(got.len() >= 20, "70 frames should give about 23 reports, got {}", got.len());
+    assert!(got.iter().all(|d| (-90.0..=0.0).contains(d)));
+    assert!(got.iter().any(|d| *d > -20.0) && got.last().copied().unwrap() < -80.0, "loud, then silence");
+    let mut envelopes = vec![];
+    while let Some(e) = sub.try_recv() {
+        envelopes.push(e);
+    }
+    let json = serde_json::to_string(&envelopes).unwrap();
+    assert!(!json.contains("level") && !json.contains("dbfs"), "no level data in the hub stream");
+    assert!(envelopes.windows(2).all(|p| p[1].seq == p[0].seq + 1 || matches!(p[1].payload, SubtitlePayload::Snapshot { .. })), "seq stays gapless");
+}

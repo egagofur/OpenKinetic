@@ -1,6 +1,6 @@
 //! Command-line flags (design decision D6). Parsed by hand: five flags do not need a framework.
 //!
-//!   --source mic|system   --engine whisper|sherpa   --model <path>   --port <n>   --no-overlay   --check
+//!   --source mic|system   --engine whisper|sherpa   --model <path>   --mic <name>   --port <n>   --no-overlay   --check
 
 use std::path::PathBuf;
 
@@ -17,6 +17,8 @@ pub struct CliArgs {
     pub source: SourceChoice,
     pub engine: EngineKind,
     pub model: Option<PathBuf>,
+    /// Input device name for the microphone source. `None` is the system default.
+    pub mic: Option<String>,
     pub port: u16,
     pub no_overlay: bool,
     /// Print whether models and permissions are usable, then exit.
@@ -25,7 +27,7 @@ pub struct CliArgs {
 
 impl Default for CliArgs {
     fn default() -> Self {
-        Self { source: SourceChoice::Mic, engine: EngineKind::Whisper, model: None, port: 8787, no_overlay: false, check: false }
+        Self { source: SourceChoice::Mic, engine: EngineKind::Whisper, model: None, mic: None, port: 8787, no_overlay: false, check: false }
     }
 }
 
@@ -38,7 +40,12 @@ impl CliArgs {
 
 /// `args` excludes the program name. Unknown flags are errors so a typo never silently does nothing.
 pub fn parse_args<I: IntoIterator<Item = String>>(args: I) -> Result<CliArgs, String> {
-    let mut out = CliArgs::default();
+    parse_args_from(CliArgs::default(), args)
+}
+
+/// Like `parse_args`, but flags are applied on top of `base` (for example values read from `config.json`).
+pub fn parse_args_from<I: IntoIterator<Item = String>>(base: CliArgs, args: I) -> Result<CliArgs, String> {
+    let mut out = base;
     let mut it = args.into_iter();
     while let Some(a) = it.next() {
         let mut value = |flag: &str| it.next().ok_or_else(|| format!("{flag} needs a value"));
@@ -58,6 +65,7 @@ pub fn parse_args<I: IntoIterator<Item = String>>(args: I) -> Result<CliArgs, St
                 }
             }
             "--model" => out.model = Some(PathBuf::from(value("--model")?)),
+            "--mic" => out.mic = Some(value("--mic")?),
             "--port" => {
                 let v = value("--port")?;
                 out.port = v.parse::<u16>().ok().filter(|p| *p != 0).ok_or_else(|| format!("--port must be 1 to 65535, not {v}"))?;
@@ -98,6 +106,8 @@ mod tests {
         let a = p(&["--source", "system", "--engine", "sherpa", "--model", "models/x", "--port", "9000"]).unwrap();
         assert_eq!((a.source, a.engine, a.port), (SourceChoice::System, EngineKind::Sherpa, 9000));
         assert_eq!(a.model, Some(PathBuf::from("models/x")));
+        assert_eq!(p(&["--mic", "Wireless microphone"]).unwrap().mic.as_deref(), Some("Wireless microphone"));
+        assert!(p(&["--mic"]).unwrap_err().contains("needs a value"));
     }
 
     #[test]

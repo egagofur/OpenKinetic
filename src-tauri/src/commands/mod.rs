@@ -13,4 +13,6 @@ pub struct AppState {
     pub manager: SessionManager,
     pub cli: CliArgs,
     pub models_dir: PathBuf,
+    /// Set when `config.json` was present but invalid; shown by the panel.
+    pub config_error: Option<crate::events::schema::ErrorPayload>,
 }

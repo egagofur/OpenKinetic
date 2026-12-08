@@ -11,6 +11,8 @@ pub enum AppError {
     NoInputDevice,
     #[error("input device lost")]
     DeviceLost,
+    #[error("input device '{name}' not found")]
+    InputDeviceNotFound { name: String, available: Vec<String> },
     #[error("unsupported platform: {detail}")]
     UnsupportedPlatform { detail: String },
     #[error("model failed to load: {path}")]
@@ -19,6 +21,8 @@ pub enum AppError {
     InferenceFailed { segment_id: u64 },
     #[error("port {port} is already in use")]
     PortInUse { port: u16 },
+    #[error("invalid config file {path}: {detail}")]
+    ConfigInvalid { path: String, detail: String },
     #[error("overlay window failed: {detail}")]
     OverlayFailed { detail: String },
 }
@@ -37,6 +41,13 @@ pub fn to_payload(err: &AppError) -> ErrorPayload {
             "NoInputDevice",
             "Tidak ada perangkat input audio.".into(),
             "Sambungkan mikrofon atau pilih sumber System audio.".into(),
+            true,
+        ),
+        AppError::InputDeviceNotFound { name, available } => (
+            "audio",
+            "InputDeviceNotFound",
+            format!("Perangkat input '{name}' tidak ditemukan."),
+            if available.is_empty() { "Tidak ada perangkat input yang terdeteksi. Sambungkan mikrofon.".to_string() } else { format!("Pilih salah satu: {}.", available.join(", ")) },
             true,
         ),
         AppError::DeviceLost => (
@@ -74,6 +85,13 @@ pub fn to_payload(err: &AppError) -> ErrorPayload {
             "Tutup aplikasi lain yang memakai port itu, atau jalankan dengan --port <nomor>.".into(),
             true,
         ),
+        AppError::ConfigInvalid { path, detail } => (
+            "app",
+            "ConfigInvalid",
+            format!("config.json tidak valid ({path}): {detail}."),
+            "Perbaiki berkas itu atau hapus; sementara ini nilai bawaan dipakai. Aplikasi tidak pernah menulis ke berkas ini.".into(),
+            false,
+        ),
         AppError::OverlayFailed { detail } => (
             "overlay",
             "OverlayFailed",
@@ -93,12 +111,14 @@ mod tests {
         vec![
             AppError::PermissionDenied { permission: "Microphone".into() },
             AppError::NoInputDevice,
+            AppError::InputDeviceNotFound { name: "X".into(), available: vec!["A".into(), "B".into()] },
             AppError::DeviceLost,
             AppError::UnsupportedPlatform { detail: "macOS 12".into() },
             AppError::ModelLoadFailed { path: "models/ggml-small.bin".into(), reason: "gone".into() },
             AppError::InferenceFailed { segment_id: 3 },
             AppError::PortInUse { port: 8787 },
             AppError::OverlayFailed { detail: "no display".into() },
+            AppError::ConfigInvalid { path: "/x/config.json".into(), detail: "kunci 'port' salah".into() },
         ]
     }
 
@@ -106,7 +126,7 @@ mod tests {
     fn every_error_has_component_and_hint() {
         for e in all() {
             let p = to_payload(&e);
-            assert!(["audio", "vad", "speech", "server", "overlay"].contains(&p.component.as_str()), "{e:?}");
+            assert!(["audio", "vad", "speech", "server", "overlay", "app"].contains(&p.component.as_str()), "{e:?}");
             assert!(!p.code.is_empty() && !p.message.is_empty() && !p.hint.is_empty(), "{e:?}");
         }
     }

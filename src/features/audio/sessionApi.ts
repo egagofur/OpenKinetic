@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { TauriChannelSource } from "@/renderer/sources/TauriChannelSource";
 import type { SubtitleSource } from "@/renderer/sources/types";
 import type { ErrorPayload } from "@/types/subtitle-event";
@@ -6,6 +7,18 @@ import type { ErrorPayload } from "@/types/subtitle-event";
 export interface StartOptions {
   source: "mic" | "system";
   engine: "whisper" | "sherpa";
+  /** Input device name. Empty or absent means the system default. */
+  mic?: string;
+}
+
+export interface DeviceInfo {
+  name: string;
+  is_default: boolean;
+}
+
+/** Input level in dBFS, about ten times a second while a session runs. Numbers only. */
+export interface LevelSource {
+  subscribe(on: (dbfs: number) => void): () => void;
 }
 
 export interface AppInfo {
@@ -13,6 +26,8 @@ export interface AppInfo {
   overlay: boolean;
   source: "mic" | "system";
   engine: "whisper" | "sherpa";
+  mic: string | null;
+  config_error: ErrorPayload | null;
 }
 
 /** Everything the control panel needs from the backend. Faked in tests. */
@@ -20,14 +35,30 @@ export interface SessionApi {
   start(options: StartOptions): Promise<string>;
   stop(): Promise<void>;
   appInfo(): Promise<AppInfo>;
+  listMics(): Promise<DeviceInfo[]>;
   events: SubtitleSource;
+  levels: LevelSource;
 }
 
 export const tauriSessionApi: SessionApi = {
   start: (options) => invoke<string>("start_session", { options }),
   stop: () => invoke<void>("stop_session"),
   appInfo: () => invoke<AppInfo>("app_info"),
+  listMics: () => invoke<DeviceInfo[]>("list_input_devices"),
   events: new TauriChannelSource(),
+  levels: {
+    subscribe(on) {
+      let live = true;
+      let unlisten: (() => void) | null = null;
+      listen<number>("audio-level", (e) => live && on(e.payload))
+        .then((fn) => (live ? (unlisten = fn) : fn()))
+        .catch(() => {});
+      return () => {
+        live = false;
+        unlisten?.();
+      };
+    },
+  },
 };
 
 /** The backend rejects with an `ErrorPayload`. Anything else becomes a generic, fixable error. */

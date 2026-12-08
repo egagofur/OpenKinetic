@@ -9,10 +9,23 @@ import type { SessionApi } from "./sessionApi";
 
 function fakeApi(over: Partial<SessionApi> = {}) {
   let on: ((e: SubtitleEnvelope) => void) | null = null;
+  let onLevel: ((db: number) => void) | null = null;
   const api: SessionApi = {
     start: vi.fn().mockResolvedValue("s1"),
     stop: vi.fn().mockResolvedValue(undefined),
-    appInfo: vi.fn().mockResolvedValue({ port: 8787, overlay: true, source: "mic", engine: "whisper" }),
+    appInfo: vi.fn().mockResolvedValue({ port: 8787, overlay: true, source: "mic", engine: "whisper", mic: null, config_error: null }),
+    listMics: vi.fn().mockResolvedValue([
+      { name: "Wireless microphone", is_default: true },
+      { name: "MacBook Pro Microphone", is_default: false },
+    ]),
+    levels: {
+      subscribe(cb) {
+        onLevel = cb;
+        return () => {
+          onLevel = null;
+        };
+      },
+    },
     events: {
       subscribe(cb) {
         on = cb;
@@ -24,7 +37,8 @@ function fakeApi(over: Partial<SessionApi> = {}) {
     ...over,
   };
   const push = (o: object) => act(() => on?.({ v: 1, seq: 1, session_id: "s1", t_ms: 0, ...o } as SubtitleEnvelope));
-  return { api, push };
+  const level = (db: number) => act(() => onLevel?.(db));
+  return { api, push, level };
 }
 
 describe("ControlPanel", () => {
@@ -36,7 +50,7 @@ describe("ControlPanel", () => {
     await user.selectOptions(screen.getByLabelText("Sumber suara"), "system");
     await user.selectOptions(screen.getByLabelText("Mesin pengenal ucapan"), "sherpa");
     await user.click(screen.getByRole("button", { name: "Mulai" }));
-    expect(api.start).toHaveBeenCalledWith({ source: "system", engine: "sherpa" });
+    expect(api.start).toHaveBeenCalledWith({ source: "system", engine: "sherpa", mic: "" });
     await screen.findByRole("button", { name: "Berhenti" });
     expect(screen.getByRole("status")).toHaveTextContent("Berjalan");
     expect(screen.getByLabelText("Sumber suara")).toBeDisabled();
@@ -90,6 +104,54 @@ describe("ControlPanel", () => {
     push({ type: "error", component: "speech", code: "InferenceFailed", message: "Inferensi gagal pada segmen 3.", hint: "Sesi berlanjut.", fatal: false });
     expect(await screen.findByLabelText("Catatan")).toHaveTextContent("Inferensi gagal pada segmen 3.");
     expect(screen.getByRole("status")).toHaveTextContent("Berjalan");
+  });
+
+  it("lists the input devices and starts with the chosen one", async () => {
+    const { api } = fakeApi();
+    render(<ControlPanel api={api} />);
+    const user = userEvent.setup();
+    const select = await screen.findByLabelText("Mikrofon");
+    await waitFor(() => expect(screen.getByRole("option", { name: "Wireless microphone (default)" })).toBeInTheDocument());
+    expect([...select.querySelectorAll("option")].map((o) => o.textContent)).toEqual(["Default sistem", "Wireless microphone (default)", "MacBook Pro Microphone"]);
+    await user.selectOptions(select, "MacBook Pro Microphone");
+    await user.click(screen.getByRole("button", { name: "Mulai" }));
+    expect(api.start).toHaveBeenCalledWith({ source: "mic", engine: "whisper", mic: "MacBook Pro Microphone" });
+  });
+
+  it("hides the microphone picker for system audio", async () => {
+    const { api } = fakeApi();
+    render(<ControlPanel api={api} />);
+    const user = userEvent.setup();
+    await user.selectOptions(await screen.findByLabelText("Sumber suara"), "system");
+    expect(screen.queryByLabelText("Mikrofon")).toBeNull();
+  });
+
+  it("shows the input level while running, and a hint when it is very quiet", async () => {
+    const { api, level } = fakeApi();
+    render(<ControlPanel api={api} />);
+    expect(screen.queryByRole("meter")).toBeNull();
+    await userEvent.setup().click(await screen.findByRole("button", { name: "Mulai" }));
+    await screen.findByRole("button", { name: "Berhenti" });
+    level(-38.4);
+    const meter = await screen.findByRole("meter", { name: "Level suara masuk" });
+    expect(meter).toHaveAttribute("aria-valuenow", "-38");
+    expect(screen.getByText("-38 dBFS")).toBeInTheDocument();
+    expect(screen.queryByText(/Sinyal sangat pelan/)).toBeNull();
+    level(-72);
+    expect(await screen.findByText(/Sinyal sangat pelan/)).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Berhenti" }));
+    await waitFor(() => expect(screen.queryByRole("meter")).toBeNull());
+  });
+
+  it("tells the user when config.json was invalid", async () => {
+    const { api } = fakeApi({
+      appInfo: vi.fn().mockResolvedValue({
+        port: 8787, overlay: true, source: "mic", engine: "whisper", mic: null,
+        config_error: { component: "app", code: "ConfigInvalid", message: "config.json tidak valid (/x/config.json): kunci 'port' harus bilangan 1 sampai 65535.", hint: "Perbaiki berkas itu.", fatal: false },
+      }),
+    });
+    render(<ControlPanel api={api} />);
+    expect(await screen.findByRole("note")).toHaveTextContent("kunci 'port'");
   });
 
   it("control_panel_has_one_primary_button", () => {

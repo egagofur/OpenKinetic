@@ -69,8 +69,18 @@ pub trait InputDevice: Send {
     fn open(&self, out: RawProducer, lost: Arc<AtomicBool>) -> Result<StreamGuard, AudioError>;
 }
 
+/// One input device as shown in the picker.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
+pub struct DeviceInfo {
+    pub name: String,
+    pub is_default: bool,
+}
+
 pub trait DeviceEnumerator: Send {
     fn default_input(&self) -> Result<Box<dyn InputDevice>, AudioError>;
+    fn list_inputs(&self) -> Vec<DeviceInfo>;
+    /// Exact name match. Fails with `DeviceNotFound` listing what exists (Requirement 17.1).
+    fn input_named(&self, name: &str) -> Result<Box<dyn InputDevice>, AudioError>;
 }
 
 pub struct MicrophoneSource {
@@ -79,6 +89,7 @@ pub struct MicrophoneSource {
     guard: Option<StreamGuard>,
     lost: Arc<AtomicBool>,
     lost_reported: bool,
+    device: Option<String>,
 }
 
 impl MicrophoneSource {
@@ -93,7 +104,14 @@ impl MicrophoneSource {
             guard: None,
             lost: Arc::new(AtomicBool::new(false)),
             lost_reported: false,
+            device: None,
         }
+    }
+
+    /// Capture from the named device instead of the system default.
+    pub fn with_device(mut self, name: impl Into<String>) -> Self {
+        self.device = Some(name.into());
+        self
     }
 }
 
@@ -106,7 +124,10 @@ impl AudioSource for MicrophoneSource {
         if self.permission.status() == MicAuth::Denied {
             return Err(AudioError::PermissionDenied { permission: Permission::Microphone });
         }
-        let device = self.enumerator.default_input()?;
+        let device = match &self.device {
+            Some(name) => self.enumerator.input_named(name)?,
+            None => self.enumerator.default_input()?,
+        };
         let format = device.format();
         self.lost.store(false, Ordering::SeqCst);
         self.lost_reported = false;
@@ -135,7 +156,59 @@ struct CpalInput {
     format: DeviceFormat,
 }
 
+/// Input devices on the default host, with the system default marked.
+pub fn list_input_devices() -> Vec<DeviceInfo> {
+    CpalEnumerator.list_inputs()
+}
+
+fn device_name(d: &cpal::Device) -> Option<String> {
+    use cpal::traits::DeviceTrait;
+    d.description().ok().map(|x| x.name().to_string())
+}
+
+impl CpalEnumerator {
+    fn open(device: cpal::Device) -> Result<Box<dyn InputDevice>, AudioError> {
+        use cpal::traits::DeviceTrait;
+        let cfg = device.default_input_config().map_err(|e| match e {
+            cpal::DefaultStreamConfigError::DeviceNotAvailable => AudioError::NoInputDevice,
+            other => AudioError::Backend { source_message: other.to_string() },
+        })?;
+        let format = DeviceFormat { sample_rate: cfg.sample_rate(), channels: cfg.channels() };
+        Ok(Box::new(CpalInput { device, format }))
+    }
+}
+
 impl DeviceEnumerator for CpalEnumerator {
+    fn list_inputs(&self) -> Vec<DeviceInfo> {
+        use cpal::traits::{DeviceTrait, HostTrait};
+        let host = cpal::default_host();
+        let default = host.default_input_device().and_then(|d| device_name(&d));
+        let mut v: Vec<DeviceInfo> = host
+            .input_devices()
+            .map(|it| {
+                it.filter(|d| d.default_input_config().is_ok())
+                    .filter_map(|d| device_name(&d))
+                    .map(|name| DeviceInfo { is_default: default.as_deref() == Some(name.as_str()), name })
+                    .collect()
+            })
+            .unwrap_or_default();
+        v.dedup_by(|a, b| a.name == b.name);
+        v
+    }
+
+    fn input_named(&self, name: &str) -> Result<Box<dyn InputDevice>, AudioError> {
+        use cpal::traits::HostTrait;
+        let host = cpal::default_host();
+        if let Ok(it) = host.input_devices() {
+            for d in it {
+                if device_name(&d).as_deref() == Some(name) {
+                    return Self::open(d);
+                }
+            }
+        }
+        Err(AudioError::DeviceNotFound { name: name.to_string(), available: self.list_inputs().into_iter().map(|d| d.name).collect() })
+    }
+
     fn default_input(&self) -> Result<Box<dyn InputDevice>, AudioError> {
         use cpal::traits::{DeviceTrait, HostTrait};
         let device = cpal::default_host().default_input_device().ok_or(AudioError::NoInputDevice)?;
@@ -223,6 +296,7 @@ mod tests {
         closed: AtomicUsize,
         lost: Mutex<Option<Arc<AtomicBool>>>,
         out: Mutex<Option<RawProducer>>,
+        picked: Mutex<Option<String>>,
     }
 
     struct FakeDevice(Arc<Shared>);
@@ -250,6 +324,17 @@ mod tests {
                 Err(AudioError::NoInputDevice)
             }
         }
+        fn list_inputs(&self) -> Vec<DeviceInfo> {
+            vec![DeviceInfo { name: "Wireless microphone".into(), is_default: true }, DeviceInfo { name: "MacBook Pro Microphone".into(), is_default: false }]
+        }
+        fn input_named(&self, name: &str) -> Result<Box<dyn InputDevice>, AudioError> {
+            self.0.picked.lock().unwrap().replace(name.to_string());
+            if self.list_inputs().iter().any(|d| d.name == name) {
+                Ok(Box::new(FakeDevice(self.0.clone())))
+            } else {
+                Err(AudioError::DeviceNotFound { name: name.into(), available: self.list_inputs().into_iter().map(|d| d.name).collect() })
+            }
+        }
     }
 
     struct Perm(MicAuth);
@@ -260,7 +345,7 @@ mod tests {
     }
 
     fn shared() -> Arc<Shared> {
-        Arc::new(Shared { opened: AtomicUsize::new(0), closed: AtomicUsize::new(0), lost: Mutex::new(None), out: Mutex::new(None) })
+        Arc::new(Shared { opened: AtomicUsize::new(0), closed: AtomicUsize::new(0), lost: Mutex::new(None), out: Mutex::new(None), picked: Mutex::new(None) })
     }
 
     #[test]
@@ -300,6 +385,40 @@ mod tests {
         s.out.lock().unwrap().as_ref().unwrap().push_slice(&[0.1, 0.2, 0.3]);
         let block = c.pop().unwrap();
         assert_eq!(&block.samples[..block.len], &[0.1, 0.2, 0.3]);
+    }
+
+    #[test]
+    fn named_device_is_selected() {
+        let s = shared();
+        let mut src = MicrophoneSource::with_permission(FakeEnum(s.clone(), true), Perm(MicAuth::Authorized)).with_device("MacBook Pro Microphone");
+        let (p, _c) = raw_channel(4);
+        src.start(p).unwrap();
+        assert_eq!(s.picked.lock().unwrap().as_deref(), Some("MacBook Pro Microphone"));
+        let s2 = shared();
+        let mut default = MicrophoneSource::with_permission(FakeEnum(s2.clone(), true), Perm(MicAuth::Authorized));
+        let (p, _c) = raw_channel(4);
+        default.start(p).unwrap();
+        assert!(s2.picked.lock().unwrap().is_none(), "no name means the system default");
+    }
+
+    #[test]
+    fn unknown_device_error_names_device_and_lists_available() {
+        let mut src = MicrophoneSource::with_permission(FakeEnum(shared(), true), Perm(MicAuth::Authorized)).with_device("Hollyland");
+        let (p, _c) = raw_channel(4);
+        let err = src.start(p).unwrap_err();
+        assert!(matches!(&err, AudioError::DeviceNotFound { name, available } if name == "Hollyland" && available.len() == 2));
+        let payload = crate::error::to_payload(&crate::error::AppError::from(err));
+        assert_eq!((payload.component.as_str(), payload.code.as_str()), ("audio", "InputDeviceNotFound"));
+        assert!(payload.message.contains("Hollyland"));
+        assert!(payload.hint.contains("Wireless microphone") && payload.hint.contains("MacBook Pro Microphone"));
+    }
+
+    #[test]
+    #[ignore = "needs an audio input device"]
+    fn real_device_list_marks_exactly_one_default() {
+        let list = list_input_devices();
+        assert!(!list.is_empty());
+        assert_eq!(list.iter().filter(|d| d.is_default).count(), 1, "{list:?}");
     }
 
     #[test]

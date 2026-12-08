@@ -1,0 +1,16 @@
+{
+  "component": "LevelMeter",
+  "aliases": ["volume meter", "input level", "VU meter"],
+  "replaces": ["<meter>"],
+  "whenToUse": [
+    "Showing the current microphone level so the user can see that sound is arriving and how loud it is"
+  ],
+  "whenNotToUse": [
+    "Progress of a task: use a progress bar",
+    "Showing speech content: the meter carries a number only"
+  ],
+  "limits": {
+    "maxLabelChars": 24
+  },
+  "example": "<LevelMeter dbfs={-38} label=\"Level mikrofon\" />"
+}

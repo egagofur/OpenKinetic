@@ -20,6 +20,7 @@ pub struct StartOptions {
     pub source: Option<String>,
     pub engine: Option<String>,
     pub model: Option<String>,
+    pub mic: Option<String>,
 }
 
 fn effective(cli: &CliArgs, o: &StartOptions) -> Result<CliArgs, String> {
@@ -39,13 +40,23 @@ fn effective(cli: &CliArgs, o: &StartOptions) -> Result<CliArgs, String> {
     if let Some(m) = &o.model {
         out.model = Some(m.into());
     }
+    // An empty name means "system default".
+    if let Some(m) = &o.mic {
+        out.mic = (!m.is_empty()).then(|| m.clone());
+    }
     Ok(out)
 }
 
 /// Builds every real component for a session. Loading models can take seconds, so call it off the UI thread.
 pub fn build_opts(args: &CliArgs, models_dir: &std::path::Path) -> Result<PipelineOpts, AppError> {
     let source: Box<dyn AudioSource> = match args.source {
-        SourceChoice::Mic => Box::new(MicrophoneSource::new(CpalEnumerator)),
+        SourceChoice::Mic => {
+            let mic = MicrophoneSource::new(CpalEnumerator);
+            Box::new(match &args.mic {
+                Some(name) => mic.with_device(name.clone()),
+                None => mic,
+            })
+        }
         SourceChoice::System => {
             let v = MacosVersion::current().ok_or(AudioError::Unsupported { macos: "unknown".into() })?;
             Box::new(LoopbackSource::new(v)?)
@@ -58,7 +69,7 @@ pub fn build_opts(args: &CliArgs, models_dir: &std::path::Path) -> Result<Pipeli
 }
 
 #[tauri::command]
-pub async fn start_session(options: Option<StartOptions>, state: State<'_, AppState>) -> Result<String, ErrorPayload> {
+pub async fn start_session(app: tauri::AppHandle, options: Option<StartOptions>, state: State<'_, AppState>) -> Result<String, ErrorPayload> {
     let args = effective(&state.cli, &options.unwrap_or_default()).map_err(|m| ErrorPayload {
         component: "audio".into(),
         code: "InvalidOptions".into(),
@@ -74,7 +85,17 @@ pub async fn start_session(options: Option<StartOptions>, state: State<'_, AppSt
     .await
     .map_err(|e| to_payload(&AppError::InferenceFailed { segment_id: 0 }).with_message(e.to_string()))?
     .map_err(|e| to_payload(&e))?;
+    let mut built = built;
+    // The panel listens for this event. Levels are numbers only and go to this app's own windows.
+    built.on_level = Some(std::sync::Arc::new(move |db| {
+        let _ = tauri::Emitter::emit(&app, "audio-level", db);
+    }));
     state.manager.start(built, &args).map_err(|e| to_payload(&e))
+}
+
+#[tauri::command]
+pub fn list_input_devices() -> Vec<crate::audio::microphone::DeviceInfo> {
+    crate::audio::microphone::list_input_devices()
 }
 
 #[tauri::command]
@@ -88,6 +109,8 @@ pub struct AppInfo {
     pub overlay: bool,
     pub source: &'static str,
     pub engine: &'static str,
+    pub mic: Option<String>,
+    pub config_error: Option<ErrorPayload>,
 }
 
 /// Defaults the control panel shows before the user changes anything.
@@ -104,6 +127,8 @@ pub fn app_info(state: State<'_, AppState>) -> AppInfo {
             EngineKind::Whisper => "whisper",
             EngineKind::Sherpa => "sherpa",
         },
+        mic: state.cli.mic.clone(),
+        config_error: state.config_error.clone(),
     }
 }
 
@@ -126,9 +151,12 @@ mod tests {
     #[test]
     fn options_override_flags_and_reject_unknown_values() {
         let cli = CliArgs::default();
-        let a = effective(&cli, &StartOptions { source: Some("system".into()), engine: Some("sherpa".into()), model: Some("m".into()) }).unwrap();
+        let a = effective(&cli, &StartOptions { source: Some("system".into()), engine: Some("sherpa".into()), model: Some("m".into()), mic: Some("Hollyland".into()) }).unwrap();
         assert_eq!((a.source, a.engine), (SourceChoice::System, EngineKind::Sherpa));
         assert_eq!(a.model.as_deref(), Some(std::path::Path::new("m")));
+        assert_eq!(a.mic.as_deref(), Some("Hollyland"));
+        let reset = effective(&a, &StartOptions { mic: Some(String::new()), ..Default::default() }).unwrap();
+        assert_eq!(reset.mic, None, "an empty name goes back to the system default");
         assert_eq!(effective(&cli, &StartOptions::default()).unwrap(), cli);
         assert!(effective(&cli, &StartOptions { source: Some("radio".into()), ..Default::default() }).is_err());
     }
