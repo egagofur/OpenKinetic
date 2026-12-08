@@ -25,6 +25,7 @@ pub fn run() {
         }
     };
     let models_dir = commands::models::find_models_dir(&commands::models::default_models_dir_candidates())
+        .or_else(commands::models::app_support_models_dir)
         .unwrap_or_else(|| std::path::PathBuf::from("models"));
 
     let app = tauri::Builder::default()

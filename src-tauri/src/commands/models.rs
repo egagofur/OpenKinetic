@@ -10,11 +10,18 @@ pub fn find_models_dir(candidates: &[PathBuf]) -> Option<PathBuf> {
     candidates.iter().find(|p| p.is_dir()).cloned()
 }
 
+/// Where models live for an installed app, and where errors tell the user to put them.
+pub fn app_support_models_dir() -> Option<PathBuf> {
+    let home = std::env::var_os("HOME")?;
+    Some(PathBuf::from(home).join("Library/Application Support/dev.openkinetic.desktop/models"))
+}
+
 pub fn default_models_dir_candidates() -> Vec<PathBuf> {
     let mut v = Vec::new();
     if let Ok(p) = std::env::var("OPENKINETIC_MODELS") {
         v.push(PathBuf::from(p));
     }
+    v.extend(app_support_models_dir());
     if let Ok(cwd) = std::env::current_dir() {
         v.push(cwd.join("models"));
         v.push(cwd.join("../models"));

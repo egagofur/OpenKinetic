@@ -14,12 +14,12 @@ Jika izin belum diberikan, sesi gagal dengan error `PermissionDenied` yang menye
 Pada `tauri dev` macOS mengaitkan izin dengan terminal yang menjalankan aplikasi, bukan dengan OpenKinetic. Verifikasi izin pada build `.app` bertanda tangan ad-hoc:
 
 ```bash
-pnpm tauri build --debug --bundles app
+pnpm bundle:debug
 codesign --force --deep --sign - src-tauri/target/debug/bundle/macos/OpenKinetic.app
 open src-tauri/target/debug/bundle/macos/OpenKinetic.app
 ```
 
-Setelah mengganti tanda tangan, macOS dapat meminta izin ulang. Reset dengan `tccutil reset ScreenCapture dev.openkinetic.app` dan `tccutil reset Microphone dev.openkinetic.app`.
+Setelah mengganti tanda tangan, macOS dapat meminta izin ulang. Reset dengan `tccutil reset ScreenCapture dev.openkinetic.desktop` dan `tccutil reset Microphone dev.openkinetic.desktop`.
 
 ## Backend system audio
 
