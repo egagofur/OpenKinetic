@@ -1,6 +1,7 @@
 //! Audio capture types. Callbacks only copy into pre-sized buffers (Requirement 3.5);
 //! downmix, resampling and framing happen on the Normalizer thread.
 
+pub mod microphone;
 pub mod normalizer;
 
 use crossbeam_queue::ArrayQueue;
@@ -136,8 +137,12 @@ pub trait AudioSource: Send {
     fn kind(&self) -> SourceKind;
     /// Starts capturing and returns the device's native format.
     fn start(&mut self, out: RawProducer) -> Result<DeviceFormat, AudioError>;
-    /// Releases OS resources in under one second (Requirement 1.5).
+    /// Releases OS resources in under one second (Requirement 1.5). Safe to call twice.
     fn stop(&mut self);
+    /// Returns a fatal error raised after `start` (for example a lost device), once.
+    fn poll_error(&mut self) -> Option<AudioError> {
+        None
+    }
 }
 
 /// Bounded ring of normalized frames. When full, the oldest frame is dropped and counted (Requirement 3.3, 3.4).

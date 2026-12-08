@@ -15,6 +15,7 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 audioadapter-buffers = "2.0.0"
+cpal = "0.17.3"
 crossbeam-queue = "0.3.14"
 rubato = "1.0.1"
 serde = { version = "1.0.229", features = ["derive"] }
@@ -25,3 +26,6 @@ ts-rs = { version = "12.0.1", features = ["serde-compat"] }
 
 [dev-dependencies]
 proptest = "1.8.0"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-av-foundation = { version = "0.3.2", default-features = false, features = ["std", "AVCaptureDevice", "AVMediaFormat"] }
