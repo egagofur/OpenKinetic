@@ -61,3 +61,30 @@ Whisper menambah padding setiap klip hingga 30 detik sebelum encoder. Memotong j
 - Default model Whisper sekarang: small, lalu base, lalu tiny. Model besar hanya dipakai lewat `--model`.
 - Qwen3-ASR dan large-v3-turbo menarik untuk kualitas, tetapi pada M1 ini terlalu lambat untuk partial real-time. Pendekatan hibrida (small untuk partial, model besar untuk final) belum dicoba.
 - Hasil antar jalan bisa berbeda beberapa poin. Untuk keputusan, ukur ulang dengan rekaman nyata (lihat bagian "Cara mengukur yang benar").
+
+## Model sumber terbuka khusus Bahasa Indonesia (2026-12-09)
+
+Pencarian di GitHub dan Hugging Face menemukan beberapa model Whisper yang di-fine-tune untuk Indonesia, serta model multibahasa yang menyebut Indonesia. Semua klaim WER pada kartu model diukur pada **Common Voice** (ucapan yang dibacakan, data yang sejenis dengan data latih), bukan percakapan spontan atau campuran istilah Inggris.
+
+| Model | Klaim di kartu model | Sumber |
+|---|---|---|
+| `Bagus/whisper-small-id-cv17` (Apache-2.0) | WER 5,9% pada Common Voice 17 | huggingface.co/Bagus/whisper-small-id-cv17 |
+| `cahya/whisper-{tiny,small,medium}-id` | WER CV11: tiny 18,3, small 6,06, medium 3,83 (README GitHub: cahya-wirawan/indonesian-whisperer) | huggingface.co/cahya |
+| `indonesian-nlp/multilingual-asr` (wav2vec2 + LM) | WER 4,27% pada Common Voice 6.1 | github.com/indonesian-nlp/multilingual-asr |
+| Omnilingual ASR CTC 300M (Meta, via sherpa-onnx) | 1600+ bahasa | k2-fsa.github.io/sherpa/onnx/omnilingual-asr |
+
+Yang saya jalankan di dataset smoke yang sama (suara TTS, 7 klip, M1). `Bagus` dikonversi ke ggml dengan skrip `convert-h5-to-ggml.py` dari whisper.cpp.
+
+| Model | `clean-id` | `long-id` | `mixed-id-en` | RTF p50 | Revisi per kata |
+|---|---|---|---|---|---|
+| Whisper small (generik) | 4,2% | 0% | **12,5%** | 0,52 | 0,56 |
+| Bagus small-id-cv17 | **0%** | 0% | 36,7% | 0,59 | 2,71 (partial sangat goyah) |
+| Omnilingual CTC 300M int8 | **0%** | 0% | 59,2% | 0,51 | 0,63 |
+| Qwen3-ASR 0.6B int8 | 3,0% | n/a | 30,8% | 3,1 | 0,40 |
+
+Kesimpulan sementara:
+
+- Untuk **Indonesia murni**, model fine-tune dan Omnilingual sama baik atau lebih baik dari Whisper small, dan Omnilingual cepat serta stabil.
+- Untuk **Indonesia bercampur istilah Inggris** (pemakaian kita), fine-tune Common Voice justru memburuk (12,5% menjadi 36,7%) dan Omnilingual menuliskan istilah Inggris secara fonetis ("deploi", "plodaktion"). Whisper generik small tetap terbaik.
+- Fine-tune `Bagus` membuat partial sangat goyah, yang langsung merusak tampilan kata bergerak.
+- Semua ini diukur pada TTS. Putusan nyata menunggu rekaman suara asli dengan istilah teknis.

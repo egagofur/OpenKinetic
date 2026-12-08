@@ -1,8 +1,8 @@
 //! Sherpa-ONNX backend (Requirement 7) through the official `sherpa-onnx` crate.
 //!
 //! D12: no streaming Indonesian model is known, so this backend runs an offline model and gets partials by
-//! re-inference, exactly like Whisper (see `reinference`). Two model layouts are recognised (see `Layout`):
-//! the Whisper export and the Qwen3-ASR family, which lists Indonesian among its languages.
+//! re-inference, exactly like Whisper (see `reinference`). Three model layouts are recognised (see `Layout`):
+//! the Whisper export, the Qwen3-ASR family and the Omnilingual CTC model. Both of the last two list Indonesian.
 
 use std::path::{Path, PathBuf};
 
@@ -29,16 +29,20 @@ pub fn map_token_timestamps(tokens: &[String], timestamps_s: Option<&[f32]>, aud
         first_token: usize,
     }
     let mut words: Vec<W> = Vec::new();
+    // A token that is only a space ends the current word. Character-level CTC models mark word breaks this way.
+    let mut break_before_next = false;
     for (i, raw) in tokens.iter().enumerate() {
         if is_special(raw) {
             continue;
         }
-        let starts = raw.starts_with(char::is_whitespace) || raw.starts_with('\u{2581}');
+        let starts = break_before_next || raw.starts_with(char::is_whitespace) || raw.starts_with('\u{2581}');
         let body = raw.trim_start_matches(|c: char| c.is_whitespace() || c == '\u{2581}');
         let body = body.trim_end();
         if body.is_empty() {
+            break_before_next = !raw.is_empty();
             continue;
         }
+        break_before_next = false;
         match words.last_mut() {
             Some(last) if !starts => last.text.push_str(body),
             _ => words.push(W { text: body.to_string(), first_token: i }),
@@ -98,6 +102,9 @@ pub enum Layout {
     Whisper { encoder: PathBuf, decoder: PathBuf, tokens: PathBuf },
     /// `conv_frontend.onnx`, `*encoder*.onnx`, `*decoder*.onnx`, `tokenizer/` (Qwen3-ASR and Rumble-2-Flash).
     Qwen3 { conv_frontend: PathBuf, encoder: PathBuf, decoder: PathBuf, tokenizer: PathBuf },
+    /// `model*.onnx` and `tokens.txt` only (Meta Omnilingual ASR CTC, 1600+ languages). CTC decoding has no
+    /// autoregressive step, so repeated partial decodes are cheap.
+    OmniCtc { model: PathBuf, tokens: PathBuf },
 }
 
 pub fn detect_layout(dir: &Path) -> Result<Layout, String> {
@@ -116,6 +123,11 @@ pub fn detect_layout(dir: &Path) -> Result<Layout, String> {
             decoder: need("*decoder*.onnx", "decoder", ".onnx")?,
             tokenizer,
         });
+    }
+    if find(dir, "encoder", ".onnx").is_none() {
+        if let (Some(model), Some(tokens)) = (find(dir, "model", ".onnx"), find(dir, "tokens", ".txt")) {
+            return Ok(Layout::OmniCtc { model, tokens });
+        }
     }
     Ok(Layout::Whisper {
         encoder: need("*encoder*.onnx", "encoder", ".onnx")?,
@@ -137,6 +149,10 @@ impl SherpaTranscriber {
                 c.model_config.whisper.language = Some(cfg.language.clone());
                 c.model_config.whisper.task = Some("transcribe".into());
                 c.model_config.whisper.enable_token_timestamps = true;
+                c.model_config.tokens = Some(s(&tokens)?);
+            }
+            Layout::OmniCtc { model, tokens } => {
+                c.model_config.omnilingual.model = Some(s(&model)?);
                 c.model_config.tokens = Some(s(&tokens)?);
             }
             Layout::Qwen3 { conv_frontend, encoder, decoder, tokenizer } => {
@@ -226,6 +242,17 @@ mod tests {
     }
 
     #[test]
+    fn a_lone_space_token_separates_words_for_character_level_models() {
+        let toks = s(&["h", "a", "l", "o", " ", "d", "u", "n", "i", "a", "\u{2581}", "k", "i", "t", "a"]);
+        let (words, _) = map_token_timestamps(&toks, None, 1500);
+        let texts: Vec<&str> = words.iter().map(|w| w.text.expose().as_str()).collect();
+        assert_eq!(texts, vec!["halo", "dunia", "kita"]);
+        // A space at the very start or end, or twice in a row, makes no empty word.
+        let (w2, _) = map_token_timestamps(&s(&[" ", "a", " ", " ", "b", " "]), None, 100);
+        assert_eq!(w2.iter().map(|w| w.text.expose().as_str()).collect::<Vec<_>>(), vec!["a", "b"]);
+    }
+
+    #[test]
     fn mismatched_timestamp_length_falls_back_to_even_split() {
         let toks = s(&[" a", " b"]);
         let (words, q) = map_token_timestamps(&toks, Some(&[0.5]), 1000);
@@ -287,6 +314,8 @@ mod tests {
         }
         let q = tmp_dir("q", &["conv_frontend.onnx", "encoder.int8.onnx", "decoder.int8.onnx"], &["tokenizer"]);
         assert!(matches!(detect_layout(&q).unwrap(), Layout::Qwen3 { .. }));
+        let o = tmp_dir("o", &["model.int8.onnx", "tokens.txt"], &[]);
+        assert!(matches!(detect_layout(&o).unwrap(), Layout::OmniCtc { .. }));
         let no_tok = tmp_dir("qn", &["conv_frontend.onnx", "encoder.int8.onnx", "decoder.int8.onnx"], &[]);
         assert!(detect_layout(&no_tok).unwrap_err().contains("tokenizer"));
         assert!(detect_layout(&tmp_dir("empty", &[], &[])).unwrap_err().contains("encoder"));

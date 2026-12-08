@@ -17,3 +17,7 @@ Uji yang butuh model dijalankan dengan `cargo test -- --ignored` dari `src-tauri
 ## Prasyarat build
 
 `whisper-rs` mengompilasi whisper.cpp saat build dan membutuhkan `cmake` di PATH (`brew install cmake`, atau `python3 -m pip install --user cmake`) dan Xcode Command Line Tools.
+
+## Model Sherpa yang dikenali
+
+Folder di `models/sherpa/<nama>/` dikenali dari isinya: Whisper (`*encoder*.onnx`, `*decoder*.onnx`, `*tokens.txt`), Qwen3-ASR (`conv_frontend.onnx`, `encoder*.onnx`, `decoder*.onnx`, `tokenizer/`), dan Omnilingual CTC (`model*.onnx`, `tokens.txt`). Hasil perbandingan ada di `docs/benchmarks.md`.
