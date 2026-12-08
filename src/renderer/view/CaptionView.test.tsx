@@ -1,0 +1,167 @@
+import { act, render, screen } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it, vi } from "vitest";
+import preset from "../../../presets/default.json";
+import { CaptionStage } from "@/features/caption/CaptionStage";
+import type { RenderConfig, SubtitleEnvelope } from "@/types/subtitle-event";
+import { AnimationDriver, type Scheduler } from "../driver";
+import { ManualClock } from "../engine/clock";
+import { AnimationEngine } from "../engine/engine";
+import type { RenderFrame } from "../engine/types";
+import type { SubtitleSource } from "../sources/types";
+import { CaptionView } from "./CaptionView";
+
+const config = preset as RenderConfig;
+
+const frame = (over: Partial<RenderFrame> = {}): RenderFrame => ({
+  t: 0,
+  scrollY: 0,
+  words: [
+    { id: "1:0", text: "Deploy", x: 0, y: 0, opacity: 1, scale: 1, phase: "committed" },
+    { id: "1:1", text: "ke", x: 150, y: 0, opacity: 0.7, scale: 0.95, phase: "entering" },
+    { id: "1:2", text: "production", x: 0, y: 60, opacity: 0.7, scale: 1, phase: "tentative", crossfadeFrom: { text: "produksi", progress: 0.25 } },
+  ],
+  ...over,
+});
+
+describe("CaptionView", () => {
+  it("renders_words_at_frame_positions", () => {
+    render(<CaptionView frame={frame()} config={config} />);
+    const els = document.querySelectorAll<HTMLElement>(".ok-word");
+    expect([...els].map((e) => [e.dataset.id, e.dataset.x, e.dataset.y, e.dataset.phase])).toEqual([
+      ["1:0", "0", "0", "committed"],
+      ["1:1", "150", "0", "entering"],
+      ["1:2", "0", "60", "tentative"],
+    ]);
+    expect(screen.getByText("Deploy")).toBeInTheDocument();
+    // Opacity and scale reach the glyph layer as CSS variables.
+    const ke = screen.getByText("ke");
+    expect(ke.style.getPropertyValue("--ok-opacity")).toBe("0.7");
+    expect(ke.style.getPropertyValue("--ok-scale")).toBe("0.95");
+  });
+
+  it("shows the outgoing text during a crossfade, weighted by progress", () => {
+    render(<CaptionView frame={frame()} config={config} />);
+    const incoming = screen.getByText("production");
+    const outgoing = screen.getByText("produksi");
+    expect(Number(incoming.style.getPropertyValue("--ok-opacity"))).toBeCloseTo(0.7 * 0.25, 5);
+    expect(Number(outgoing.style.getPropertyValue("--ok-old-opacity"))).toBeCloseTo(0.7 * 0.75, 5);
+    expect(outgoing).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("sizes the stage from the config", () => {
+    render(<CaptionView frame={frame()} config={config} />);
+    const stage = screen.getByTestId("caption-stage");
+    expect(stage.style.width).toBe(`${config.max_width_px}px`);
+    expect(stage.style.height).toBe(`${config.max_height_px}px`);
+  });
+
+  it("body_background_is_transparent", () => {
+    const css = readFileSync(path.resolve(import.meta.dirname, "caption.css"), "utf8");
+    expect(css).toMatch(/html,\s*body,\s*#root\s*\{[^}]*background:\s*transparent/);
+    // The caption stylesheet owns the background of the overlay and OBS pages; index.css must not be loaded there.
+    const index = readFileSync(path.resolve(import.meta.dirname, "../../index.css"), "utf8");
+    expect(index).toContain("background: var(--surface-primary)");
+    expect(css).not.toContain("surface-primary");
+  });
+
+  it("caption_css_uses_tokens_only_and_animates_transform_opacity_only", () => {
+    const css = readFileSync(path.resolve(import.meta.dirname, "caption.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(|oklch\(/);
+    expect(css).not.toMatch(/transition\s*:\s*all|ease-in(?!-out)/);
+    const props = [...css.matchAll(/transition(?:-property)?\s*:\s*([^;]+);/g)].map((m) => m[1]);
+    for (const p of props) expect(p).toMatch(/^(none|(transform|opacity)(\s*,\s*(transform|opacity))*)\b/);
+  });
+
+  it("reduced_motion_removes_scale_and_translate_keeps_opacity", () => {
+    const css = readFileSync(path.resolve(import.meta.dirname, "caption.css"), "utf8");
+    const block = css.match(/@media \(prefers-reduced-motion: reduce\)\s*\{([\s\S]*?)\n\}/)?.[1] ?? "";
+    expect(block).toMatch(/\.ok-glyphs\s*\{[^}]*transform:\s*none/);
+    expect(block).not.toMatch(/opacity\s*:\s*0\s*;?\s*}/);
+  });
+});
+
+describe("AnimationDriver", () => {
+  function fake() {
+    const frames: Array<() => void> = [];
+    const timers: Array<{ cb: () => void; ms: number }> = [];
+    const s: Scheduler = {
+      requestFrame: (cb) => frames.push(cb),
+      cancelFrame: () => {},
+      setTimer: (cb, ms) => timers.push({ cb, ms }),
+      clearTimer: () => {},
+    };
+    return { s, frames, timers };
+  }
+
+  it("loop_sleeps_when_next_wake_is_null", () => {
+    const clock = new ManualClock(0);
+    const engine = new AnimationEngine({ clock, measurer: { width: (t) => t.length * 10 }, config });
+    const { s, frames, timers } = fake();
+    const seen: RenderFrame[] = [];
+    const driver = new AnimationDriver(engine, (f) => seen.push(f), s);
+
+    driver.wake();
+    expect(driver.idle).toBe(true);
+    expect(frames).toHaveLength(0);
+    expect(timers).toHaveLength(0);
+
+    engine.apply({ op: "add", segment_id: 1, index: 0, text: "halo", start_ms: 0, end_ms: 1, revision: 1, timestamp_quality: "word" });
+    driver.wake();
+    expect(frames).toHaveLength(1); // animating: one frame scheduled
+    clock.advance(400);
+    frames.pop()!();
+    expect(driver.idle).toBe(true); // tentative word at rest: the loop stopped by itself
+    expect(seen.at(-1)!.words[0]!.opacity).toBeCloseTo(0.7, 5);
+
+    engine.apply({ op: "commit", segment_id: 1, index: 0, text: "halo", start_ms: 0, end_ms: 1, revision: 1, timestamp_quality: "word" });
+    clock.advance(config.crossfade_ms);
+    driver.wake();
+    expect(timers).toHaveLength(1);
+    expect(timers[0]!.ms).toBe(config.display_ms - config.crossfade_ms);
+    driver.stop();
+    driver.wake();
+    expect(seen.length).toBeLessThan(10);
+  });
+});
+
+describe("CaptionStage", () => {
+  function fakeSource() {
+    let on: ((e: SubtitleEnvelope) => void) | null = null;
+    const source: SubtitleSource = {
+      subscribe(cb) {
+        on = cb;
+        return () => {
+          on = null;
+        };
+      },
+    };
+    return { source, send: (e: Partial<SubtitleEnvelope> & Record<string, unknown>) => on?.({ v: 1, seq: 1, session_id: "s", t_ms: 0, ...e } as SubtitleEnvelope) };
+  }
+
+  it("shows words from the stream, applies snapshots, and clears on stop (11.4)", () => {
+    const { source, send } = fakeSource();
+    render(<CaptionStage source={source} />);
+    act(() => send({ type: "session_started", config }));
+    act(() => send({ type: "snapshot", words: [{ segment_id: 1, index: 0, text: "lama", state: "committed", age_ms: 100 }] }));
+    expect(screen.getByText("lama")).toBeInTheDocument();
+    act(() =>
+      send({ type: "word", op: "add", segment_id: 1, index: 1, text: "baru", start_ms: 0, end_ms: 1, revision: 1, timestamp_quality: "word" }),
+    );
+    expect(screen.getByText("baru")).toBeInTheDocument();
+    act(() => send({ type: "session_stopped", reason: "user" }));
+    expect(screen.queryByText("lama")).toBeNull();
+    expect(screen.queryByText("baru")).toBeNull();
+  });
+
+  it("reports a newer schema version and ignores unknown types", () => {
+    const { source, send } = fakeSource();
+    const onError = vi.fn();
+    render(<CaptionStage source={source} onError={onError} />);
+    act(() => send({ v: 2, type: "word", op: "add", segment_id: 1, index: 0, text: "x", start_ms: 0, end_ms: 1, revision: 1, timestamp_quality: "word" }));
+    expect(onError).toHaveBeenCalledWith("versi skema tidak didukung");
+    act(() => send({ type: "future_thing" } as never));
+    expect(screen.queryByText("x")).toBeNull();
+  });
+});

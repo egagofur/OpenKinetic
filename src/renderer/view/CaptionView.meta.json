@@ -1,0 +1,16 @@
+{
+  "component": "CaptionView",
+  "aliases": ["subtitle view", "caption renderer", "kinetic subtitle"],
+  "replaces": [],
+  "whenToUse": [
+    "Drawing one RenderFrame of animated subtitle words inside the overlay window or the OBS Browser Source"
+  ],
+  "whenNotToUse": [
+    "Showing transcript text in the control panel: it needs a scrollable list, not animated words",
+    "Handling events or time: feed a CaptionStage, which owns the AnimationEngine and its clock"
+  ],
+  "limits": {
+    "maxActiveWords": 200
+  },
+  "example": "<CaptionView frame={frame} config={config} />"
+}

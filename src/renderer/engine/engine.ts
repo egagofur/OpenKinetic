@@ -157,6 +157,12 @@ export class AnimationEngine {
     this.capWords();
   }
 
+  /** Switches to a new config (a new session) and forgets every word. */
+  configure(config: RenderConfig): void {
+    this.config = config;
+    this.reset();
+  }
+
   reset(): void {
     this.words.clear();
     this.layoutCache = null;

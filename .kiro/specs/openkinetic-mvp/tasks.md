@@ -101,12 +101,12 @@
   - [ ] 11.3 Jalankan sampai lulus, commit
   - _Requirements: 10_
 
-- [ ] 12. CaptionView (CSS + Motion) dan preset
-  - [ ] 12.1 Tulis test gagal: `renders_words_at_frame_positions`, `body_background_is_transparent`, `loop_sleeps_when_next_wake_is_null`, `preset_default_matches_requirements_values`, `caption_css_uses_tokens_only_and_animates_transform_opacity_only`, `reduced_motion_removes_scale_and_translate_keeps_opacity`
-  - [ ] 12.2 Implementasi `CaptionView` (tulis `--ok-opacity` dan `--ok-scale` lewat ref, Motion spring untuk `x`, `y`, `scrollY`), `useAnimationLoop`, `CaptionStage`, `parsePreset`, `CaptionView.meta.json`
-  - [ ] 12.3 Jalankan `npm run validate:ui`, perbaiki pelanggaran
+- [x] 12. CaptionView (CSS + Motion) dan preset
+  - [x] 12.1 Tulis test gagal: `renders_words_at_frame_positions`, `body_background_is_transparent`, `loop_sleeps_when_next_wake_is_null`, `preset_default_matches_requirements_values`, `caption_css_uses_tokens_only_and_animates_transform_opacity_only`, `reduced_motion_removes_scale_and_translate_keeps_opacity`
+  - [x] 12.2 Implementasi `CaptionView` (tulis `--ok-opacity` dan `--ok-scale` lewat ref, Motion spring untuk `x`, `y`, `scrollY`), `useAnimationLoop`, `CaptionStage`, `parsePreset`, `CaptionView.meta.json`
+  - [x] 12.3 Jalankan `npm run validate:ui`, perbaiki pelanggaran
   - [ ] 12.4 Checklist visual manual (lihat "Verifikasi visual" di `design.md`): lebar 375/768/1280, mode gelap, reduced motion, zoom 200%, scrub 10% kecepatan, picu event berulang
-  - [ ] 12.5 Jalankan sampai lulus, commit
+  - [x] 12.5 Jalankan sampai lulus, commit
   - _Requirements: 10, 12.4, 16_
 
 - [ ] 13. Floating Overlay

@@ -247,6 +247,15 @@ describe("AnimationEngine", () => {
     expect(engine.tick().frame.scrollY).toBe(0);
   });
 
+  it("configure switches the config and clears the words", () => {
+    const { engine } = make();
+    engine.apply(word("add", 1, 0, "halo"));
+    engine.configure({ ...config, max_width_px: 40 });
+    expect(engine.tick().frame.words).toHaveLength(0);
+    ["ab", "cd"].forEach((t, i) => engine.apply(word("add", 1, i, t)));
+    expect(engine.tick().frame.words.map((w) => w.y)).toEqual([0, config.font_size_px * config.line_height]);
+  });
+
   it("reduced motion keeps the opacity change and drops the scale", () => {
     const { clock, engine } = make({}, true);
     engine.apply(word("add", 1, 0, "halo"));

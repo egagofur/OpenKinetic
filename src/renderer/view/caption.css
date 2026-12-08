@@ -1,0 +1,61 @@
+/* Overlay and OBS entries import this file instead of index.css, so nothing paints behind the words
+   (Requirement 12.4). Every color, font and duration comes from tokens.css. */
+html,
+body,
+#root {
+  margin: 0;
+  background: transparent;
+}
+
+.ok-stage {
+  position: relative;
+  overflow: hidden;
+  color: var(--caption-text);
+  font-family: var(--caption-font);
+}
+
+.ok-scroll {
+  position: absolute;
+  inset: 0;
+}
+
+.ok-word {
+  position: absolute;
+  top: 0;
+  left: 0;
+  white-space: nowrap;
+}
+
+.ok-glyphs {
+  display: inline-block;
+  transform: scale(var(--ok-scale, 1));
+  transform-origin: left center;
+  opacity: var(--ok-opacity, 1);
+  /* An outline keeps the text readable on any background without a box behind it. */
+  text-shadow:
+    -1px 0 0 var(--caption-outline),
+    1px 0 0 var(--caption-outline),
+    0 -1px 0 var(--caption-outline),
+    0 1px 0 var(--caption-outline),
+    0 2px 6px var(--caption-outline);
+}
+
+.ok-word[data-phase="tentative"] .ok-glyphs,
+.ok-word[data-phase="entering"] .ok-glyphs {
+  color: var(--caption-text-tentative);
+}
+
+.ok-old {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: var(--ok-old-opacity, 0);
+  text-shadow: inherit;
+}
+
+/* Reduced motion: opacity still fades, but nothing scales or travels. Words jump to their place. */
+@media (prefers-reduced-motion: reduce) {
+  .ok-glyphs {
+    transform: none;
+  }
+}
