@@ -188,6 +188,8 @@ impl Reconciler {
     }
 }
 
+// `i` indexes slots, tokens and keys together, so a plain index loop is the clearest form.
+#[allow(clippy::needless_range_loop)]
 fn apply_partial(seg: &mut SegmentState, tokens: &[&Token], keys: &[Key], cfg: &ReconcilerConfig, emit: &mut Emit<'_>) {
     let n = seg.slots.len().max(tokens.len());
     // Indices below stable_len are locked and skipped entirely.

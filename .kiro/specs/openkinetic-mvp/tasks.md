@@ -130,29 +130,29 @@
   - [x] 15.4 Jalankan sampai lulus, commit
   - _Requirements: 14, 16_
 
-- [ ] 16. Audit privasi, error end-to-end, dan CI
-  - [ ] 16.1 Tulis test: `no_speech_text_in_any_log_output`, `every_error_has_component_and_hint`, `no_files_written_during_session`, `no_http_client_dependency`, `session_end_to_end_with_mock_audio`, `reset_after_stop_matches_fresh_session`, `ci_runs_validate_ui`
-  - [ ] 16.2 Tambah `scripts/check-no-http-client.sh` dan `npm run validate:ui` ke CI
-  - [ ] 16.3 Perbarui `docs/permissions.md` dan `docs/engineering-targets.md` dengan hasil ukur; target yang belum diukur tetap berlabel "belum terverifikasi"
-  - [ ] 16.4 Jalankan seluruh suite, commit
+- [x] 16. Audit privasi, error end-to-end, dan CI
+  - [x] 16.1 Tulis test (Rust: `tests/{privacy,no_files,errors,e2e_session}.rs`; TS: `tests/ci.test.ts`): `no_speech_text_in_any_log_output`, `every_error_has_component_and_hint`, `no_files_written_during_session`, `no_http_client_dependency`, `session_end_to_end_with_mock_audio`, `reset_after_stop_matches_fresh_session`, `ci_runs_validate_ui`
+  - [x] 16.2 Tambah `scripts/check-no-http-client.sh` dan `npm run validate:ui` ke CI
+  - [x] 16.3 `docs/permissions.md` dan `docs/benchmarks.md` sudah diperbarui; `docs/engineering-targets.md` tetap "belum terverifikasi" untuk semua 8 target karena belum ada ukuran pada data nyata
+  - [x] 16.4 Jalankan seluruh suite, commit
   - _Requirements: 13, 14, 15, 16_
 
-- [ ] 17. Pemilihan mikrofon (P1)
-  - [ ] 17.1 Tulis test gagal: `named_device_is_selected`, `unknown_device_error_names_device_and_lists_available`
-  - [ ] 17.2 Implementasi `list_inputs`, `with_device`, command `list_input_devices`, flag `--mic`, `Select` di `ControlPanel`
-  - [ ] 17.3 `npm run validate:ui`, jalankan sampai lulus, commit
+- [x] 17. Pemilihan mikrofon (P1)
+  - [x] 17.1 Tulis test gagal: `named_device_is_selected`, `unknown_device_error_names_device_and_lists_available`
+  - [x] 17.2 Implementasi `list_inputs`, `with_device`, command `list_input_devices`, flag `--mic`, `Select` di `ControlPanel`
+  - [x] 17.3 `npm run validate:ui`, jalankan sampai lulus, commit
   - _Requirements: 17.1_
 
-- [ ] 18. Indikator level audio (P1)
-  - [ ] 18.1 Tulis test gagal: `rms_dbfs_known_values`, `level_rate_at_least_10hz`, `audio_level_not_sent_over_websocket`, `meter_uses_text_and_value_not_color_only`
-  - [ ] 18.2 Tambah payload `audio_level` ke skema (fixture dan `docs/event-schema.md`), implementasi `rms_dbfs`, `LevelEmitter`, `LevelMeter` (+ `*.meta.json`)
-  - [ ] 18.3 `npm run validate:ui`, jalankan sampai lulus, commit
+- [x] 18. Indikator level audio (P1)
+  - [x] 18.1 Tulis test gagal: `rms_dbfs_known_values`, `level_rate_at_least_10hz`, `audio_level_not_sent_over_websocket`, `meter_uses_text_and_value_not_color_only`
+  - [x] 18.2 Tambah payload `audio_level` ke skema (fixture dan `docs/event-schema.md`), implementasi `rms_dbfs`, `LevelEmitter`, `LevelMeter` (+ `*.meta.json`)
+  - [x] 18.3 `npm run validate:ui`, jalankan sampai lulus, commit
   - _Requirements: 17.2_
 
-- [ ] 19. config.json hanya-baca (P1)
-  - [ ] 19.1 Tulis test gagal: `cli_overrides_file`, `invalid_file_reports_path_and_key_and_uses_defaults`, `config_file_is_never_written`
-  - [ ] 19.2 Implementasi `AppConfig`, `load_config`, `merge_cli`; tulis `docs/config.md`
-  - [ ] 19.3 Jalankan sampai lulus, commit
+- [x] 19. config.json hanya-baca (P1)
+  - [x] 19.1 Tulis test gagal: `cli_overrides_file`, `invalid_file_reports_path_and_key_and_uses_defaults`, `config_file_is_never_written`
+  - [x] 19.2 Implementasi `AppConfig`, `load_config`, `merge_cli`; tulis `docs/config.md`
+  - [x] 19.3 Jalankan sampai lulus, commit
   - _Requirements: 17.3, 17.4, 17.5_
 
 ## Di luar task aktif (spec berikutnya)

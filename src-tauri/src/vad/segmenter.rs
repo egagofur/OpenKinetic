@@ -32,7 +32,10 @@ impl Default for VadConfig {
     }
 }
 
+// A frame is about 2 KB and the other variants are tiny. Boxing would add an allocation per frame
+// for no benefit on a bounded channel.
 #[derive(Clone)]
+#[allow(clippy::large_enum_variant)]
 pub enum SegmentMsg {
     Begin { id: SegmentId },
     Frame { id: SegmentId, frame: AudioFrame },

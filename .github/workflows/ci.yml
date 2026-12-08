@@ -19,9 +19,22 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 10 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with: { workspaces: src-tauri }
+      - name: Build tools for whisper.cpp
+        run: brew install cmake
+      - name: Frontend bundle (the server embeds dist/)
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+          pnpm build
       - run: cargo test --manifest-path src-tauri/Cargo.toml
+      - name: No outbound network in the shipped app
+        run: ./scripts/check-no-http-client.sh
       - name: Generated TypeScript types are committed
         run: git diff --exit-code src/types/generated
