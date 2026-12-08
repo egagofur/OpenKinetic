@@ -4,8 +4,10 @@ OpenKinetic tidak mengunduh model dan tidak memiliki kode jaringan (Requirement 
 
 | Komponen | Berkas yang diharapkan | Status |
 |---|---|---|
-| Silero VAD | `models/silero_vad.onnx` | Ditentukan pada Task 4 |
+| Silero VAD (v5) | `models/silero_vad.onnx` (sekitar 2 MB) | Unduh dari https://github.com/snakers4/silero-vad/raw/master/src/silero_vad/data/silero_vad.onnx |
 | Whisper.cpp | `models/ggml-<ukuran>.bin` (multilingual) | Ukuran default belum ditentukan (D12), diputuskan setelah benchmark Task 9 |
 | Sherpa-ONNX | Folder model di `models/sherpa/` | Ketersediaan model streaming Bahasa Indonesia belum diverifikasi (D12, Task 8) |
 
 Jika model tidak ada, sesi gagal dengan error `ModelLoadFailed` yang menyebut jalur berkas.
+
+Uji yang butuh model dijalankan dengan `cargo test -- --ignored` dari `src-tauri/`. Library ONNX Runtime diunduh oleh crate `ort` saat build (bukan saat aplikasi berjalan).

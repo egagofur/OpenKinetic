@@ -4,6 +4,8 @@ pub mod audio;
 pub mod error;
 pub mod events;
 pub mod redact;
+pub mod speech;
+pub mod vad;
 
 pub fn run() {
     tauri::Builder::default()

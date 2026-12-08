@@ -48,10 +48,10 @@
   - [x] 3.5 Jalankan sampai lulus, commit
   - _Requirements: 1_
 
-- [ ] 4. VAD (Silero + Segmenter)
-  - [ ] 4.1 Tulis test gagal: `segmenter_obeys_thresholds_and_durations`, `silence_yields_no_segments`, `preroll_is_at_least_200ms`, `forced_split_conserves_every_frame`, `silero_returns_one_probability_per_512_samples`
-  - [ ] 4.2 Implementasi `SpeechProbability`, `SileroModel`, `VadConfig`, `SegmentMsg`, `Segmenter` (padding 7 frame, forced split 30 detik tanpa overlap, D13)
-  - [ ] 4.3 Jalankan sampai lulus, commit
+- [x] 4. VAD (Silero + Segmenter)
+  - [x] 4.1 Tulis test gagal: `segmenter_obeys_thresholds_and_durations`, `silence_yields_no_segments`, `preroll_is_at_least_200ms`, `forced_split_conserves_every_frame`, `silero_returns_one_probability_per_512_samples`
+  - [x] 4.2 Implementasi `SpeechProbability`, `SileroModel`, `VadConfig`, `SegmentMsg`, `Segmenter` (padding 7 frame, forced split 30 detik tanpa overlap, D13)
+  - [x] 4.3 Jalankan sampai lulus, commit
   - _Requirements: 4_
 
 - [ ] 5. SpeechEngine, tipe, dan MockEngine
