@@ -1021,7 +1021,7 @@ Tambahan yang diuji: perangkat berganti sample rate (Task 1, P9), perangkat terp
 #### Task 13: Floating Overlay
 
 **Files:**
-- Create: `src-tauri/src/overlay/{mod.rs,window.rs}`, `src-tauri/src/commands/{mod.rs,session.rs,subscribe.rs}`, `src/renderer/sources/TauriChannelSource.ts`, `src/features/overlay/{main.tsx,overlay.html}`
+- Create: `src-tauri/src/overlay/{mod.rs,window.rs}`, `src-tauri/src/commands/{mod.rs,session.rs,subscribe.rs}`, `src/renderer/sources/TauriChannelSource.ts`, `src/features/overlay/main.tsx`, `overlay.html` (di root repo agar URL `overlay.html` cocok dengan hasil build)
 - Modify: `src-tauri/tauri.conf.json` (`macOSPrivateApi: true`, CSP), `vite.config.ts` (entry `overlay.html`)
 - Test: `src-tauri/src/overlay/window.rs` (modul `tests` untuk konfigurasi), `src/renderer/sources/TauriChannelSource.test.ts`
 

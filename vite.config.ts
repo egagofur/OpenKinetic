@@ -9,7 +9,16 @@ export default defineConfig({
   resolve: { alias: { "@": path.resolve(import.meta.dirname, "src") } },
   clearScreen: false,
   server: { port: 1420, strictPort: true, host: "127.0.0.1" },
-  build: { target: "safari15" },
+  build: {
+    target: "safari15",
+    rollupOptions: {
+      // One page per window: the control panel, the floating overlay (Task 13) and the OBS source (Task 14).
+      input: {
+        main: path.resolve(import.meta.dirname, "index.html"),
+        overlay: path.resolve(import.meta.dirname, "overlay.html"),
+      },
+    },
+  },
   test: {
     environment: "jsdom",
     globals: true,

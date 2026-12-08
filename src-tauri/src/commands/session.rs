@@ -1,0 +1,120 @@
+use serde::Deserialize;
+use tauri::State;
+
+use super::models::resolve_model;
+use super::AppState;
+use crate::audio::loopback::{LoopbackSource, MacosVersion};
+use crate::audio::microphone::{CpalEnumerator, MicrophoneSource};
+use crate::audio::{AudioError, AudioSource};
+use crate::cli::{CliArgs, SourceChoice};
+use crate::error::{to_payload, AppError};
+use crate::events::schema::ErrorPayload;
+use crate::pipeline::PipelineOpts;
+use crate::speech::{create_engine, EngineConfig, EngineKind};
+use crate::vad::SileroModel;
+
+/// Sent by the control panel. Anything left out falls back to the command-line flags.
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StartOptions {
+    pub source: Option<String>,
+    pub engine: Option<String>,
+    pub model: Option<String>,
+}
+
+fn effective(cli: &CliArgs, o: &StartOptions) -> Result<CliArgs, String> {
+    let mut out = cli.clone();
+    match o.source.as_deref() {
+        None => {}
+        Some("mic") => out.source = SourceChoice::Mic,
+        Some("system") => out.source = SourceChoice::System,
+        Some(other) => return Err(format!("sumber tidak dikenal: {other}")),
+    }
+    match o.engine.as_deref() {
+        None => {}
+        Some("whisper") => out.engine = EngineKind::Whisper,
+        Some("sherpa") => out.engine = EngineKind::Sherpa,
+        Some(other) => return Err(format!("engine tidak dikenal: {other}")),
+    }
+    if let Some(m) = &o.model {
+        out.model = Some(m.into());
+    }
+    Ok(out)
+}
+
+/// Builds every real component for a session. Loading models can take seconds, so call it off the UI thread.
+pub fn build_opts(args: &CliArgs, models_dir: &std::path::Path) -> Result<PipelineOpts, AppError> {
+    let source: Box<dyn AudioSource> = match args.source {
+        SourceChoice::Mic => Box::new(MicrophoneSource::new(CpalEnumerator)),
+        SourceChoice::System => {
+            let v = MacosVersion::current().ok_or(AudioError::Unsupported { macos: "unknown".into() })?;
+            Box::new(LoopbackSource::new(v)?)
+        }
+    };
+    let vad = SileroModel::load(&models_dir.join("silero_vad.onnx"))?;
+    let model = resolve_model(args.engine, args.model.as_deref(), models_dir);
+    let engine = create_engine(&EngineConfig::new(args.engine, model))?;
+    Ok(PipelineOpts::new(source, Box::new(vad), engine))
+}
+
+#[tauri::command]
+pub async fn start_session(options: Option<StartOptions>, state: State<'_, AppState>) -> Result<String, ErrorPayload> {
+    let args = effective(&state.cli, &options.unwrap_or_default()).map_err(|m| ErrorPayload {
+        component: "audio".into(),
+        code: "InvalidOptions".into(),
+        message: m,
+        hint: "Pilih sumber dan engine dari daftar.".into(),
+        fatal: true,
+    })?;
+    let models_dir = state.models_dir.clone();
+    let built = tauri::async_runtime::spawn_blocking({
+        let args = args.clone();
+        move || build_opts(&args, &models_dir)
+    })
+    .await
+    .map_err(|e| to_payload(&AppError::InferenceFailed { segment_id: 0 }).with_message(e.to_string()))?
+    .map_err(|e| to_payload(&e))?;
+    state.manager.start(built, &args).map_err(|e| to_payload(&e))
+}
+
+#[tauri::command]
+pub fn stop_session(state: State<'_, AppState>) {
+    state.manager.stop();
+}
+
+#[tauri::command]
+pub fn latency_samples_ms(state: State<'_, AppState>) -> Vec<f64> {
+    state.manager.latency_samples_ms()
+}
+
+impl ErrorPayload {
+    fn with_message(mut self, message: String) -> Self {
+        self.message = message;
+        self
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn options_override_flags_and_reject_unknown_values() {
+        let cli = CliArgs::default();
+        let a = effective(&cli, &StartOptions { source: Some("system".into()), engine: Some("sherpa".into()), model: Some("m".into()) }).unwrap();
+        assert_eq!((a.source, a.engine), (SourceChoice::System, EngineKind::Sherpa));
+        assert_eq!(a.model.as_deref(), Some(std::path::Path::new("m")));
+        assert_eq!(effective(&cli, &StartOptions::default()).unwrap(), cli);
+        assert!(effective(&cli, &StartOptions { source: Some("radio".into()), ..Default::default() }).is_err());
+    }
+
+    #[test]
+    fn missing_vad_model_reports_its_path() {
+        let dir = std::env::temp_dir().join("ok-no-models");
+        let _ = std::fs::create_dir_all(&dir);
+        let err = build_opts(&CliArgs { source: SourceChoice::Mic, ..CliArgs::default() }, &dir).err().expect("must fail");
+        let p = to_payload(&err);
+        assert_eq!(p.code, "ModelLoadFailed");
+        assert!(p.message.contains("silero_vad.onnx"), "{}", p.message);
+    }
+}

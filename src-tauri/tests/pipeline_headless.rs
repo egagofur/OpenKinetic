@@ -7,42 +7,11 @@ use openkinetic_lib::events::RealMonoClock;
 use openkinetic_lib::metrics::LatencyProbe;
 use openkinetic_lib::pipeline::{Pipeline, PipelineOpts};
 use openkinetic_lib::speech::mock::{deploy_script, MockEngine};
-use openkinetic_lib::vad::{SpeechProbability, VadError};
-use openkinetic_lib::audio::AudioFrame;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::atomic::Ordering;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-#[derive(Clone, Default)]
-struct Handle {
-    producer: Arc<Mutex<Option<RawProducer>>>,
-    lose_device: Arc<AtomicBool>,
-    stopped: Arc<AtomicBool>,
-}
-
-impl Handle {
-    fn push(&self, samples: &[f32]) {
-        self.producer.lock().unwrap().as_ref().expect("source started").push_slice(samples);
-    }
-}
-
-struct FakeSource(Handle);
-
-impl AudioSource for FakeSource {
-    fn kind(&self) -> SourceKind {
-        SourceKind::Mic
-    }
-    fn start(&mut self, out: RawProducer) -> Result<DeviceFormat, AudioError> {
-        *self.0.producer.lock().unwrap() = Some(out);
-        Ok(DeviceFormat { sample_rate: 16_000, channels: 1 })
-    }
-    fn stop(&mut self) {
-        self.0.stopped.store(true, Ordering::SeqCst);
-    }
-    fn poll_error(&mut self) -> Option<AudioError> {
-        self.0.lose_device.swap(false, Ordering::SeqCst).then_some(AudioError::DeviceLost)
-    }
-}
+use openkinetic_lib::testing::{tone, AmplitudeVad, FakeSource, SourceHandle as Handle};
 
 struct DeniedSource;
 impl AudioSource for DeniedSource {
@@ -53,19 +22,6 @@ impl AudioSource for DeniedSource {
         Err(AudioError::PermissionDenied { permission: openkinetic_lib::audio::Permission::ScreenRecording })
     }
     fn stop(&mut self) {}
-}
-
-/// Loud frames count as speech.
-struct AmplitudeVad;
-impl SpeechProbability for AmplitudeVad {
-    fn probability(&mut self, f: &AudioFrame) -> Result<f32, VadError> {
-        let rms = (f.samples.iter().map(|s| s * s).sum::<f32>() / FRAME_SAMPLES as f32).sqrt();
-        Ok(if rms > 0.05 { 0.9 } else { 0.0 })
-    }
-}
-
-fn tone(frames: usize) -> Vec<f32> {
-    (0..frames * FRAME_SAMPLES).map(|i| 0.4 * (i as f32 * 0.2).sin()).collect()
 }
 
 fn setup() -> (Arc<EventHub>, Arc<LatencyProbe>, Handle, Subscription) {
@@ -186,7 +142,7 @@ fn a_new_session_starts_clean_after_the_previous_one() {
     first.stop();
 
     let mut sub2 = hub.subscribe();
-    let second = start(&hub, &probe, &Handle::default_with_new_producer(&handle));
+    let second = start(&hub, &probe, &Handle::default());
     let mut fresh = Vec::new();
     collect_until(&mut sub2, &mut fresh, 1, |_| false);
     assert!(matches!(fresh[0].payload, SubtitlePayload::SessionStarted { .. }));
@@ -196,8 +152,3 @@ fn a_new_session_starts_clean_after_the_previous_one() {
     second.stop();
 }
 
-impl Handle {
-    fn default_with_new_producer(_: &Handle) -> Handle {
-        Handle::default()
-    }
-}

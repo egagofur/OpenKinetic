@@ -109,11 +109,11 @@
   - [x] 12.5 Jalankan sampai lulus, commit
   - _Requirements: 10, 12.4, 16_
 
-- [ ] 13. Floating Overlay
-  - [ ] 13.1 Tulis test gagal: `overlay_config_flags`, `no_overlay_flag_skips_window`, `stop_closes_overlay_and_clears_text`, `channel_source_delivers_snapshot_first`
-  - [ ] 13.2 Implementasi `overlay_window_config`, `show_overlay`, `close_overlay`, command `subscribe_events`, `TauriChannelSource`, flag `--no-overlay`; `macOSPrivateApi: true` dan CSP (D7)
+- [x] 13. Floating Overlay
+  - [x] 13.1 Tulis test gagal: `overlay_config_flags`, `no_overlay_flag_skips_window`, `stop_closes_overlay_and_clears_text`, `channel_source_delivers_snapshot_first`
+  - [x] 13.2 Implementasi `overlay_window_config`, `show_overlay`, `close_overlay`, command `subscribe_events`, `TauriChannelSource`, flag `--no-overlay`; `macOSPrivateApi: true` dan CSP (D7)
   - [ ] 13.3 Uji manual: klik menembus overlay, tidak mengambil fokus, terlihat di atas aplikasi fullscreen (collection behavior NSWindow)
-  - [ ] 13.4 Jalankan sampai lulus, commit
+  - [x] 13.4 Jalankan sampai lulus, commit
   - _Requirements: 11_
 
 - [ ] 14. Local_Server (Axum + WebSocket)
