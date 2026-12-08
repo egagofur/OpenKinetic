@@ -81,12 +81,12 @@
   - [x] 8.5 Jalankan sampai lulus, commit
   - _Requirements: 5, 7_
 
-- [ ] 9. Benchmark_Harness (`okbench`)
-  - [ ] 9.1 Tulis test gagal: `normalization_is_idempotent_and_self_wer_is_zero`, `percentile_p50_p95_fixed_example`, `revisions_per_segment_counted_from_events`, `missing_reference_is_skipped_and_reported`, `report_json_round_trips_and_has_machine_and_model_version`, `dataset_contains_mixed_id_en_subset`, `harness_does_not_copy_dataset`
-  - [ ] 9.2 Implementasi `wer`, `cer`, `percentile`, `run_benchmark`, `BenchReport`, CLI `okbench`
-  - [ ] 9.3 Siapkan dataset `clean-id` dan `mixed-id-en` (rekaman milik sendiri atau berlisensi; jangan unggah ucapan orang lain)
-  - [ ] 9.4 Jalankan benchmark pada Whisper dan Sherpa; tulis hasil terukur ke `docs/engineering-targets.md` dan putuskan engine default
-  - [ ] 9.5 Jalankan sampai lulus, commit
+- [x] 9. Benchmark_Harness (`okbench`)
+  - [x] 9.1 Tulis test gagal: `normalization_is_idempotent_and_self_wer_is_zero`, `percentile_p50_p95_fixed_example`, `revisions_per_segment_counted_from_events`, `missing_reference_is_skipped_and_reported`, `report_json_round_trips_and_has_machine_and_model_version`, `dataset_contains_mixed_id_en_subset`, `harness_does_not_copy_dataset`
+  - [x] 9.2 Implementasi `wer`, `cer`, `percentile`, `run_benchmark`, `BenchReport`, CLI `okbench`
+  - [x] 9.3 Siapkan dataset smoke sintetis `clean-id` dan `mixed-id-en` (TTS macOS). Dataset rekaman nyata milik sendiri masih harus dibuat (lihat `docs/benchmarks.md`)
+  - [x] 9.4 Jalankan benchmark pada Whisper dan Sherpa (model tiny, dataset sintetis); hasil di `docs/benchmarks.md`. Target di `docs/engineering-targets.md` tetap belum terverifikasi dan engine default belum diputuskan (butuh dataset nyata dan model lebih besar)
+  - [x] 9.5 Jalankan sampai lulus, commit
   - _Requirements: 8, 15_
 
 - [ ] 10. EventHub, SnapshotStore, dan Pipeline headless

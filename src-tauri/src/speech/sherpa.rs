@@ -122,6 +122,8 @@ impl SherpaTranscriber {
 impl Transcriber for SherpaTranscriber {
     fn transcribe(&mut self, audio: &[f32]) -> Result<Transcript, String> {
         let stream = self.recognizer.create_stream();
+        // The default (6 tokens per second) truncates fast speech and short partial clips.
+        stream.set_option("max_tokens_per_second", "15");
         stream.accept_waveform(SAMPLE_RATE as i32, audio);
         self.recognizer.decode(&stream);
         let result = stream.get_result().ok_or("sherpa-onnx returned no result")?;
