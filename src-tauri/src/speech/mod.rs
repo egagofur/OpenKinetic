@@ -4,6 +4,8 @@
 pub mod contract;
 pub mod mock;
 pub mod reconciler;
+pub mod reinference;
+pub mod sherpa;
 pub mod whisper;
 pub mod worker;
 
@@ -125,8 +127,8 @@ pub fn create_engine(cfg: &EngineConfig) -> Result<Box<dyn SpeechEngine>, Speech
         return Err(SpeechError::ModelLoadFailed { path: cfg.model_path.clone(), reason: "path does not exist".into() });
     }
     match cfg.kind {
-        EngineKind::Whisper => Ok(Box::new(whisper::WhisperBackend::new(cfg)?)),
-        EngineKind::Sherpa => Err(SpeechError::BackendUnavailable { name: "sherpa" }),
+        EngineKind::Whisper => Ok(Box::new(whisper::new_backend(cfg)?)),
+        EngineKind::Sherpa => Ok(Box::new(sherpa::new_backend(cfg)?)),
     }
 }
 

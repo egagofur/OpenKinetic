@@ -73,12 +73,12 @@
   - [x] 7.4 Jalankan sampai lulus, commit
   - _Requirements: 5, 6_
 
-- [ ] 8. Sherpa_Backend
-  - [ ] 8.1 Verifikasi ketersediaan model Sherpa-ONNX Bahasa Indonesia (D12); catat hasilnya di `docs/setup-models.md`
-  - [ ] 8.2 Tulis test gagal: `approximate_quality_when_model_lacks_word_timestamps`, `exactly_one_final_per_segment`
-  - [ ] 8.3 Implementasi `SherpaBackend` dan `map_token_timestamps`; jalur re-inference bila tidak ada model streaming
-  - [ ] 8.4 Uji model nyata `#[ignore]`: `emits_incremental_partials`
-  - [ ] 8.5 Jalankan sampai lulus, commit
+- [x] 8. Sherpa_Backend
+  - [x] 8.1 Verifikasi ketersediaan model Sherpa-ONNX Bahasa Indonesia (D12); catat hasilnya di `docs/setup-models.md`
+  - [x] 8.2 Tulis test gagal: `approximate_quality_when_model_lacks_word_timestamps`, `exactly_one_final_per_segment`
+  - [x] 8.3 Implementasi `SherpaBackend` dan `map_token_timestamps`; jalur re-inference bila tidak ada model streaming
+  - [x] 8.4 Uji model nyata `#[ignore]`: `emits_incremental_partials`
+  - [x] 8.5 Jalankan sampai lulus, commit
   - _Requirements: 5, 7_
 
 - [ ] 9. Benchmark_Harness (`okbench`)
