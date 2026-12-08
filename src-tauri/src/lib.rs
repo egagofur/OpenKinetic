@@ -1,5 +1,6 @@
 //! OpenKinetic core: audio capture, speech-to-text, reconciliation and event delivery.
 
+pub mod audio;
 pub mod error;
 pub mod events;
 pub mod redact;

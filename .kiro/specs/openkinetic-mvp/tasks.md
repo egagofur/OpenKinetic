@@ -18,14 +18,14 @@
 
 ## Tasks
 
-- [ ] 0. Fondasi: skeleton proyek, skema event, design system
-  - [ ] 0.1 Tulis test gagal: `schema_round_trip`, `golden_fixtures_parse_in_rust`, `golden_fixtures_parse_in_vitest`, `redacted_never_prints`, `validate_ui_passes_on_skeleton`, `tokens_define_every_semantic_role_in_light_and_dark`
-  - [ ] 0.2 Buat skeleton Tauri 2 + Vite + React + TS + Tailwind + shadcn/ui (`components.json`, variabel tema dipetakan ke semantic roles); verifikasi dan catat versi crate dan paket yang dipakai
-  - [ ] 0.3 Implementasi `Redacted<T>`, `AppError`, `to_payload`, tipe `SubtitleEnvelope` dan turunannya, generate `src/types/subtitle-event.ts`
-  - [ ] 0.4 Buat `tests/fixtures/subtitle-events/*.json`, `presets/default.json` (150, 100, 300, 6000, 0,7, 1,0, 200)
-  - [ ] 0.5 Buat `src/styles/tokens.css` (primitives, semantic roles, token motion, skala spasi) dan salin `scripts/validate-ui.mjs` dari skill `agent-design-system`; tambah `scripts/validate-ui-extra.mjs` (larang `transition: all`, `ease-in`, hover di luar `@media (hover: hover)`); `AGENTS.md`
-  - [ ] 0.6 Buat `.github/workflows/ci.yml`, `docs/event-schema.md`, `docs/engineering-targets.md` (8 target berlabel "belum terverifikasi"), `models/README.md`
-  - [ ] 0.7 Jalankan semua test sampai lulus, commit
+- [x] 0. Fondasi: skeleton proyek, skema event, design system
+  - [x] 0.1 Tulis test gagal: `schema_round_trip`, `golden_fixtures_parse_in_rust`, `golden_fixtures_parse_in_vitest`, `redacted_never_prints`, `validate_ui_passes_on_skeleton`, `tokens_define_every_semantic_role_in_light_and_dark`
+  - [x] 0.2 Buat skeleton Tauri 2 + Vite + React + TS + Tailwind + shadcn/ui (`components.json`, variabel tema dipetakan ke semantic roles); verifikasi dan catat versi crate dan paket yang dipakai
+  - [x] 0.3 Implementasi `Redacted<T>`, `AppError`, `to_payload`, tipe `SubtitleEnvelope` dan turunannya, generate `src/types/subtitle-event.ts`
+  - [x] 0.4 Buat `tests/fixtures/subtitle-events/*.json`, `presets/default.json` (150, 100, 300, 6000, 0,7, 1,0, 200)
+  - [x] 0.5 Buat `src/styles/tokens.css` (primitives, semantic roles, token motion, skala spasi) dan salin `scripts/validate-ui.mjs` dari skill `agent-design-system`; tambah `scripts/validate-ui-extra.mjs` (larang `transition: all`, `ease-in`, hover di luar `@media (hover: hover)`); `AGENTS.md`
+  - [x] 0.6 Buat `.github/workflows/ci.yml`, `docs/event-schema.md`, `docs/engineering-targets.md` (8 target berlabel "belum terverifikasi"), `models/README.md`
+  - [x] 0.7 Jalankan semua test sampai lulus, commit
   - _Requirements: 13, 14, 15, 16_
 
 - [ ] 1. Normalizer dan FrameRing
