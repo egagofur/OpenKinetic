@@ -3,6 +3,7 @@
 
 pub mod contract;
 pub mod mock;
+pub mod reconciler;
 
 use std::path::PathBuf;
 

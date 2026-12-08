@@ -60,10 +60,10 @@
   - [x] 5.3 Jalankan sampai lulus, commit
   - _Requirements: 5_
 
-- [ ] 6. Reconciler
-  - [ ] 6.1 Tulis test gagal sesuai daftar Task 6 di `design.md`, termasuk `stable_prefix_never_changes` (Review Focus 1), `late_final_keeps_position_and_isolates_other_segments` (Review Focus 2), `norm_key_preserves_internal_punctuation` (Review Focus 4), dan property test P1 sampai P7
-  - [ ] 6.2 Implementasi `norm_key`, `ReconcilerConfig`, `WordOp` (Add, Replace, Commit, Remove, D2), `Reconciler::{ingest, abort_segment, reset}`, `DisplayModel`
-  - [ ] 6.3 Jalankan sampai lulus, commit
+- [x] 6. Reconciler
+  - [x] 6.1 Tulis test gagal sesuai daftar Task 6 di `design.md`, termasuk `stable_prefix_never_changes` (Review Focus 1), `late_final_keeps_position_and_isolates_other_segments` (Review Focus 2), `norm_key_preserves_internal_punctuation` (Review Focus 4), dan property test P1 sampai P7
+  - [x] 6.2 Implementasi `norm_key`, `ReconcilerConfig`, `WordOp` (Add, Replace, Commit, Remove, D2), `Reconciler::{ingest, abort_segment, reset}`, `DisplayModel`
+  - [x] 6.3 Jalankan sampai lulus, commit
   - _Requirements: 9_
 
 - [ ] 7. Whisper_Backend dan SpeechWorker
