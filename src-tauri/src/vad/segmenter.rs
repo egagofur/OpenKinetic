@@ -17,6 +17,11 @@ pub struct VadConfig {
     pub end_frames: u32,
     pub preroll_frames: u32,
     pub max_frames: u32,
+    /// Past this length a segment also ends on a short pause (`soft_end_frames` of silence) instead of
+    /// waiting for the full `end_frames`. Keeps live segments short: Whisper re-decodes the whole segment for
+    /// every partial, so a 25 s monologue made each partial cost seconds and the captions fell behind.
+    pub soft_max_frames: u32,
+    pub soft_end_frames: u32,
 }
 
 impl Default for VadConfig {
@@ -28,6 +33,8 @@ impl Default for VadConfig {
             end_frames: 16,    // ceil(500 ms / 32 ms)
             preroll_frames: 7, // ceil(200 ms / 32 ms) = 224 ms
             max_frames: 937,   // floor(30 s / 32 ms)
+            soft_max_frames: 250, // 8 s
+            soft_end_frames: 4,   // 128 ms: a breath between phrases
         }
     }
 }
@@ -104,7 +111,8 @@ impl Segmenter {
                 } else {
                     *silence_run = 0;
                 }
-                if *silence_run >= self.cfg.end_frames {
+                let soft = *frames >= self.cfg.soft_max_frames && *silence_run >= self.cfg.soft_end_frames;
+                if *silence_run >= self.cfg.end_frames || soft {
                     out.push(SegmentMsg::End { id: *id, forced: false });
                     self.state = State::Idle { history: VecDeque::new(), run: 0 };
                 } else if *frames >= self.cfg.max_frames {
@@ -262,7 +270,7 @@ mod tests {
 
     #[test]
     fn forced_split_conserves_every_frame() {
-        let cfg = VadConfig { max_frames: 50, ..VadConfig::default() };
+        let cfg = VadConfig { max_frames: 50, soft_max_frames: 1000, ..VadConfig::default() };
         let n = 237;
         let msgs = run(&cfg, &vec![0.9; n], true);
         let segs = segments(&msgs);
@@ -283,6 +291,23 @@ mod tests {
     }
 
     #[test]
+    fn long_speech_ends_on_a_short_pause_after_the_soft_limit() {
+        let cfg = VadConfig { soft_max_frames: 40, soft_end_frames: 4, ..VadConfig::default() };
+        // Speech with a 5-frame pause at frame 20 (before the soft limit) and another at frame 60 (after it).
+        let mut probs = vec![0.9; 20];
+        probs.extend(vec![0.1; 5]);
+        probs.extend(vec![0.9; 35]);
+        probs.extend(vec![0.1; 5]);
+        probs.extend(vec![0.9; 30]);
+        let segs = segments(&run(&cfg, &probs, true));
+        assert_eq!(segs.len(), 2, "the early pause is ignored, the late one splits");
+        assert_eq!(segs[0].2.len(), 20 + 5 + 35 + 4, "the split lands on the 4th silent frame");
+        assert!(!segs[0].1, "a pause split is a natural end, not a forced one");
+        let all: Vec<u64> = segs.iter().flat_map(|s| s.2.clone()).collect();
+        assert!(all.windows(2).all(|w| w[1] == w[0] + 1), "no frame lost between segments");
+    }
+
+    #[test]
     fn default_config_matches_requirements() {
         let c = VadConfig::default();
         assert_eq!((c.start_frames, c.end_frames, c.preroll_frames, c.max_frames), (3, 16, 7, 937));
@@ -295,7 +320,7 @@ mod tests {
             probs in proptest::collection::vec(prop_oneof![Just(0.0f32), Just(0.2), Just(0.4), Just(0.6), Just(0.95)], 0..600),
             max_frames in 20u32..80,
         ) {
-            let cfg = VadConfig { max_frames, ..VadConfig::default() };
+            let cfg = VadConfig { max_frames, soft_max_frames: 10_000, ..VadConfig::default() };
             let msgs = run(&cfg, &probs, true);
             let segs = segments(&msgs); // asserts Begin/Frame/End nesting
 

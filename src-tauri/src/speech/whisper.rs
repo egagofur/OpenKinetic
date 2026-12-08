@@ -61,6 +61,38 @@ fn silence_native_logs() {
     });
 }
 
+/// Segments whisper itself rates as more likely silence than speech are dropped.
+const NO_SPEECH_DROP: f32 = 0.6;
+
+/// Phrases whisper is known to produce from silence or noise, after normalisation (lower case, no punctuation).
+/// A hypothesis made of nothing else is dropped. Real speech that is only "terima kasih" is lost, which is the
+/// lesser evil next to a caption that thanks the viewer every time the speaker breathes.
+const HALLUCINATIONS: [&str; 10] = [
+    "terima kasih",
+    "terima kasih telah menonton",
+    "terima kasih sudah menonton",
+    "terima kasih atas perhatiannya",
+    "sampai jumpa",
+    "sampai jumpa di video berikutnya",
+    "jangan lupa subscribe",
+    "subtitle by",
+    "thank you",
+    "thanks for watching",
+];
+
+fn normalise(t: &str) -> String {
+    t.to_lowercase().chars().filter(|c| c.is_alphanumeric() || c.is_whitespace()).collect::<String>().split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// True when the words are nothing but a known whisper hallucination.
+pub fn is_hallucination(words: &[Token]) -> bool {
+    if words.is_empty() || words.len() > 8 {
+        return false;
+    }
+    let text = normalise(&words.iter().map(|t| t.text.expose().as_str()).collect::<Vec<_>>().join(" "));
+    HALLUCINATIONS.contains(&text.as_str())
+}
+
 pub struct WhisperTranscriber {
     state: whisper_rs::WhisperState,
     language: String,
@@ -108,6 +140,7 @@ impl Transcriber for WhisperTranscriber {
         params.set_token_timestamps(true);
         params.set_suppress_blank(true);
         params.set_suppress_nst(true);
+        params.set_no_speech_thold(NO_SPEECH_DROP);
         if self.trim_encoder {
             params.set_audio_ctx(audio_ctx_for(audio.len()));
         }
@@ -119,6 +152,11 @@ impl Transcriber for WhisperTranscriber {
 
         let mut out = Vec::new();
         for segment in self.state.as_iter() {
+            // Whisper invents stock phrases ("Terima kasih telah menonton") over breaths and room noise.
+            // It also says how likely a segment is to be no speech at all; trust it.
+            if segment.no_speech_probability() > NO_SPEECH_DROP {
+                continue;
+            }
             for i in 0..segment.n_tokens() {
                 let Some(tok) = segment.get_token(i) else { continue };
                 let text = tok.to_str_lossy().map_err(|e| e.to_string())?.into_owned();
@@ -126,7 +164,9 @@ impl Transcriber for WhisperTranscriber {
                 out.push(RawToken { text, t0_cs: d.t0, t1_cs: d.t1 });
             }
         }
-        Ok(Transcript { tokens: group_tokens(&out), quality: TimestampQuality::Word })
+        let tokens = group_tokens(&out);
+        let tokens = if is_hallucination(&tokens) { Vec::new() } else { tokens };
+        Ok(Transcript { tokens, quality: TimestampQuality::Word })
     }
 }
 
@@ -157,6 +197,17 @@ mod tests {
             got,
             vec![("production,".into(), 100, 410), ("ke".into(), 450, 600), ("Next.js".into(), 700, 950)]
         );
+    }
+
+    #[test]
+    fn stock_phrases_alone_are_hallucinations_but_inside_speech_they_are_kept() {
+        let w = |s: &str| s.split(' ').map(|x| Token::new(x, 0, 1)).collect::<Vec<_>>();
+        assert!(is_hallucination(&w("Terima kasih.")));
+        assert!(is_hallucination(&w("Terima kasih telah menonton!")));
+        assert!(is_hallucination(&w("Thank you.")));
+        assert!(!is_hallucination(&w("Terima kasih atas waktunya, kita lanjut ke deploy")));
+        assert!(!is_hallucination(&w("Deploy ke production")));
+        assert!(!is_hallucination(&[]));
     }
 
     #[test]

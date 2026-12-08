@@ -52,3 +52,19 @@ impl SpeechProbability for AmplitudeVad {
 pub fn tone(frames: usize) -> Vec<f32> {
     (0..frames * FRAME_SAMPLES).map(|i| 0.4 * (i as f32 * 0.2).sin()).collect()
 }
+
+/// Like `FakeSource` but reports an arbitrary device format, so the resampler and downmix are exercised.
+pub struct FormatSource(pub SourceHandle, pub DeviceFormat);
+
+impl AudioSource for FormatSource {
+    fn kind(&self) -> SourceKind {
+        SourceKind::Mic
+    }
+    fn start(&mut self, out: RawProducer) -> Result<DeviceFormat, AudioError> {
+        *self.0.producer.lock().unwrap() = Some(out);
+        Ok(self.1)
+    }
+    fn stop(&mut self) {
+        self.0.stopped.store(true, Ordering::SeqCst);
+    }
+}
