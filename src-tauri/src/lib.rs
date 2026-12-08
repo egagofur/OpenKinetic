@@ -4,6 +4,7 @@ pub mod audio;
 pub mod bench;
 pub mod cli;
 pub mod commands;
+pub mod diagnose;
 pub mod error;
 pub mod events;
 pub mod metrics;
@@ -27,6 +28,12 @@ pub fn run() {
     let models_dir = commands::models::find_models_dir(&commands::models::default_models_dir_candidates())
         .or_else(commands::models::app_support_models_dir)
         .unwrap_or_else(|| std::path::PathBuf::from("models"));
+
+    if cli.check {
+        let (report, ok) = diagnose::report(&cli, &models_dir);
+        println!("{report}");
+        std::process::exit(if ok { 0 } else { 1 });
+    }
 
     let app = tauri::Builder::default()
         .setup(move |app| {

@@ -14,7 +14,7 @@ pub enum AppError {
     #[error("unsupported platform: {detail}")]
     UnsupportedPlatform { detail: String },
     #[error("model failed to load: {path}")]
-    ModelLoadFailed { path: String },
+    ModelLoadFailed { path: String, reason: String },
     #[error("inference failed for segment {segment_id}")]
     InferenceFailed { segment_id: u64 },
     #[error("port {port} is already in use")]
@@ -53,10 +53,10 @@ pub fn to_payload(err: &AppError) -> ErrorPayload {
             "Perbarui macOS ke versi 13 atau lebih baru.".into(),
             true,
         ),
-        AppError::ModelLoadFailed { path } => (
+        AppError::ModelLoadFailed { path, reason } => (
             "speech",
             "ModelLoadFailed",
-            format!("Model tidak dapat dimuat dari {path}."),
+            if reason.is_empty() { format!("Model tidak dapat dimuat dari {path}.") } else { format!("Model tidak dapat dimuat dari {path}: {reason}") },
             "Ikuti docs/setup-models.md untuk menaruh model di folder models/.".into(),
             true,
         ),
@@ -95,7 +95,7 @@ mod tests {
             AppError::NoInputDevice,
             AppError::DeviceLost,
             AppError::UnsupportedPlatform { detail: "macOS 12".into() },
-            AppError::ModelLoadFailed { path: "models/ggml-small.bin".into() },
+            AppError::ModelLoadFailed { path: "models/ggml-small.bin".into(), reason: "gone".into() },
             AppError::InferenceFailed { segment_id: 3 },
             AppError::PortInUse { port: 8787 },
             AppError::OverlayFailed { detail: "no display".into() },

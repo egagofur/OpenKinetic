@@ -68,12 +68,12 @@ pub enum SpeechError {
 impl From<SpeechError> for crate::error::AppError {
     fn from(e: SpeechError) -> Self {
         match e {
-            SpeechError::ModelLoadFailed { path, .. } => {
-                crate::error::AppError::ModelLoadFailed { path: path.display().to_string() }
+            SpeechError::ModelLoadFailed { path, reason } => {
+                crate::error::AppError::ModelLoadFailed { path: path.display().to_string(), reason }
             }
             SpeechError::InferenceFailed { segment_id, .. } => crate::error::AppError::InferenceFailed { segment_id: segment_id.0 },
             SpeechError::BackendUnavailable { name } => {
-                crate::error::AppError::ModelLoadFailed { path: format!("backend {name}") }
+                crate::error::AppError::ModelLoadFailed { path: format!("backend {name}"), reason: "tidak tersedia pada build ini".into() }
             }
         }
     }

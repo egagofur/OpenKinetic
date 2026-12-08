@@ -143,3 +143,24 @@ mod tests {
         assert!(p.message.contains("silero_vad.onnx"), "{}", p.message);
     }
 }
+
+#[cfg(test)]
+mod real_models {
+    use super::*;
+
+    /// Loads the real models the way `start_session` does: on a Tauri blocking-pool thread, twice in a row.
+    #[test]
+    #[ignore = "needs models/silero_vad.onnx and a Whisper model"]
+    fn build_opts_works_on_the_tauri_blocking_pool_and_twice() {
+        let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../models");
+        for round in 1..=2 {
+            let args = CliArgs { source: SourceChoice::Mic, ..CliArgs::default() };
+            let d = dir.clone();
+            let r = tauri::async_runtime::block_on(tauri::async_runtime::spawn_blocking(move || build_opts(&args, &d))).unwrap();
+            match r {
+                Ok(_) => {}
+                Err(e) => panic!("round {round}: {}", to_payload(&e).message),
+            }
+        }
+    }
+}

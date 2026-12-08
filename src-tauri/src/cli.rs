@@ -1,6 +1,6 @@
 //! Command-line flags (design decision D6). Parsed by hand: five flags do not need a framework.
 //!
-//!   --source mic|system   --engine whisper|sherpa   --model <path>   --port <n>   --no-overlay
+//!   --source mic|system   --engine whisper|sherpa   --model <path>   --port <n>   --no-overlay   --check
 
 use std::path::PathBuf;
 
@@ -19,11 +19,13 @@ pub struct CliArgs {
     pub model: Option<PathBuf>,
     pub port: u16,
     pub no_overlay: bool,
+    /// Print whether models and permissions are usable, then exit.
+    pub check: bool,
 }
 
 impl Default for CliArgs {
     fn default() -> Self {
-        Self { source: SourceChoice::Mic, engine: EngineKind::Whisper, model: None, port: 8787, no_overlay: false }
+        Self { source: SourceChoice::Mic, engine: EngineKind::Whisper, model: None, port: 8787, no_overlay: false, check: false }
     }
 }
 
@@ -61,6 +63,7 @@ pub fn parse_args<I: IntoIterator<Item = String>>(args: I) -> Result<CliArgs, St
                 out.port = v.parse::<u16>().ok().filter(|p| *p != 0).ok_or_else(|| format!("--port must be 1 to 65535, not {v}"))?;
             }
             "--no-overlay" => out.no_overlay = true,
+            "--check" => out.check = true,
             // The Tauri CLI and macOS add their own arguments (for example -psn_0_...).
             other if !other.starts_with("--") => {}
             other => return Err(format!("unknown flag {other}")),

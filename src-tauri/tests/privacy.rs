@@ -58,8 +58,9 @@ fn no_speech_text_in_any_log_output() {
     // lib.rs may only print the CLI error, which is a flag message.
     let lib = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/lib.rs")).unwrap();
     let prints: Vec<&str> = lib.lines().filter(|l| l.contains("eprintln!") || l.contains("println!")).collect();
-    assert_eq!(prints.len(), 1, "{prints:?}");
-    assert!(prints[0].contains("message"));
+    assert_eq!(prints.len(), 2, "{prints:?}");
+    // The CLI parse error prints a flag message; `--check` prints the diagnose report (paths and permissions only).
+    assert!(prints.iter().all(|l| l.contains("message") || l.contains("report")), "{prints:?}");
 }
 
 #[test]

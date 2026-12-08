@@ -2,11 +2,19 @@
 
 use std::path::Path;
 
+use ort::environment::Environment;
 use ort::session::Session;
 use ort::value::Tensor;
 
 use super::{SpeechProbability, VadError};
 use crate::audio::{AudioFrame, FRAME_SAMPLES, SAMPLE_RATE};
+
+/// ONNX Runtime allows one environment per process, so every model shares this one. Creating a second while
+/// the first is alive fails with "only one environment is allowed per process" (a second session start).
+fn environment() -> Result<&'static Environment, String> {
+    static ENV: std::sync::OnceLock<Result<Environment, String>> = std::sync::OnceLock::new();
+    ENV.get_or_init(|| ort::init().build().map_err(|e| e.to_string())).as_ref().map_err(|e| e.clone())
+}
 
 const CONTEXT: usize = 64;
 const STATE_LEN: usize = 2 * 128;
@@ -20,8 +28,8 @@ pub struct SileroModel {
 impl SileroModel {
     pub fn load(path: &Path) -> Result<Self, VadError> {
         let load_err = |reason: String| VadError::ModelLoad { path: path.display().to_string(), reason };
-        let env = ort::init().build().map_err(|e| load_err(e.to_string()))?;
-        let session = Session::builder(&env)
+        let env = environment().map_err(load_err)?;
+        let session = Session::builder(env)
             .map_err(|e| load_err(e.to_string()))?
             .with_intra_threads(1)
             .map_err(|e| load_err(e.to_string()))?

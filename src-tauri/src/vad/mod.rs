@@ -24,7 +24,7 @@ pub enum VadError {
 impl From<VadError> for crate::error::AppError {
     fn from(e: VadError) -> Self {
         match e {
-            VadError::ModelLoad { path, .. } => crate::error::AppError::ModelLoadFailed { path },
+            VadError::ModelLoad { path, reason } => crate::error::AppError::ModelLoadFailed { path, reason },
             VadError::Inference(_) => crate::error::AppError::InferenceFailed { segment_id: 0 },
         }
     }
