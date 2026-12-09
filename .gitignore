@@ -10,3 +10,10 @@ models/*
 
 # Third-party reference material (not ours, never commit)
 ref/
+
+# Local tool state
+.claude/
+.serena/
+.vitest/
+skills/
+__pycache__/

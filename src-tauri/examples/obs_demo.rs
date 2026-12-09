@@ -1,10 +1,11 @@
 //! Serves the built OBS page (run `pnpm build` first) and plays a scripted sentence, so the whole
 //! chain (hub, WebSocket, animation engine, CSS) can be watched in a browser or in OBS without a microphone.
 //!
-//!   cargo run --example obs_demo -- [port] [obs_style] [rounds]     then open http://127.0.0.1:<port>/
+//!   cargo run --example obs_demo -- [port] [obs_style] [rounds] [sessions]     then open http://127.0.0.1:<port>/
 //!
 //! `obs_style` is the look OBS gets (default "ael-run"; "same" draws the overlay's pop style). `rounds` repeats
-//! the script (default 1) so a look can be inspected for a while.
+//! the script (default 1) so a look can be inspected for a while. `sessions` stops and starts the session that many
+//! times on the same server (default 1), the way the panel's Stop and Start do.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -32,6 +33,7 @@ fn main() {
     let port: u16 = std::env::args().nth(1).and_then(|p| p.parse().ok()).unwrap_or(8787);
     let obs_style = std::env::args().nth(2).unwrap_or_else(|| "ael-run".into());
     let rounds: u32 = std::env::args().nth(3).and_then(|r| r.parse().ok()).unwrap_or(1);
+    let sessions: u32 = std::env::args().nth(4).and_then(|r| r.parse().ok()).unwrap_or(1);
     let hub = EventHub::new(Arc::new(RealMonoClock::new()), 1024);
     let server = LocalServer::start(port, hub.clone(), Arc::new(EmbeddedAssets)).expect("start server");
     println!("OBS page: http://{}/", server.local_addr());
@@ -39,13 +41,15 @@ fn main() {
     wait(3000);
     let cfg = RenderConfig::preset("pop").expect("pop preset");
     hub.set_obs_config(if obs_style == "same" { None } else { Some(RenderConfig::preset(&obs_style).expect("known OBS style")) });
-    hub.begin_session("demo".into(), cfg);
-    for round in 0..rounds {
-        play(&hub, 3 + round as u64 * 3, &wait);
+    for session in 0..sessions {
+        hub.begin_session(format!("demo-{session}"), cfg.clone());
+        for round in 0..rounds {
+            play(&hub, 3 + round as u64 * 3, &wait);
+        }
+        wait(if session + 1 == sessions { 9000 } else { 2000 });
+        hub.end_session(StopReason::User);
+        wait(if session + 1 == sessions { 1000 } else { 2000 });
     }
-    wait(9000);
-    hub.end_session(StopReason::User);
-    wait(1000);
 }
 
 fn play(hub: &EventHub, first_seg: u64, wait: &dyn Fn(u64)) {

@@ -5,6 +5,10 @@
   python3 scripts/obs_ael_live.py install    OBS must be closed. Archives every old scene collection and
                                              streamer-assets, copies the theme into OBS's folder, writes
                                              "AEL Live.json" and makes it the active collection.
+  python3 scripts/obs_ael_live.py relayout   OBS must be closed. Moves the screen and camera items of the
+                                             installed collection to LAYOUTS, sets each browser source's
+                                             frame rate and refreshes the theme pages, keeping the devices
+                                             and filters chosen in OBS.
 
 Device sources (camera with its filters, Mac Screen, Mic/Aux), the canvases and plugin settings come from the
 collection that was active before; everything visual is new. Geometry lives once, in LAYOUTS: the overlay pages
@@ -40,17 +44,19 @@ LAYOUTS = {
         "number": "02",
         "title": "Screen + Cam",
         "slots": [
-            {"id": "screen", "x": 48, "y": 128, "w": 1216, "h": 684, "label": ["02", "Screen"]},
-            {"id": "cam", "x": 1304, "y": 128, "w": 568, "h": 320, "label": ["02", "Cam"]},
+            # The Mac display is 16:10, so the screen slot is too (no letterbox bars); the camera beside it in
+            # portrait. y 124 leaves room for the slot labels (38 px above a slot) under the top bar (ends at 80).
+            {"id": "screen", "x": 32, "y": 124, "w": 1328, "h": 830, "label": ["02", "Screen"]},
+            {"id": "cam", "x": 1384, "y": 124, "w": 504, "h": 830, "label": ["02", "Cam"]},
         ],
-        "panel": {"x": 1304, "y": 484, "w": 568, "h": 328},
     },
     "split": {
         "number": "03",
         "title": "Streamer Split",
         "slots": [
-            {"id": "screen", "x": 48, "y": 128, "w": 1216, "h": 684, "label": ["03", "Screen"]},
-            {"id": "cam", "x": 1304, "y": 128, "w": 568, "h": 684, "label": ["03", "Cam"]},
+            # Same 16:10 screen, a little smaller, so the camera gets a wider (near 2:3) slot.
+            {"id": "screen", "x": 32, "y": 124, "w": 1280, "h": 800, "label": ["03", "Screen"]},
+            {"id": "cam", "x": 1336, "y": 124, "w": 552, "h": 800, "label": ["03", "Cam"]},
         ],
     },
     "screen": {
@@ -77,6 +83,7 @@ LAYER_PAGE = """<!doctype html>
   <head>
     <meta charset="UTF-8" />
     <title>AEL Live · {title} ({layer})</title>
+    <link rel="stylesheet" href="tokens.css" />
     <link rel="stylesheet" href="ael.css" />
   </head>
   <body data-layout="{layout}" data-layer="{layer}">
@@ -141,14 +148,15 @@ class Builder:
         return src["name"]
 
     def browser(self, name: str, *, file: str | None = None, url: str | None = None, size=(W, H), restart=False) -> str:
+        fps = browser_fps(name)
         src = copy.deepcopy(self.browser_template)
         src.update(name=name, uuid=new_uuid(), filters=[], hotkeys={}, muted=False, volume=1.0)
         src["settings"] = {
             "is_local_file": file is not None,
             "width": size[0],
             "height": size[1],
-            "fps": 30,
-            "fps_custom": False,
+            "fps": fps,
+            "fps_custom": fps != 30,
             "shutdown": False,
             "restart_when_active": restart,
             "webpage_control_level": 1,
@@ -205,6 +213,17 @@ class Builder:
         return name
 
 
+def browser_fps(name: str) -> int:
+    """Render rate per browser source. Every browser renders all the time, hidden or not, on the CPU (browser
+    hardware acceleration is off: it crashed OBS's CEF on macOS), so only the captions run at the full 30 fps.
+    The frame and ground pages only tick a clock and pulse a dot; the holding scenes animate slowly."""
+    if name.startswith("OpenKinetic Caption"):
+        return 30
+    if name in ("AEL · Starting Soon", "AEL · Be Right Back", "AEL · Ending"):
+        return 20
+    return 10
+
+
 def full(vertical=False) -> dict:
     return {"x": 0, "y": 0, "w": VW if vertical else W, "h": VH if vertical else H}
 
@@ -244,7 +263,7 @@ def build(old: dict) -> tuple[dict, list[str], list[str]]:
         b.scene("01 · Full Cam", [(cam, full(), fill), (page["cam"], full(), plain), (caption, full(), plain)]),
         b.scene(
             "02 · Screen + Cam",
-            [(ground["pip"], full(), plain), (screen, slot("pip", "screen"), plain), (cam, slot("pip", "cam"), fill), (page["pip"], full(), plain), (caption, full(), plain)],
+            [(ground["pip"], full(), plain), (screen, slot("pip", "screen"), plain), (cam_raw, slot("pip", "cam"), fill), (page["pip"], full(), plain), (caption, full(), plain)],
         ),
         b.scene(
             "03 · Streamer Split",
@@ -362,11 +381,57 @@ def install() -> None:
     print(f"wrote {SCENES / (COLLECTION + '.json')}: {len(order)} scenes + {len(vertical)} vertical")
 
 
+# Scene, then the source names whose rect follows a layout slot.
+RELAYOUT = {
+    "02 · Screen + Cam": ("pip", {"Mac Screen": "screen", "OsmoPocket3 Cam": "cam"}),
+    "03 · Streamer Split": ("split", {"Mac Screen": "screen", "OsmoPocket3 Cam": "cam"}),
+    "04 · Screen Only": ("screen", {"Mac Screen": "screen"}),
+}
+
+
+def relayout() -> None:
+    """Move the screen and camera items of the installed collection to the current LAYOUTS slots and refresh
+    the theme pages, keeping every other setting (devices, filters, crops) the user changed in OBS."""
+    if obs_running():
+        raise SystemExit("OBS is running. Quit OBS first: it rewrites the active collection when it quits.")
+    write_pages()
+    path = SCENES / f"{COLLECTION}.json"
+    data = json.loads(path.read_text())
+    half = H / 2
+    moved = 0
+    for src in data["sources"]:
+        if src.get("id") != "scene" or src["name"] not in RELAYOUT:
+            continue
+        layout, names = RELAYOUT[src["name"]]
+        for it in src["settings"]["items"]:
+            if it["name"] not in names:
+                continue
+            r = slot(layout, names[it["name"]])
+            it["pos"] = {"x": float(r["x"]), "y": float(r["y"])}
+            it["pos_rel"] = {"x": (r["x"] - W / 2) / half, "y": (r["y"] - H / 2) / half}
+            it["bounds"] = {"x": float(r["w"]), "y": float(r["h"])}
+            it["bounds_rel"] = {"x": r["w"] / half, "y": r["h"] / half}
+            moved += 1
+    for src in data["sources"]:
+        if src.get("id") == "browser_source":
+            fps = browser_fps(src["name"])
+            src["settings"].update(fps=fps, fps_custom=fps != 30)
+    shutil.copy2(path, path.with_suffix(".json.bak"))
+    path.write_text(json.dumps(data, indent=4))
+    for f in THEME.iterdir():
+        # config.js holds the stream details the user edits in OBS's copy; never overwrite it.
+        if f.is_file() and not (f.name == "config.js" and (INSTALLED / f.name).exists()):
+            shutil.copy2(f, INSTALLED / f.name)
+    print(f"moved {moved} items in {path.name}; theme pages copied to {INSTALLED}")
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "pages"
     if cmd == "pages":
         write_pages()
     elif cmd == "install":
         install()
+    elif cmd == "relayout":
+        relayout()
     else:
         raise SystemExit(__doc__)

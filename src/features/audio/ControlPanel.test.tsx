@@ -52,7 +52,7 @@ describe("ControlPanel", () => {
     await user.selectOptions(screen.getByLabelText("Sumber suara"), "system");
     await user.selectOptions(screen.getByLabelText("Mesin pengenal ucapan"), "whisper");
     await user.click(screen.getByRole("button", { name: "Mulai" }));
-    expect(api.start).toHaveBeenCalledWith({ source: "system", engine: "whisper", mic: "", style: "pop", obsStyle: "ael-run" });
+    expect(api.start).toHaveBeenCalledWith({ source: "system", engine: "whisper", mic: "", style: "pop", obsStyle: "same", hideOverlayFromCapture: true });
     await screen.findByRole("button", { name: "Berhenti" });
     expect(screen.getByRole("status")).toHaveTextContent("Berjalan");
     expect(screen.getByLabelText("Sumber suara")).toBeDisabled();
@@ -117,7 +117,7 @@ describe("ControlPanel", () => {
     expect([...select.querySelectorAll("option")].map((o) => o.textContent)).toEqual(["Default sistem", "Wireless microphone (default)", "MacBook Pro Microphone"]);
     await user.selectOptions(select, "MacBook Pro Microphone");
     await user.click(screen.getByRole("button", { name: "Mulai" }));
-    expect(api.start).toHaveBeenCalledWith({ source: "mic", engine: "whisper", mic: "MacBook Pro Microphone", style: "pop", obsStyle: "ael-run" });
+    expect(api.start).toHaveBeenCalledWith({ source: "mic", engine: "whisper", mic: "MacBook Pro Microphone", style: "pop", obsStyle: "same", hideOverlayFromCapture: true });
   });
 
   it("hides the microphone picker for system audio", async () => {
@@ -166,7 +166,7 @@ describe("ControlPanel", () => {
     expect(screen.queryByLabelText("Sumber suara")).toBeNull();
     expect(screen.queryByLabelText("Mikrofon")).toBeNull();
     await user.click(screen.getByRole("button", { name: "Mulai" }));
-    expect(api.start).toHaveBeenCalledWith({ source: "mic", engine: "webspeech", mic: "", style: "pop", obsStyle: "ael-run" });
+    expect(api.start).toHaveBeenCalledWith({ source: "mic", engine: "webspeech", mic: "", style: "pop", obsStyle: "same", hideOverlayFromCapture: true });
     expect(await screen.findByText(/speech\.html\?token=abc/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Buka di Chrome" }));
     expect(api.openWebspeech).toHaveBeenCalled();
@@ -187,23 +187,32 @@ describe("ControlPanel", () => {
     await waitFor(() => expect(screen.getByText(/127\.0\.0\.1:8787/)).toBeInTheDocument());
     await user.selectOptions(await screen.findByLabelText("Gaya caption"), "card");
     await user.click(screen.getByRole("button", { name: "Mulai" }));
-    expect(api.start).toHaveBeenCalledWith({ source: "mic", engine: "whisper", mic: "", style: "card", obsStyle: "ael-run" });
+    expect(api.start).toHaveBeenCalledWith({ source: "mic", engine: "whisper", mic: "", style: "card", obsStyle: "same", hideOverlayFromCapture: true });
   });
 
-  it("gives OBS its own style: the AEL panel by default, the overlay's style on request", async () => {
+  it("shows OBS the overlay's own style, with no separate OBS picker", async () => {
     const { api } = fakeApi();
     render(<ControlPanel api={api} />);
     const user = userEvent.setup();
     await waitFor(() => expect(screen.getByText(/127\.0\.0\.1:8787/)).toBeInTheDocument());
-    const obs = screen.getByLabelText("Gaya caption OBS");
-    expect(obs).toHaveValue("ael-run");
-    // The live-stream templates belong to the OBS picker only, which keeps both lists within the TokenPill limit.
+    expect(screen.queryByLabelText("Gaya caption OBS")).not.toBeInTheDocument();
     const overlayValues = [...(screen.getByLabelText("Gaya caption") as HTMLSelectElement).options].map((o) => o.value);
     expect(overlayValues.some((v) => v.startsWith("ael-"))).toBe(false);
-    expect([...(obs as HTMLSelectElement).options].map((o) => o.value)).toEqual(["ael-run", "ael-receipt", "ael-headline", "same"]);
-    await user.selectOptions(obs, "ael-headline");
+    await user.selectOptions(screen.getByLabelText("Gaya caption"), "card");
     await user.click(screen.getByRole("button", { name: "Mulai" }));
-    expect(api.start).toHaveBeenCalledWith({ source: "mic", engine: "whisper", mic: "", style: "pop", obsStyle: "ael-headline" });
+    expect(api.start).toHaveBeenCalledWith({ source: "mic", engine: "whisper", mic: "", style: "card", obsStyle: "same", hideOverlayFromCapture: true });
+  });
+
+  it("keeps the overlay out of screen captures unless asked, so OBS does not show the caption twice", async () => {
+    const { api } = fakeApi();
+    render(<ControlPanel api={api} />);
+    const user = userEvent.setup();
+    await waitFor(() => expect(screen.getByText(/127\.0\.0\.1:8787/)).toBeInTheDocument());
+    const capture = screen.getByLabelText("Overlay di tangkapan layar");
+    expect(capture).toHaveValue("hide");
+    await user.selectOptions(capture, "show");
+    await user.click(screen.getByRole("button", { name: "Mulai" }));
+    expect(api.start).toHaveBeenCalledWith({ source: "mic", engine: "whisper", mic: "", style: "pop", obsStyle: "same", hideOverlayFromCapture: false });
   });
 
   it("defaults to Chrome and the orange highlight when nothing chose an engine", async () => {
@@ -216,7 +225,7 @@ describe("ControlPanel", () => {
     expect(screen.getByLabelText("Gaya caption")).toHaveValue("pop");
     expect([...screen.getByLabelText("Mesin pengenal ucapan").querySelectorAll("option")].map((o) => o.value)).toEqual(["webspeech", "whisper"]);
     await userEvent.setup().click(screen.getByRole("button", { name: "Mulai" }));
-    expect(api.start).toHaveBeenCalledWith({ source: "mic", engine: "webspeech", mic: "", style: "pop", obsStyle: "ael-run" });
+    expect(api.start).toHaveBeenCalledWith({ source: "mic", engine: "webspeech", mic: "", style: "pop", obsStyle: "same", hideOverlayFromCapture: true });
   });
 
   it("copies the OBS address", async () => {

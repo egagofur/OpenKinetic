@@ -32,6 +32,9 @@ pub struct StartOptions {
     pub style: Option<String>,
     /// Caption style for OBS Browser Sources. Absent means "ael-run"; "same" means the overlay's style.
     pub obs_style: Option<String>,
+    /// Keep the overlay window out of screen captures, so OBS does not record it next to its own caption.
+    /// Absent means true.
+    pub hide_overlay_from_capture: Option<bool>,
 }
 
 /// The OBS look: `None` when OBS should draw the overlay's style.
@@ -99,6 +102,7 @@ pub async fn start_session(app: tauri::AppHandle, options: Option<StartOptions>,
     let render_config = render_config_for(options.style.as_deref()).map_err(invalid_options)?;
     let obs_config = obs_config_for(options.obs_style.as_deref(), &render_config).map_err(invalid_options)?;
     state.manager.hub.set_obs_config(obs_config);
+    crate::overlay::window::set_hidden_from_capture(&app, options.hide_overlay_from_capture.unwrap_or(true));
     if options.engine.as_deref() == Some(WEB_SPEECH) {
         // Requirement 18: Chrome does the recognition; this app captures no audio.
         options.engine = None;
@@ -200,7 +204,7 @@ mod tests {
     #[test]
     fn options_override_flags_and_reject_unknown_values() {
         let cli = CliArgs::default();
-        let a = effective(&cli, &StartOptions { source: Some("system".into()), engine: Some("whisper".into()), model: Some("m".into()), mic: Some("Hollyland".into()), style: None, obs_style: None }).unwrap();
+        let a = effective(&cli, &StartOptions { source: Some("system".into()), engine: Some("whisper".into()), model: Some("m".into()), mic: Some("Hollyland".into()), style: None, obs_style: None, hide_overlay_from_capture: None }).unwrap();
         assert_eq!((a.source, a.engine), (SourceChoice::System, EngineKind::Whisper));
         assert_eq!(a.model.as_deref(), Some(std::path::Path::new("m")));
         assert_eq!(a.mic.as_deref(), Some("Hollyland"));

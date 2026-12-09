@@ -23,10 +23,12 @@ const ENGINES = [
 
 /** Overlay styles: every template but the live-stream ones, which belong to OBS. */
 const STYLES = TEMPLATES.filter((t) => t.group !== "live").map((t) => ({ value: t.id, label: t.label, group: GROUP_LABELS[t.group] }));
-/** OBS styles: the AEL live-stream templates, or the overlay's own style. */
-const OBS_STYLES = [
-  ...TEMPLATES.filter((t) => t.group === "live").map((t) => ({ value: t.id, label: t.label })),
-  { value: "same", label: "sama seperti overlay" },
+/** OBS Browser Sources show the overlay's own style. */
+const OBS_STYLE = "same";
+/** Whether the overlay window shows up in screen captures (OBS display capture, Zoom/Meet shares). */
+const OVERLAY_CAPTURE = [
+  { value: "hide", label: "tidak ikut terekam" },
+  { value: "show", label: "ikut terekam" },
 ];
 
 /** Speech sits around -40 dBFS on a healthy microphone; below this the signal is probably not reaching us. */
@@ -49,7 +51,7 @@ export function ControlPanel({ api = tauriSessionApi }: { api?: SessionApi }) {
   const [mics, setMics] = useState<DeviceInfo[]>([]);
   const [mic, setMic] = useState("");
   const [style, setStyle] = useState<string>("pop");
-  const [obsStyle, setObsStyle] = useState<string>("ael-run");
+  const [overlayCapture, setOverlayCapture] = useState<string>("hide");
   const [speechUrl, setSpeechUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -82,6 +84,7 @@ export function ControlPanel({ api = tauriSessionApi }: { api?: SessionApi }) {
   const pill = STATUS[state.status];
   const level = useLevel(api.levels, running);
   const online = engine === "webspeech";
+  const hideOverlayFromCapture = overlayCapture === "hide";
 
   useEffect(() => {
     if (!running || !online) {
@@ -158,7 +161,7 @@ export function ControlPanel({ api = tauriSessionApi }: { api?: SessionApi }) {
             Berhenti
           </Button>
         ) : (
-          <Button variant="primary" onClick={() => void start(online ? { source: "mic", engine, mic: "", style, obsStyle } : { source, engine, mic: source === "mic" ? mic : "", style, obsStyle })} disabled={busy}>
+          <Button variant="primary" onClick={() => void start(online ? { source: "mic", engine, mic: "", style, obsStyle: OBS_STYLE, hideOverlayFromCapture } : { source, engine, mic: source === "mic" ? mic : "", style, obsStyle: OBS_STYLE, hideOverlayFromCapture })} disabled={busy}>
             Mulai
           </Button>
         )}
@@ -237,7 +240,8 @@ export function ControlPanel({ api = tauriSessionApi }: { api?: SessionApi }) {
             </Button>
           </div>
           <p className="text-action leading-9">
-            Di OBS tampil sebagai <TokenPill label="Gaya caption OBS" value={obsStyle} options={OBS_STYLES} disabled={locked} onChange={setObsStyle} />.
+            Overlay di layar{" "}
+            <TokenPill label="Overlay di tangkapan layar" value={overlayCapture} options={OVERLAY_CAPTURE} disabled={locked} onChange={setOverlayCapture} />.
           </p>
         </Card>
       )}

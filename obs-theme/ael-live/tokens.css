@@ -1,0 +1,22 @@
+/* AEL Live colour tokens: the only place the OBS theme writes colours. Same palette as src/styles/tokens.css
+   (--ael-*), kept separate because these pages are installed into OBS's folder without the app's styles. */
+:root {
+  --ground: #fdfdfb;
+  --ink: #111111;
+  --ink-2: #1c1c1c;
+  --ink-grid: #1a1a1a;
+  --ink-raised: #181818;
+  --muted: #6a6a6a;
+  --dim: #8a8a8a;
+  --line: #d9d9d5;
+  --grid: #ecece8;
+  --accent: #fc6404;
+  --accent-text: #e35700;
+  --accent-deep: #bf4a00;
+  --ok: #2fbf71;
+  --ball-light: #ffb27a;
+  --ball-mid: #fc7a1e;
+  --ball-dark: #d44a00;
+  --ball-shadow: rgba(17, 17, 17, 0.28);
+  --ball-shadow-dark: rgba(0, 0, 0, 0.6);
+}

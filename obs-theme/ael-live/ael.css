@@ -1,4 +1,5 @@
-/* AEL Live: the OBS overlay theme after ael.egagofur.studio. DM Mono for type, ink, off-white and one orange,
+/* Colours live in tokens.css, loaded before this file.
+   AEL Live: the OBS overlay theme after ael.egagofur.studio. DM Mono for type, ink, off-white and one orange,
    square corners, numbered mono labels, a hard orange block offset behind framed things.
    Motion is transform and opacity only, and stops under prefers-reduced-motion. */
 @font-face {
@@ -16,17 +17,6 @@
 }
 
 :root {
-  --ground: #fdfdfb;
-  --ink: #111111;
-  --ink-2: #1c1c1c;
-  --muted: #6a6a6a;
-  --dim: #8a8a8a;
-  --line: #d9d9d5;
-  --grid: #ecece8;
-  --accent: #fc6404;
-  --accent-text: #e35700;
-  --accent-deep: #bf4a00;
-  --ok: #2fbf71;
   --offset: 12px;
   --mono: "DM Mono", ui-monospace, Menlo, monospace;
   --body: system-ui, -apple-system, "Helvetica Neue", sans-serif;
@@ -334,7 +324,7 @@ body {
   width: var(--size, 360px);
   height: var(--size, 360px);
   border-radius: 50%;
-  background: radial-gradient(circle at 32% 28%, #ffb27a 0%, #fc7a1e 26%, var(--accent) 52%, #d44a00 100%);
+  background: radial-gradient(circle at 32% 28%, var(--ball-light) 0%, var(--ball-mid) 26%, var(--accent) 52%, var(--ball-dark) 100%);
   animation: bob 3.2s var(--ease-in-out) infinite;
 }
 
@@ -359,7 +349,7 @@ body {
   width: 84%;
   height: 9%;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(17, 17, 17, 0.28), transparent);
+  background: radial-gradient(closest-side, var(--ball-shadow), transparent);
   animation: shadow 3.2s var(--ease-in-out) infinite;
 }
 

@@ -13,6 +13,8 @@ export interface StartOptions {
   style?: string;
   /** Caption template for OBS Browser Sources: an AEL template ("ael-run" by default) or "same" for the overlay's. */
   obsStyle?: string;
+  /** Keep the overlay window out of screen captures so OBS does not record it twice. Absent means true. */
+  hideOverlayFromCapture?: boolean;
 }
 
 export interface DeviceInfo {

@@ -14,6 +14,8 @@ import path from "node:path";
 const ROOT = path.resolve(process.argv[2] || process.cwd());
 const SKIP_DIRS = new Set(["node_modules", ".git", "dist", "target", "gen", "coverage", ".kiro", "docs"]);
 const TOKENS_FILE = path.join("src", "styles", "tokens.css");
+// The OBS overlay theme is installed outside the app, so it carries its own token file.
+const TOKEN_FILES = new Set([TOKENS_FILE, path.join("obs-theme", "ael-live", "tokens.css")]);
 
 function walk(dir, out = []) {
   if (!fs.existsSync(dir)) return out;
@@ -71,7 +73,7 @@ for (const file of walk(ROOT)) {
   const text = isCss ? stripComments(raw) : raw;
   let m;
 
-  if (isCss && rel !== TOKENS_FILE) {
+  if (isCss && !TOKEN_FILES.has(rel)) {
     const colorRe = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab|lab|lch)\(/g;
     while ((m = colorRe.exec(text))) {
       add(file, lineOf(text, m.index), "no-raw-color", `Literal color "${m[0]}" outside tokens.css`, "Use a semantic role from src/styles/tokens.css");
