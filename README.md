@@ -13,7 +13,7 @@ Free, open-source animated captions for macOS. What you say appears as kinetic s
   <a href="LICENSE"><img alt="Apache 2.0 License" src="https://img.shields.io/badge/license-Apache%202.0-8a8a90"></a>
 </p>
 
-<p align="center"><a href="https://github.com/egagofur/OpenKinetic/releases/latest/download/OpenKinetic-macos-arm64.zip"><b>Download for Mac</b></a> · <a href="../../releases">All releases</a></p>
+<p align="center"><a href="https://github.com/egagofur/OpenKinetic/releases/latest/download/OpenKinetic-macos-arm64.dmg"><b>Download for Mac</b></a> · <a href="../../releases">All releases</a></p>
 
 <p align="center"><img src="docs/images/hero.png" alt="The OpenKinetic panel next to a live caption: the newest word pops onto an orange pill" width="100%"></p>
 
@@ -62,8 +62,8 @@ Using OBS Virtual Camera for Google Meet or Zoom? The captions come along in the
 
 ## Install
 
-1. Download **[OpenKinetic-macos-arm64.zip](https://github.com/egagofur/OpenKinetic/releases/latest/download/OpenKinetic-macos-arm64.zip)** from the latest release (Apple silicon, macOS 13 or later).
-2. Unzip it and move **OpenKinetic.app** to Applications.
+1. Download **[OpenKinetic-macos-arm64.dmg](https://github.com/egagofur/OpenKinetic/releases/latest/download/OpenKinetic-macos-arm64.dmg)** from the latest release (Apple silicon, macOS 13 or later). A `.zip` of the app is there too.
+2. Open the DMG and drag **OpenKinetic** to Applications.
 3. The app is not notarized yet, so macOS blocks the first launch. Right-click the app, choose **Open**, then **Open** again. Or run:
    ```bash
    xattr -dr com.apple.quarantine /Applications/OpenKinetic.app
