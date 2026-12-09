@@ -40,9 +40,9 @@
   --clear: #00000000;
   --gray-900-94: #1c1c1ff0;
   --white-100: #ffffff;
-  --orange-pop: #e89446;
-  --orange-pop-50: #e8944680;
-  --ink-pop: #0e0a0b;
+  --orange-pop: #ff9e32;
+  --orange-glow-96: #ff7012f5;
+  --ink-pop: #540a00;
   --black-45: #00000073;
   /* Category hues (IconTile) */
   --hue-blue: #2f7cf6;
@@ -170,11 +170,11 @@
   --caption-pad-x: var(--space-6);
   --caption-pad-y: var(--space-5);
   --caption-font: var(--font-system);
-  /* Pop style: sampled from the reference video (camera white balance corrected). */
+  /* Pop style: sampled from ref/ref animasi.mp4, white balance corrected so the white text reads #ffffff. */
   --pop-text: var(--white-100);
   --pop-pill: var(--orange-pop);
   --pop-pill-text: var(--ink-pop);
-  --pop-glow: var(--orange-pop-50);
+  --pop-glow: var(--orange-glow-96);
   --pop-shadow: var(--black-45);
   --pop-pad: var(--space-4);
 
@@ -184,6 +184,7 @@
   --dur-press: 150ms;
   --dur-hover: 150ms;
   --dur-enter: 150ms;
+  --dur-pop-in: 160ms;
   --dur-crossfade: 100ms;
   --dur-exit: 300ms;
   --dur-ui-enter: 200ms;

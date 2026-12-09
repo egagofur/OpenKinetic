@@ -94,7 +94,9 @@ body,
 }
 
 /* Pop style: no card. White heavy words in pages of two centred lines; the newest word sits on an orange
-   pill with a soft glow. The pill moves to a new word at once; the new word rises in from below. */
+   pill with a soft glow. The old pill disappears at once. The new word and its pill travel as one unit
+   (ref/ref animasi.mp4, 30 fps): first frame about 1.6 em low and squashed to about 60 % height, next frame
+   about 0.6 em low, third frame at rest. */
 .ok-card[data-style="pop"] {
   padding: var(--pop-pad);
 }
@@ -103,22 +105,34 @@ body,
   display: none;
 }
 
+/* Pages never scroll, and a word entering on the second line starts below the stage, so nothing is clipped. */
 .ok-card[data-style="pop"] .ok-stage {
+  overflow: visible;
   color: var(--pop-text);
   text-shadow: 0 0.04em 0.25em var(--pop-shadow);
 }
 
+/* The pill lives on the glyph box, not the word, so one transform moves pill and text together. */
 .ok-card[data-style="pop"] .ok-word::before {
-  inset: 0.12em -0.34em;
-  border-radius: 0.22em;
-  background: var(--pop-pill);
-  box-shadow: 0 0.3em 1.2em var(--pop-glow);
-  transition: none;
+  display: none;
 }
 
 .ok-card[data-style="pop"] .ok-glyphs {
+  position: relative;
   transform: none;
-  animation: ok-pop-in var(--dur-enter) var(--ease-out);
+  transform-origin: center bottom;
+  animation: ok-pop-in var(--dur-pop-in) var(--ease-out);
+}
+
+.ok-card[data-style="pop"] .ok-word[data-active="true"] > .ok-glyphs:first-child::before {
+  content: "";
+  position: absolute;
+  inset: 0.12em -0.34em;
+  z-index: -1;
+  border-radius: 0.22em;
+  background: var(--pop-pill);
+  /* Fitted to the glow in the reference: centred below the pill, reaching about 1.7 em down. */
+  box-shadow: 0 0.45em 1.2em 0.04em var(--pop-glow);
 }
 
 .ok-card[data-style="pop"] .ok-word[data-active="true"] .ok-glyphs {
@@ -126,14 +140,10 @@ body,
   text-shadow: none;
 }
 
-.ok-card[data-style="pop"] .ok-word[data-active="true"]::before {
-  animation: ok-pop-in var(--dur-enter) var(--ease-out);
-}
-
 @keyframes ok-pop-in {
   from {
-    opacity: 0;
-    transform: translateY(0.35em) scale(0.8);
+    opacity: 0.7;
+    transform: translateY(1.6em) scale(1.08, 0.6);
   }
 }
 
@@ -149,8 +159,7 @@ body,
     transform: none;
   }
 
-  .ok-card[data-style="pop"] .ok-glyphs,
-  .ok-card[data-style="pop"] .ok-word[data-active="true"]::before {
+  .ok-card[data-style="pop"] .ok-glyphs {
     animation-name: ok-pop-fade;
   }
 }

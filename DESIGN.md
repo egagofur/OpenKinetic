@@ -79,8 +79,8 @@ camera's white point):
 |---|---|
 | Text | white, system font 700, 58 px, line pitch 1.78, word gap 0.86 em, no card |
 | Lines | at most two, each centred; the word that would open a third line starts a new page and the old page leaves at once |
-| Highlight | the newest word: pill `--pop-pill` (#E89446), text `--pop-pill-text` (#0E0A0B), radius 0.22 em, padding 0.34 em, glow below |
-| Motion | the new word rises in (translateY 0.35 em, scale 0.8 → rest, 150 ms ease-out); the pill moves to it instantly; lines re-centre with a 200 ms spring |
+| Highlight | the newest word: pill `--pop-pill` (#FF9E32), text `--pop-pill-text` (#540A00, dark maroon), radius 0.22 em, padding 0.34 em; glow `--pop-glow` (#FF7012 at 96 %) as `box-shadow: 0 0.35em 1.05em 0.04em`, fitted to the glow in `ref/ref animasi.mp4` |
+| Motion | measured from `ref/ref animasi.mp4`: the new word and its pill rise in as one unit (translateY 1.6 em, scale 1.08 × 0.6, opacity 0.7 → rest, 160 ms ease-out); the old pill disappears instantly; lines re-centre with a 200 ms spring |
 | End | the whole page fades (300 ms) 6 s after its last word was committed |
 
 A faint dark text shadow is added for legibility on bright video; it is invisible on a dark background.
