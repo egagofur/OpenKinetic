@@ -1,18 +1,21 @@
 {
   "component": "Button",
-  "aliases": ["CTA", "action button", "submit button"],
+  "aliases": ["CTA", "action button", "PrimaryButton", "QuietButton"],
   "replaces": ["<button>"],
   "whenToUse": [
-    "Triggering an action such as starting or stopping a caption session"
+    "primary: the one main action of the view, such as Mulai",
+    "quiet: secondary actions such as Berhenti, Salin or Buka di Chrome"
   ],
   "whenNotToUse": [
     "Navigating to another page or URL: use a link",
-    "Choosing between options: use <Select />",
+    "Choosing between options inside a sentence: use <TokenPill />",
     "Icon-only triggers without text: add an aria-label and keep the 40px hit area"
   ],
   "limits": {
     "maxPrimaryPerView": 1,
-    "maxLabelChars": 24
+    "maxLabelChars": 24,
+    "minHeight": "50px (md), 40px (sm)",
+    "pressScale": 0.97
   },
   "example": "<Button variant=\"primary\">Mulai</Button>"
 }

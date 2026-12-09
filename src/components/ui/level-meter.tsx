@@ -10,13 +10,13 @@ export function levelFraction(dbfs: number): number {
 export function LevelMeter({ dbfs, label }: { dbfs: number; label: string }) {
   const shown = Number.isFinite(dbfs) ? Math.max(MIN_DB, Math.min(0, dbfs)) : MIN_DB;
   return (
-    <div className="flex flex-col gap-1">
-      <div className="flex items-baseline justify-between text-sm">
-        <span className="text-muted-foreground">{label}</span>
-        <span className="font-mono">{Math.round(shown)} dBFS</span>
+    <div className="flex flex-col gap-2">
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="text-label">{label}</span>
+        <span className="text-small text-ink2 tabular-nums">{Math.round(shown)} dBFS</span>
       </div>
-      <div role="meter" aria-label={label} aria-valuemin={MIN_DB} aria-valuemax={0} aria-valuenow={Math.round(shown)} className="h-2 overflow-hidden rounded-sm bg-secondary">
-        <div className="h-full origin-left bg-primary" style={{ transform: `scaleX(${levelFraction(shown)})` }} />
+      <div role="meter" aria-label={label} aria-valuemin={MIN_DB} aria-valuemax={0} aria-valuenow={Math.round(shown)} className="h-1.5 overflow-hidden rounded-pill bg-fill">
+        <div className="h-full origin-left rounded-pill bg-(--tint-pink)" style={{ transform: `scaleX(${levelFraction(shown)})` }} />
       </div>
     </div>
   );

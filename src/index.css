@@ -1,35 +1,67 @@
 @import "tailwindcss";
 @import "./styles/tokens.css";
 
-/* shadcn/ui theme variables are bound to semantic roles, never to primitives or literals. */
+/* Tailwind theme variables are bound to semantic roles, never to primitives or literals. */
 @theme inline {
   --color-background: var(--surface-primary);
   --color-foreground: var(--content-primary);
-  --color-card: var(--surface-secondary);
-  --color-card-foreground: var(--content-primary);
-  --color-primary: var(--action-primary);
-  --color-primary-foreground: var(--action-primary-content);
-  --color-secondary: var(--surface-secondary);
-  --color-secondary-foreground: var(--content-primary);
-  --color-muted: var(--surface-secondary);
-  --color-muted-foreground: var(--content-tertiary);
-  --color-destructive: var(--status-danger);
-  --color-border: var(--border-subtle);
-  --color-input: var(--border-strong);
+  --color-card: var(--surface-card);
+  --color-raised: var(--surface-raised);
+  --color-fill: var(--surface-secondary);
+  --color-ink: var(--content-primary);
+  --color-ink2: var(--content-secondary);
+  --color-ink3: var(--content-tertiary);
+  --color-hairline: var(--border-subtle);
+  --color-accent: var(--action-primary);
+  --color-accent-foreground: var(--action-primary-content);
+  --color-accent-wash: var(--action-wash);
+  --color-positive: var(--status-positive);
+  --color-danger: var(--status-danger);
+  --color-warning: var(--status-warning);
+  --color-warning-wash: var(--status-warning-wash);
   --color-ring: var(--focus-ring);
-  --radius-sm: var(--radius-sm);
-  --radius-md: var(--radius-md);
-  --radius-lg: var(--radius-lg);
+
+  --radius-card: var(--radius-card);
+  --radius-token: var(--radius-token);
+  --radius-button: var(--radius-button);
+  --radius-pill: var(--radius-pill);
+
+  --spacing-gutter: var(--gutter);
+  --spacing-button: var(--size-button);
+  --spacing-tile: var(--size-tile);
+  --spacing-tile-row: var(--size-tile-row);
+
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
+
+  --text-large: var(--type-large);
+  --text-large--line-height: var(--type-large-leading);
+  --text-large--letter-spacing: -0.02em;
+  --text-large--font-weight: 700;
+  --text-title: var(--type-title);
+  --text-title--line-height: var(--type-title-leading);
+  --text-title--letter-spacing: -0.02em;
+  --text-title--font-weight: 600;
+  --text-action: var(--type-action);
+  --text-action--line-height: var(--type-action-leading);
+  --text-action--letter-spacing: -0.01em;
+  --text-body: var(--type-body);
+  --text-body--line-height: var(--type-body-leading);
+  --text-label: var(--type-label);
+  --text-label--line-height: var(--type-label-leading);
+  --text-label--font-weight: 500;
+  --text-small: var(--type-small);
+  --text-small--line-height: var(--type-small-leading);
 }
 
 html,
 body {
   overflow-x: clip;
+  margin: 0;
   background: var(--surface-primary);
   color: var(--content-primary);
   font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
 }
 
 :focus-visible {
@@ -38,7 +70,7 @@ body {
   transition: none;
 }
 
-/* Press and hover feedback for controls. Only transform and opacity move, and hover sits behind a media query. */
+/* Press and hover feedback for buttons. Only transform and opacity move, and hover sits behind a media query. */
 .ok-button {
   transition:
     transform var(--dur-press) var(--ease-out),
@@ -46,21 +78,85 @@ body {
 }
 
 .ok-button:not(:disabled):active {
-  transform: scale(0.97);
+  transform: scale(var(--press-scale));
 }
 
 @media (hover: hover) and (pointer: fine) {
   .ok-button:not(:disabled):hover {
-    opacity: 0.9;
+    opacity: 0.88;
   }
 }
 
+/* TokenPill: a transparent native <select> covers the pill, so the OS draws the menu
+   and handles the keyboard. The pill shows the ring and the press. */
+.ok-token {
+  transition: transform var(--dur-press) var(--ease-out);
+}
+
+.ok-token:has(select:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.ok-token:has(select:not(:disabled):active) {
+  transform: scale(var(--press-scale-token));
+}
+
+.ok-token select {
+  appearance: none;
+  opacity: 0;
+}
+
+.ok-token select:focus-visible {
+  outline: none;
+}
+
+/* IconTile: corner radius and glyph scale are proportional to the tile (DESIGN.md: size * 0.27, glyph 0.66). */
+.ok-tile {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 27%;
+  color: var(--tile-glyph);
+}
+
+.ok-tile svg {
+  width: 66%;
+  height: 66%;
+}
+
+/* One-shot entrance for content chunks. The fill mode keeps the start state only while the delay runs. */
+@keyframes ok-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes ok-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.ok-enter {
+  animation: ok-rise var(--dur-ui-enter) var(--ease-out) both;
+  animation-delay: calc(var(--ok-i, 0) * var(--stagger));
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .ok-button {
+  .ok-button,
+  .ok-token {
     transition: opacity var(--dur-hover) ease;
   }
 
-  .ok-button:not(:disabled):active {
+  .ok-button:not(:disabled):active,
+  .ok-token:has(select:not(:disabled):active) {
     transform: none;
+  }
+
+  .ok-enter {
+    animation-name: ok-fade;
   }
 }

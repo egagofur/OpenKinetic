@@ -1,21 +1,54 @@
+/* OpenKinetic tokens. Values follow DESIGN.md (ported from the OpenShortcuts design system).
+   Layer 1 holds raw values; Layer 2 gives them a purpose. Features read Layer 2 only. */
+
 /* Layer 1: primitives. Raw values with no meaning. Never used directly in features. */
 :root {
-  --ink-50: oklch(98.5% 0.004 250);
-  --ink-100: oklch(96.5% 0.005 252);
-  --ink-200: oklch(93% 0.007 255);
-  --ink-300: oklch(83% 0.011 255);
-  --ink-500: oklch(56% 0.013 255);
-  --ink-700: oklch(34% 0.018 257);
-  --ink-900: oklch(24% 0.020 258);
-  --ink-950: oklch(18% 0.012 255);
-  --ink-850: oklch(22% 0.014 255);
-  --blue-500: oklch(58% 0.20 256);
-  --blue-400: oklch(70% 0.16 256);
-  --red-500: oklch(58% 0.21 27);
-  --red-400: oklch(70% 0.17 27);
-  --white: oklch(100% 0 0);
-  --black: oklch(0% 0 0);
-  --amber-300: oklch(86% 0.16 90);
+  /* Neutral light */
+  --gray-50: #f1f1f5;
+  --white-99: #fdfdfe;
+  --gray-200: #e4e4ea;
+  --ink-950: #0c0c10;
+  --ink-600: #66666d;
+  --ink-400: #9c9ca3;
+  /* Neutral dark */
+  --black-950: #0a0a0c;
+  --gray-900: #1c1c1f;
+  --gray-850: #26262a;
+  --gray-800: #2e2e33;
+  --white-95: #f3f3f6;
+  --gray-400: #9e9ea6;
+  --gray-600: #6e6e76;
+  /* Brand and status */
+  --blue-600: #0062e0;
+  --blue-50: #e6effd;
+  --blue-400: #5aa2ff;
+  --blue-950: #14284a;
+  --green-600: #1f9e3f;
+  --green-400: #3acb5c;
+  --red-600: #d9322a;
+  --red-400: #ff5a50;
+  --orange-50: #fdf0de;
+  --orange-950: #3a2508;
+  --orange-700: #a85d00;
+  --orange-300: #ffb75a;
+  /* Alpha */
+  --black-8: #00000014;
+  --white-10: #ffffff1a;
+  --black-32: #00000052;
+  --black-55: #0000008c;
+  --black-15: #00000026;
+  --clear: #00000000;
+  --gray-900-86: #1c1c1fdb;
+  /* Category hues (IconTile) */
+  --hue-blue: #2f7cf6;
+  --hue-green: #28b14a;
+  --hue-indigo: #5654d4;
+  --hue-orange: #f08a0a;
+  --hue-red: #ec4338;
+  --hue-gray: #8a8a90;
+  --hue-teal: #239fc2;
+  --hue-pink: #ee3768;
+  --hue-purple: #9f4fd6;
 
   --space-0: 0;
   --space-0-5: 2px;
@@ -23,60 +56,151 @@
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
+  --space-5: 20px;
   --space-6: 24px;
   --space-8: 32px;
   --space-10: 40px;
   --space-12: 48px;
   --space-16: 64px;
 
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
+  --radius-9: 9px;
+  --radius-12: 12px;
+  --radius-25: 25px;
+  --radius-26: 26px;
+  --radius-30: 30px;
+  --radius-full: 999px;
 
-  --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --size-28: 28px;
+  --size-34: 34px;
+  --size-50: 50px;
+
+  --font-system: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-system-mono: ui-monospace, "SF Mono", Menlo, monospace;
+
+  --size-30: 30px;
+  --size-34-lh: 34px;
+  --size-22: 22px;
+  --size-26-lh: 26px;
+  --size-17: 17px;
+  --size-24-lh: 24px;
+  --size-16: 16px;
+  --size-23-lh: 23px;
+  --size-15: 15px;
+  --size-20-lh: 20px;
+  --size-13: 13px;
+  --size-18-lh: 18px;
 }
 
 /* Layer 2: semantic roles. Components consume only these. */
 :root {
-  --surface-primary: var(--ink-50);
-  --surface-secondary: var(--ink-100);
-  --border-subtle: var(--ink-200);
-  --border-strong: var(--ink-300);
-  --content-primary: var(--ink-900);
-  --content-secondary: var(--ink-700);
-  --content-tertiary: var(--ink-500);
-  --action-primary: var(--blue-500);
-  --action-primary-content: var(--white);
-  --status-danger: var(--red-500);
-  --focus-ring: var(--blue-500);
+  color-scheme: light;
 
-  /* Caption tokens: used by overlay and OBS only. Page background stays transparent. */
-  --caption-text: var(--white);
-  --caption-text-tentative: var(--white);
-  --caption-highlight: var(--amber-300);
-  --caption-outline: var(--black);
-  --caption-font: var(--font-sans);
+  --surface-primary: var(--gray-50);
+  --surface-card: var(--white-99);
+  --surface-raised: var(--white-99);
+  --surface-secondary: var(--gray-200);
+  --border-subtle: var(--black-8);
+  --border-strong: var(--ink-400);
+  --content-primary: var(--ink-950);
+  --content-secondary: var(--ink-600);
+  --content-tertiary: var(--ink-400);
+  --action-primary: var(--blue-600);
+  --action-primary-content: var(--white-99);
+  --action-wash: var(--blue-50);
+  --status-positive: var(--green-600);
+  --status-danger: var(--red-600);
+  --status-warning: var(--orange-700);
+  --status-warning-wash: var(--orange-50);
+  --scrim: var(--black-32);
+  --shadow-color: var(--black-15);
+  --focus-ring: var(--action-primary);
+
+  /* Category tints for IconTile. Same in both themes; the glyph is always white. */
+  --tint-blue: var(--hue-blue);
+  --tint-green: var(--hue-green);
+  --tint-indigo: var(--hue-indigo);
+  --tint-orange: var(--hue-orange);
+  --tint-red: var(--hue-red);
+  --tint-gray: var(--hue-gray);
+  --tint-teal: var(--hue-teal);
+  --tint-pink: var(--hue-pink);
+  --tint-purple: var(--hue-purple);
+  --tile-glyph: var(--white-99);
+
+  /* Shape and size */
+  --gutter: var(--space-5);
+  --radius-card: var(--radius-26);
+  --radius-token: var(--radius-9);
+  --radius-button: var(--radius-25);
+  --radius-pill: var(--radius-full);
+  --size-button: var(--size-50);
+  --size-tile: var(--size-28);
+  --size-tile-row: var(--size-34);
+
+  /* Type scale */
+  --font-sans: var(--font-system);
+  --font-mono: var(--font-system-mono);
+  --type-large: var(--size-30);
+  --type-large-leading: var(--size-34-lh);
+  --type-title: var(--size-22);
+  --type-title-leading: var(--size-26-lh);
+  --type-action: var(--size-17);
+  --type-action-leading: var(--size-24-lh);
+  --type-body: var(--size-16);
+  --type-body-leading: var(--size-23-lh);
+  --type-label: var(--size-15);
+  --type-label-leading: var(--size-20-lh);
+  --type-small: var(--size-13);
+  --type-small-leading: var(--size-18-lh);
+
+  /* Caption tokens: used by overlay and OBS only. The page background stays transparent;
+     the words sit on a dark rounded card that is the same in light and dark mode. */
+  --caption-text: var(--white-95);
+  --caption-text-tentative: var(--white-95);
+  --caption-highlight: var(--blue-400);
+  --caption-highlight-wash: var(--blue-950);
+  --caption-card: var(--gray-900-86);
+  --caption-radius: var(--radius-26);
+  --caption-highlight-radius: var(--radius-12);
+  --caption-pad-x: var(--space-6);
+  --caption-pad-y: var(--space-5);
+  --caption-font: var(--font-system);
 
   /* Motion tokens. Caption durations mirror RenderConfig (presets/default.json). */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --dur-press: 150ms;
   --dur-hover: 150ms;
   --dur-enter: 150ms;
   --dur-crossfade: 100ms;
   --dur-exit: 300ms;
+  --dur-ui-enter: 200ms;
+  --dur-card-fade: 200ms;
+  --stagger: 40ms;
+  --press-scale: 0.97;
+  --press-scale-token: 0.95;
 }
 
 [data-theme="dark"] {
-  --surface-primary: var(--ink-950);
-  --surface-secondary: var(--ink-850);
-  --border-subtle: var(--ink-850);
-  --border-strong: var(--ink-700);
-  --content-primary: var(--ink-50);
-  --content-secondary: var(--ink-200);
-  --content-tertiary: var(--ink-300);
+  color-scheme: dark;
+
+  --surface-primary: var(--black-950);
+  --surface-card: var(--gray-900);
+  --surface-raised: var(--gray-850);
+  --surface-secondary: var(--gray-800);
+  --border-subtle: var(--white-10);
+  --border-strong: var(--gray-600);
+  --content-primary: var(--white-95);
+  --content-secondary: var(--gray-400);
+  --content-tertiary: var(--gray-600);
   --action-primary: var(--blue-400);
-  --action-primary-content: var(--ink-950);
+  --action-primary-content: var(--black-950);
+  --action-wash: var(--blue-950);
+  --status-positive: var(--green-400);
   --status-danger: var(--red-400);
-  --focus-ring: var(--blue-400);
+  --status-warning: var(--orange-300);
+  --status-warning-wash: var(--orange-950);
+  --scrim: var(--black-55);
+  --shadow-color: var(--clear);
+  --focus-ring: var(--action-primary);
 }

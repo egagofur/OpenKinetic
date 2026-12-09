@@ -1,5 +1,6 @@
 import type { RenderConfig, SnapshotWord, WordPayload } from "@/types/subtitle-event";
 import { clamp01, easeOut, lerp } from "./easing";
+import { CAPTION_FONT_WEIGHT } from "./font";
 import { layoutWords } from "./layout";
 import type { EngineOptions, RenderFrame, RenderWord, TickResult, WordPhase } from "./types";
 
@@ -46,7 +47,7 @@ export class AnimationEngine {
   }
 
   private font(): string {
-    return `${this.config.font_size_px}px ${this.config.font_family}`;
+    return `${CAPTION_FONT_WEIGHT} ${this.config.font_size_px}px ${this.config.font_family}`;
   }
 
   private ordered(): WordState[] {

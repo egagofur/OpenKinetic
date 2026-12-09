@@ -1,0 +1,19 @@
+{
+  "component": "IconTile",
+  "aliases": ["icon badge", "leading icon", "tinted icon"],
+  "replaces": [],
+  "whenToUse": [
+    "The leading icon of a status Card row: pink for audio level, purple for OBS, teal for Chrome, red for errors, orange for notices"
+  ],
+  "whenNotToUse": [
+    "As the only signal of a state: the row text must say it",
+    "Inside a button: buttons carry text labels"
+  ],
+  "limits": {
+    "maxPerCard": 1,
+    "sizes": "28px inline, 34px row",
+    "cornerRadius": "27% of size",
+    "glyph": "white, 66% of size, lucide-react"
+  },
+  "example": "<IconTile icon={AudioLines} tint=\"pink\" />"
+}

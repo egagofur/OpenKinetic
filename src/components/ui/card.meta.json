@@ -1,0 +1,18 @@
+{
+  "component": "Card",
+  "aliases": ["panel", "surface", "sentence card", "status row"],
+  "replaces": [],
+  "whenToUse": [
+    "Grouping the session sentence, or one status row such as the input level, the OBS address, or an error"
+  ],
+  "whenNotToUse": [
+    "Inside another Card: cards never nest, put rows side by side instead",
+    "The caption on the overlay or OBS: CaptionView draws its own dark card"
+  ],
+  "limits": {
+    "maxNestedCards": 0,
+    "cornerRadius": "--radius-card (26px)",
+    "padding": "--gutter (20px)"
+  },
+  "example": "<Card enter={1}>...</Card>"
+}

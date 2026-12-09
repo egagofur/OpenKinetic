@@ -7,8 +7,8 @@
   "committed_opacity": 1.0,
   "max_words": 200,
   "max_width_px": 1200,
-  "max_height_px": 240,
-  "font_family": "Geist",
+  "max_height_px": 120,
+  "font_family": "system-ui",
   "font_size_px": 48,
   "line_height": 1.25
 }

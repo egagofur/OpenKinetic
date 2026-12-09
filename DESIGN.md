@@ -1,0 +1,77 @@
+# OpenKinetic design system (`DESIGN.md`)
+
+The control panel, the Chrome speech page and the caption template follow the design system of
+[OpenShortcuts](https://github.com/egagofur/OpenShortcuts) (Apple Shortcuts style tactile minimalism),
+translated from Jetpack Compose to CSS. It uses the Loth pattern: two-layer tokens, component contracts
+(`*.meta.json`), and a validator (`pnpm validate:ui`).
+
+## 1. Rules
+
+1. **Sentence first.** Settings read as one sentence inside a card, with each choice as a blue `TokenPill`:
+   "Dengarkan [Mikrofon] lewat [Default sistem], lalu kenali dengan [Whisper.cpp]." No form rows of labels and dropdowns.
+2. **Tokens only.** Every color, font, radius and size comes from `src/styles/tokens.css`. Features read Layer 2 roles.
+3. **Motion is felt, not seen.** Only `transform` and `opacity` move. Press scales are 0.97 (buttons) and 0.95 (pills).
+   Hover sits inside `@media (hover: hover) and (pointer: fine)`. Every animation has a `prefers-reduced-motion` path.
+4. **Cards never nest.** One card per sentence or status row.
+5. **State is written out.** Color and icons only repeat what the text says.
+
+## 2. Layer 1: primitives
+
+| Group | Tokens |
+|---|---|
+| Neutral light | `gray-50 #F1F1F5`, `white-99 #FDFDFE`, `gray-200 #E4E4EA`, `ink-950 #0C0C10`, `ink-600 #66666D`, `ink-400 #9C9CA3` |
+| Neutral dark | `black-950 #0A0A0C`, `gray-900 #1C1C1F`, `gray-850 #26262A`, `gray-800 #2E2E33`, `white-95 #F3F3F6`, `gray-400 #9E9EA6`, `gray-600 #6E6E76` |
+| Accent and status | `blue-600 #0062E0`, `blue-50 #E6EFFD`, `blue-400 #5AA2FF`, `blue-950 #14284A`, `green-600/400`, `red-600/400`, `orange-700/300` with washes |
+| Alpha | `black-8`, `white-10`, `black-32`, `black-55`, `black-15`, `gray-900-86` (caption card) |
+| Category hues | blue, green, indigo, orange, red, gray, teal, pink, purple (IconTile) |
+
+## 3. Layer 2: semantic roles
+
+| Role | Light | Dark | Use |
+|---|---|---|---|
+| `--surface-primary` | gray-50 | black-950 | Page background |
+| `--surface-card` | white-99 | gray-900 | Cards |
+| `--surface-secondary` | gray-200 | gray-800 | Quiet button, meter track, neutral pill |
+| `--content-primary/secondary/tertiary` | ink-950 / ink-600 / ink-400 | white-95 / gray-400 / gray-600 | Text |
+| `--action-primary` / `--action-wash` | blue-600 / blue-50 | blue-400 / blue-950 | Primary button, TokenPill |
+| `--status-positive/danger/warning` | green-600 / red-600 / orange-700 | green-400 / red-400 / orange-300 | Status |
+| `--tint-*` | category hues | same | IconTile fill, white glyph |
+| `--caption-*` | dark card, white-95 text, blue-400 on blue-950 highlight | same | Overlay and OBS |
+
+Type scale (system font): large 30/34 bold −0.02em, title 22/26 semibold, action 17/24, body 16/23,
+label 15/20 medium, small 13/18. Radii: card 26, token 9, button 25. Gutter 20. Button height 50.
+
+Motion: `--ease-out cubic-bezier(0.23, 1, 0.32, 1)`, `--ease-drawer cubic-bezier(0.32, 0.72, 0, 1)`.
+Press 150 ms. Content entrance: opacity 0 and `translateY(8px)` to rest, 200 ms, 40 ms stagger, once per mount.
+Reduced motion keeps the fade and drops the movement.
+
+## 4. Components
+
+| Component | File | Contract |
+|---|---|---|
+| Card | `src/components/ui/card.tsx` | `card.meta.json` |
+| TokenPill | `src/components/ui/token-pill.tsx` | `token-pill.meta.json`. A transparent native `<select>` covers the pill, so the OS menu and keyboard work unchanged. |
+| IconTile | `src/components/ui/icon-tile.tsx` | `icon-tile.meta.json` |
+| Button (primary, quiet) | `src/components/ui/button.tsx` | `button.meta.json`, at most one primary per view |
+| StatusPill | `src/components/ui/status-pill.tsx` | `status-pill.meta.json` |
+| LevelMeter | `src/components/ui/level-meter.tsx` | `level-meter.meta.json` |
+| CaptionView | `src/renderer/view/CaptionView.tsx` | `CaptionView.meta.json` |
+
+## 5. Caption template (overlay and OBS)
+
+- Words sit on a dark rounded card (`--caption-card`, radius 26, padding 24 by 20) that looks the same on any
+  video and in both themes. The page itself stays transparent.
+- The card fades in with the first word and out after the last (opacity, 200 ms).
+- The word being spoken (the last entering or tentative word) gets a pill like a TokenPill:
+  blue-400 text on blue-950. Other unsettled words show at the engine's tentative opacity (0.7).
+- Two lines (`max_height_px` 120 at 48 px, line height 1.25). Older lines scroll away.
+- The engine measures with `CAPTION_FONT_WEIGHT` (`src/renderer/engine/font.ts`) and the view draws with it,
+  so word wrap matches what is shown. No letter spacing on caption words, because the canvas measure ignores it.
+- Word timing (150 / 100 / 300 ms) comes from Requirement 10 and is exempt from the frequency gate (D16).
+
+## 6. Not adopted from OpenShortcuts
+
+- The 76 px side Rail and the TabBar: the panel is a single 440 px window with one screen.
+- Haptics and spring navigation: desktop web has neither.
+
+Credit: palette, type scale, radii and component names come from OpenShortcuts by egagofur.

@@ -1,8 +1,11 @@
-import { useEffect, useState } from "react";
+import { AudioLines, Globe, Info, MonitorPlay, TriangleAlert } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { IconTile } from "@/components/ui/icon-tile";
 import { LevelMeter } from "@/components/ui/level-meter";
-import { Select } from "@/components/ui/select";
 import { StatusPill, type PillTone } from "@/components/ui/status-pill";
+import { TokenPill } from "@/components/ui/token-pill";
 import type { SessionStatus } from "@/stores/sessionStore";
 import { tauriSessionApi, type AppInfo, type DeviceInfo, type SessionApi, type StartOptions } from "./sessionApi";
 import { useLevel } from "./useLevel";
@@ -15,11 +18,12 @@ const SOURCES = [
 const ENGINES = [
   { value: "whisper", label: "Whisper.cpp" },
   { value: "sherpa", label: "Sherpa-ONNX" },
-  { value: "webspeech", label: "Google via Chrome (online)" },
+  { value: "webspeech", label: "Google (online)" },
 ];
 
 /** Speech sits around -40 dBFS on a healthy microphone; below this the signal is probably not reaching us. */
 const QUIET_DBFS = -60;
+const COPIED_MS = 1500;
 
 const STATUS: Record<SessionStatus, { label: string; tone: PillTone }> = {
   idle: { label: "Siap", tone: "neutral" },
@@ -37,6 +41,8 @@ export function ControlPanel({ api = tauriSessionApi }: { api?: SessionApi }) {
   const [mics, setMics] = useState<DeviceInfo[]>([]);
   const [mic, setMic] = useState("");
   const [speechUrl, setSpeechUrl] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -56,11 +62,13 @@ export function ControlPanel({ api = tauriSessionApi }: { api?: SessionApi }) {
       .catch(() => {});
     return () => {
       live = false;
+      if (copyTimer.current) clearTimeout(copyTimer.current);
     };
   }, [api]);
 
   const busy = state.status === "starting" || state.status === "stopping";
   const running = state.status === "running";
+  const locked = running || busy;
   const pill = STATUS[state.status];
   const level = useLevel(api.levels, running);
   const online = engine === "webspeech";
@@ -79,88 +87,141 @@ export function ControlPanel({ api = tauriSessionApi }: { api?: SessionApi }) {
       live = false;
     };
   }, [api, running, online]);
+
   const quiet = level !== null && level < QUIET_DBFS;
   const micOptions = [{ value: "", label: "Default sistem" }, ...mics.map((d) => ({ value: d.name, label: d.is_default ? `${d.name} (default)` : d.name }))];
   const obsUrl = info ? `http://127.0.0.1:${info.port}/` : null;
 
+  const copyObs = () => {
+    if (!obsUrl) return;
+    void navigator.clipboard
+      ?.writeText(obsUrl)
+      .then(() => {
+        setCopied(true);
+        if (copyTimer.current) clearTimeout(copyTimer.current);
+        copyTimer.current = setTimeout(() => setCopied(false), COPIED_MS);
+      })
+      .catch(() => {});
+  };
+
+  const engineToken = <TokenPill label="Mesin pengenal ucapan" value={engine} options={ENGINES} disabled={locked} onChange={(v) => setEngine(v as StartOptions["engine"])} />;
+
   return (
-    <main className="flex flex-col gap-4 p-4">
-      <header className="flex items-center justify-between">
-        <h1 className="text-lg font-semibold">OpenKinetic</h1>
+    <main className="mx-auto flex max-w-xl flex-col gap-4 px-gutter pt-6 pb-gutter">
+      <header className="ok-enter flex items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-col">
+          <h1 className="text-large">OpenKinetic</h1>
+          <p className="text-small text-ink2">Subtitle animasi untuk overlay dan OBS</p>
+        </div>
         <StatusPill tone={pill.tone}>{pill.label}</StatusPill>
       </header>
 
-      <Select label="Mesin pengenal ucapan" value={engine} options={ENGINES} disabled={running || busy} onChange={(e) => setEngine(e.target.value as StartOptions["engine"])} />
-
-      {online && (
-        <p className="text-sm text-muted-foreground">
-          Mode online: Google Chrome yang mendengarkan dan mengirim suara ke layanan Google untuk dikenali. Butuh internet, dan mikrofon dipilih di Chrome. Whisper
-          dan Sherpa bekerja sepenuhnya di perangkat ini.
+      <Card enter={1} className="gap-4">
+        <p className="text-action leading-9">
+          {online ? (
+            <>Kenali suara dengan {engineToken}.</>
+          ) : (
+            <>
+              Dengarkan{" "}
+              <TokenPill label="Sumber suara" value={source} options={SOURCES} disabled={locked} onChange={(v) => setSource(v as StartOptions["source"])} />
+              {source === "mic" && (
+                <>
+                  {" "}
+                  lewat <TokenPill label="Mikrofon" value={mic} options={micOptions} disabled={locked} onChange={setMic} />
+                </>
+              )}
+              , lalu kenali dengan {engineToken}.
+            </>
+          )}
         </p>
-      )}
+        {online && (
+          <p className="text-small text-ink2">
+            Mode online: Google Chrome yang mendengarkan dan mengirim suara ke layanan Google untuk dikenali. Butuh internet, dan mikrofon dipilih di Chrome. Whisper
+            dan Sherpa bekerja sepenuhnya di perangkat ini.
+          </p>
+        )}
+        {running ? (
+          <Button variant="quiet" onClick={() => void stop()} disabled={busy}>
+            Berhenti
+          </Button>
+        ) : (
+          <Button variant="primary" onClick={() => void start(online ? { source: "mic", engine, mic: "" } : { source, engine, mic: source === "mic" ? mic : "" })} disabled={busy}>
+            Mulai
+          </Button>
+        )}
+      </Card>
 
-      {!online && <Select label="Sumber suara" value={source} options={SOURCES} disabled={running || busy} onChange={(e) => setSource(e.target.value as StartOptions["source"])} />}
-      {!online && source === "mic" && (
-        <Select label="Mikrofon" value={mic} options={micOptions} disabled={running || busy} onChange={(e) => setMic(e.target.value)} />
-      )}
-      {running ? (
-        <Button variant="secondary" onClick={() => void stop()} disabled={busy}>
-          Berhenti
-        </Button>
-      ) : (
-        <Button variant="primary" onClick={() => void start(online ? { source: "mic", engine, mic: "" } : { source, engine, mic: source === "mic" ? mic : "" })} disabled={busy}>
-          Mulai
-        </Button>
+      {state.error && (
+        <Card enter={2} role="alert" className="flex-row items-start">
+          <IconTile icon={TriangleAlert} tint="red" />
+          <div className="flex min-w-0 flex-col gap-1">
+            <p className="text-label">
+              {state.error.component}: {state.error.message}
+            </p>
+            <p className="text-small text-ink2">{state.error.hint}</p>
+          </div>
+        </Card>
       )}
 
       {running && online && (
-        <div className="flex flex-col gap-2 text-sm">
-          <p>Tab Chrome sudah dibuka. Izinkan mikrofon di Chrome jika diminta, lalu biarkan tab itu terbuka.</p>
-          <div>
-            <Button variant="secondary" onClick={() => void api.openWebspeech().catch(() => {})}>
-              Buka di Chrome
-            </Button>
+        <Card enter={2} className="flex-row items-start">
+          <IconTile icon={Globe} tint="teal" />
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <p className="text-label">Tab Chrome sudah dibuka</p>
+            <p className="text-small text-ink2">Izinkan mikrofon di Chrome jika diminta, lalu biarkan tab itu terbuka.</p>
+            {speechUrl && <code className="font-mono text-small break-all text-ink2">{speechUrl}</code>}
+            <div>
+              <Button variant="quiet" size="sm" onClick={() => void api.openWebspeech().catch(() => {})}>
+                Buka di Chrome
+              </Button>
+            </div>
           </div>
-          {speechUrl && <code className="break-all font-mono text-xs text-muted-foreground">{speechUrl}</code>}
-        </div>
+        </Card>
       )}
 
       {running && level !== null && (
-        <div className="flex flex-col gap-1">
-          <LevelMeter dbfs={level} label="Level suara masuk" />
-          {quiet && <p className="text-sm text-muted-foreground">Sinyal sangat pelan. Periksa mikrofon yang dipilih, tombol mute, atau gain.</p>}
-        </div>
-      )}
-
-      {info?.config_error && (
-        <p role="note" className="text-sm text-muted-foreground">
-          {info.config_error.message} {info.config_error.hint}
-        </p>
-      )}
-
-      {state.error && (
-        <section role="alert" className="flex flex-col gap-1 rounded-md border border-destructive p-3 text-sm">
-          <p className="font-medium">
-            {state.error.component}: {state.error.message}
-          </p>
-          <p className="text-muted-foreground">{state.error.hint}</p>
-        </section>
+        <Card enter={2} className="flex-row items-start">
+          <IconTile icon={AudioLines} tint="pink" />
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <LevelMeter dbfs={level} label="Level suara masuk" />
+            {quiet && <p className="text-small text-ink2">Sinyal sangat pelan. Periksa mikrofon yang dipilih, tombol mute, atau gain.</p>}
+          </div>
+        </Card>
       )}
 
       {state.notices.length > 0 && (
-        <ul className="flex flex-col gap-1 text-sm text-muted-foreground" aria-label="Catatan">
-          {state.notices.map((n, i) => (
-            <li key={`${n.code}-${i}`}>
-              {n.component}: {n.message} {n.hint}
-            </li>
-          ))}
-        </ul>
+        <Card enter={2} className="flex-row items-start">
+          <IconTile icon={Info} tint="orange" />
+          <ul className="flex min-w-0 flex-col gap-1 text-small text-ink2" aria-label="Catatan">
+            {state.notices.map((n, i) => (
+              <li key={`${n.code}-${i}`}>
+                {n.component}: {n.message} {n.hint}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      {info?.config_error && (
+        <Card enter={2} role="note" className="flex-row items-start">
+          <IconTile icon={Info} tint="orange" />
+          <p className="min-w-0 text-small text-ink2">
+            {info.config_error.message} {info.config_error.hint}
+          </p>
+        </Card>
       )}
 
       {obsUrl && (
-        <p className="text-sm text-muted-foreground">
-          Untuk OBS, tambahkan Browser Source dengan alamat <code className="font-mono text-foreground">{obsUrl}</code>
-        </p>
+        <Card enter={3} className="flex-row items-center">
+          <IconTile icon={MonitorPlay} tint="purple" />
+          <div className="flex min-w-0 flex-1 flex-col">
+            <p className="text-label">Browser Source OBS</p>
+            <code className="font-mono text-small break-all text-ink2">{obsUrl}</code>
+          </div>
+          <Button variant="quiet" size="sm" onClick={copyObs}>
+            {copied ? "Disalin" : "Salin"}
+          </Button>
+        </Card>
       )}
     </main>
   );

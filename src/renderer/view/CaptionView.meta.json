@@ -1,16 +1,20 @@
 {
   "component": "CaptionView",
-  "aliases": ["subtitle view", "caption renderer", "kinetic subtitle"],
+  "aliases": ["subtitle view", "caption renderer", "kinetic subtitle", "caption template", "OBS template"],
   "replaces": [],
   "whenToUse": [
-    "Drawing one RenderFrame of animated subtitle words inside the overlay window or the OBS Browser Source"
+    "Drawing one RenderFrame of animated subtitle words on the dark caption card inside the overlay window or the OBS Browser Source"
   ],
   "whenNotToUse": [
     "Showing transcript text in the control panel: it needs a scrollable list, not animated words",
-    "Handling events or time: feed a CaptionStage, which owns the AnimationEngine and its clock"
+    "Handling events or time: feed a CaptionStage, which owns the AnimationEngine and its clock",
+    "Changing the font weight in CSS only: change CAPTION_FONT_WEIGHT so the engine measures what is drawn"
   ],
   "limits": {
-    "maxActiveWords": 200
+    "maxActiveWords": 200,
+    "maxHighlightedWords": 1,
+    "maxLines": 2,
+    "cardRadius": "--caption-radius (26px)"
   },
   "example": "<CaptionView frame={frame} config={config} />"
 }

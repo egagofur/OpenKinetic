@@ -4,8 +4,10 @@ import { describe, expect, it } from "vitest";
 
 const css = readFileSync(path.resolve(import.meta.dirname, "../src/styles/tokens.css"), "utf8");
 
-const ROLES = [
+const THEMED = [
   "--surface-primary",
+  "--surface-card",
+  "--surface-raised",
   "--surface-secondary",
   "--border-subtle",
   "--border-strong",
@@ -14,26 +16,29 @@ const ROLES = [
   "--content-tertiary",
   "--action-primary",
   "--action-primary-content",
+  "--action-wash",
+  "--status-positive",
   "--status-danger",
+  "--status-warning",
+  "--status-warning-wash",
+  "--scrim",
+  "--shadow-color",
   "--focus-ring",
+];
+const ROLES = [
+  ...THEMED,
+  "--tint-pink",
+  "--tile-glyph",
+  "--radius-card",
+  "--radius-token",
   "--caption-text",
   "--caption-text-tentative",
   "--caption-highlight",
-  "--caption-outline",
+  "--caption-highlight-wash",
+  "--caption-card",
+  "--caption-font",
 ];
-const DARK_OVERRIDES = [
-  "--surface-primary",
-  "--surface-secondary",
-  "--border-subtle",
-  "--border-strong",
-  "--content-primary",
-  "--content-secondary",
-  "--content-tertiary",
-  "--action-primary",
-  "--action-primary-content",
-  "--status-danger",
-  "--focus-ring",
-];
+const DARK_OVERRIDES = THEMED;
 
 function blocks(selector: string): string {
   const out: string[] = [];

@@ -171,6 +171,23 @@ describe("ControlPanel", () => {
     expect(api.openWebspeech).toHaveBeenCalled();
   });
 
+  it("reads as one sentence, and each choice shows its current value", async () => {
+    const { api } = fakeApi();
+    render(<ControlPanel api={api} />);
+    await waitFor(() => expect(screen.getByRole("option", { name: "Wireless microphone (default)" })).toBeInTheDocument());
+    const sentence = screen.getByLabelText("Sumber suara").closest("p")!;
+    expect(sentence.textContent).toMatch(/^Dengarkan Mikrofon.* lewat Default sistem.*, lalu kenali dengan Whisper\.cpp.*\.$/);
+  });
+
+  it("copies the OBS address", async () => {
+    const { api } = fakeApi();
+    render(<ControlPanel api={api} />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Salin" }));
+    expect(await screen.findByRole("button", { name: "Disalin" })).toBeInTheDocument();
+    expect(await navigator.clipboard.readText()).toBe("http://127.0.0.1:8787/");
+  });
+
   it("control_panel_has_one_primary_button", () => {
     const src = readFileSync(path.resolve(import.meta.dirname, "ControlPanel.tsx"), "utf8");
     const primaries = src.match(/variant="primary"/g) ?? [];
@@ -187,9 +204,14 @@ describe("ControlPanel", () => {
     const css = readFileSync(path.resolve(import.meta.dirname, "../../index.css"), "utf8");
     expect(css).toMatch(/:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--focus-ring\)/);
     expect(css).toMatch(/:focus-visible\s*\{[^}]*transition:\s*none/);
-    // 40 px hit areas (h-10) on every control.
+    // The sentence reads left to right, and so does the keyboard.
     const user = userEvent.setup();
     await user.tab();
+    expect(document.activeElement).toBe(screen.getByLabelText("Sumber suara"));
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByLabelText("Mikrofon"));
+    await user.tab();
     expect(document.activeElement).toBe(screen.getByLabelText("Mesin pengenal ucapan"));
+    expect(css).toMatch(/\.ok-token:has\(select:focus-visible\)\s*\{[^}]*outline:\s*2px solid var\(--focus-ring\)/);
   });
 });

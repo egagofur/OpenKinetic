@@ -1,10 +1,38 @@
-/* Overlay and OBS entries import this file instead of index.css, so nothing paints behind the words
+/* Overlay and OBS entries import this file instead of index.css, so nothing paints behind the card
    (Requirement 12.4). Every color, font and duration comes from tokens.css. */
 html,
 body,
 #root {
   margin: 0;
   background: transparent;
+}
+
+/* The card sits centred at the bottom of the window or Browser Source. */
+#root {
+  display: grid;
+  min-height: 100vh;
+  place-items: end center;
+}
+
+/* The caption card: a dark rounded surface that keeps the words readable on any video,
+   the same in light and dark mode. It fades in with the first word and out after the last. */
+.ok-card {
+  position: relative;
+  padding: var(--caption-pad-y) var(--caption-pad-x);
+}
+
+.ok-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--caption-radius);
+  background: var(--caption-card);
+  opacity: 1;
+  transition: opacity var(--dur-card-fade) var(--ease-out);
+}
+
+.ok-card[data-empty="true"]::before {
+  opacity: 0;
 }
 
 .ok-stage {
@@ -26,18 +54,27 @@ body,
   white-space: nowrap;
 }
 
+/* The word being spoken gets a pill behind it, like a TokenPill in the panel. */
+.ok-word::before {
+  content: "";
+  position: absolute;
+  inset: var(--space-1) calc(var(--space-1) * -1.5);
+  z-index: -1;
+  border-radius: var(--caption-highlight-radius);
+  background: var(--caption-highlight-wash);
+  opacity: 0;
+  transition: opacity var(--dur-enter) ease;
+}
+
+.ok-word[data-active="true"]::before {
+  opacity: 1;
+}
+
 .ok-glyphs {
   display: inline-block;
   transform: scale(var(--ok-scale, 1));
   transform-origin: left center;
   opacity: var(--ok-opacity, 1);
-  /* An outline keeps the text readable on any background without a box behind it. */
-  text-shadow:
-    -1px 0 0 var(--caption-outline),
-    1px 0 0 var(--caption-outline),
-    0 -1px 0 var(--caption-outline),
-    0 1px 0 var(--caption-outline),
-    0 2px 6px var(--caption-outline);
 }
 
 .ok-word[data-phase="tentative"] .ok-glyphs,
@@ -45,12 +82,15 @@ body,
   color: var(--caption-text-tentative);
 }
 
+.ok-word[data-active="true"] .ok-glyphs {
+  color: var(--caption-highlight);
+}
+
 .ok-old {
   position: absolute;
   top: 0;
   left: 0;
   opacity: var(--ok-old-opacity, 0);
-  text-shadow: inherit;
 }
 
 /* Reduced motion: opacity still fades, but nothing scales or travels. Words jump to their place. */

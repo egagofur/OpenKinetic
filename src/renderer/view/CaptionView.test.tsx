@@ -7,6 +7,7 @@ import { CaptionStage } from "@/features/caption/CaptionStage";
 import type { RenderConfig, SubtitleEnvelope } from "@/types/subtitle-event";
 import { AnimationDriver, type Scheduler } from "../driver";
 import { ManualClock } from "../engine/clock";
+import { CAPTION_FONT_WEIGHT } from "../engine/font";
 import { AnimationEngine } from "../engine/engine";
 import type { RenderFrame } from "../engine/types";
 import type { SubtitleSource } from "../sources/types";
@@ -55,6 +56,25 @@ describe("CaptionView", () => {
     const stage = screen.getByTestId("caption-stage");
     expect(stage.style.width).toBe(`${config.max_width_px}px`);
     expect(stage.style.height).toBe(`${config.max_height_px}px`);
+  });
+
+  it("highlights only the word being spoken, and the card fades when empty", () => {
+    const { rerender } = render(<CaptionView frame={frame()} config={config} />);
+    const active = [...document.querySelectorAll<HTMLElement>(".ok-word[data-active]")].map((e) => e.dataset.id);
+    expect(active).toEqual(["1:2"]);
+    expect(document.querySelector(".ok-card")).toHaveAttribute("data-empty", "false");
+    rerender(<CaptionView frame={frame({ words: [] })} config={config} />);
+    expect(document.querySelector(".ok-card")).toHaveAttribute("data-empty", "true");
+    const css = readFileSync(path.resolve(import.meta.dirname, "caption.css"), "utf8");
+    expect(css).toMatch(/\.ok-card\[data-empty="true"\]::before\s*\{[^}]*opacity:\s*0/);
+    expect(css).not.toContain("text-shadow");
+  });
+
+  it("measures and draws with the same font weight", () => {
+    render(<CaptionView frame={frame()} config={config} />);
+    expect(screen.getByTestId("caption-stage").style.fontWeight).toBe(String(CAPTION_FONT_WEIGHT));
+    const engine = readFileSync(path.resolve(import.meta.dirname, "../engine/engine.ts"), "utf8");
+    expect(engine).toContain("`${CAPTION_FONT_WEIGHT} ${this.config.font_size_px}px ${this.config.font_family}`");
   });
 
   it("body_background_is_transparent", () => {

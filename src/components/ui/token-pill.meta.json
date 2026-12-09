@@ -1,0 +1,20 @@
+{
+  "component": "TokenPill",
+  "aliases": ["blue word", "parameter chip", "inline picker", "dropdown", "select"],
+  "replaces": ["<select>"],
+  "whenToUse": [
+    "An editable word inside a sentence Card, such as the audio source, the microphone or the speech engine"
+  ],
+  "whenNotToUse": [
+    "The main action of the view: use <Button variant=\"primary\" />",
+    "A read-only state word: use <StatusPill />",
+    "Lists of more than about 12 items: use a searchable list"
+  ],
+  "limits": {
+    "maxLines": 1,
+    "maxLabelChars": 28,
+    "pressScale": 0.95,
+    "cornerRadius": "--radius-token (9px)"
+  },
+  "example": "<TokenPill label=\"Sumber suara\" value=\"mic\" options={[{ value: \"mic\", label: \"Mikrofon\" }]} onChange={setSource} />"
+}

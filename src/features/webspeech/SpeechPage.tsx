@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
+import { Info, Mic, MicOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { IconTile } from "@/components/ui/icon-tile";
 import { StatusPill, type PillTone } from "@/components/ui/status-pill";
 import { recognitionFactory, WebSpeechBridge, type BridgeState, type SocketLike } from "./bridge";
 
@@ -57,27 +60,37 @@ export function SpeechPage({ token, lang, createSocket, win = window }: SpeechPa
 
   const s = STATES[state];
   return (
-    <main className="mx-auto flex max-w-xl flex-col gap-4 p-6">
-      <header className="flex items-center justify-between">
-        <h1 className="text-lg font-semibold">OpenKinetic: pengenal suara Chrome</h1>
+    <main className="mx-auto flex max-w-xl flex-col gap-4 px-gutter pt-8 pb-gutter">
+      <header className="ok-enter flex items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-col">
+          <h1 className="text-large">Pengenal suara Chrome</h1>
+          <p className="text-small text-ink2">OpenKinetic</p>
+        </div>
         <StatusPill tone={s.tone}>{s.label}</StatusPill>
       </header>
-      <p className="text-sm">{s.help}</p>
-      {state === "blocked" && (
-        <div>
-          <Button variant="primary" onClick={() => bridge.retry()}>
-            Coba lagi
-          </Button>
+      <Card enter={1} className="flex-row items-start">
+        <IconTile icon={s.tone === "danger" ? MicOff : Mic} tint={s.tone === "danger" ? "red" : "teal"} />
+        <div className="flex min-w-0 flex-1 flex-col gap-3">
+          <p className="text-body">{s.help}</p>
+          {state === "blocked" && (
+            <Button variant="primary" onClick={() => bridge.retry()}>
+              Coba lagi
+            </Button>
+          )}
         </div>
-      )}
-      <p className="text-sm text-muted-foreground">
-        Biarkan tab ini terbuka selama sesi. Chrome mengirim suara ke layanan Google untuk dikenali, jadi mode ini butuh internet. Bahasa: {lang}.
-      </p>
+      </Card>
       {text && (
-        <p className="rounded-md border border-border p-3 text-sm" aria-label="Teks terakhir">
-          {text}
-        </p>
+        <Card enter={2} aria-label="Teks terakhir">
+          <p className="text-small text-ink2">Teks terakhir</p>
+          <p className="text-action">{text}</p>
+        </Card>
       )}
+      <Card enter={3} className="flex-row items-start">
+        <IconTile icon={Info} tint="gray" />
+        <p className="min-w-0 text-small text-ink2">
+          Biarkan tab ini terbuka selama sesi. Chrome mengirim suara ke layanan Google untuk dikenali, jadi mode ini butuh internet. Bahasa: {lang}.
+        </p>
+      </Card>
     </main>
   );
 }

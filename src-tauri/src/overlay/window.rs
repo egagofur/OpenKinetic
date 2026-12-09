@@ -7,8 +7,8 @@ use crate::error::AppError;
 
 pub const OVERLAY_LABEL: &str = "overlay";
 const BOTTOM_MARGIN_PX: f64 = 80.0;
-/// Room around the caption stage so outlines and springs are not clipped.
-const PADDING_PX: f64 = 16.0;
+/// Room around the caption stage: the dark caption card (24 px by 20 px, tokens.css) plus 8 px so springs are not clipped.
+const PADDING_PX: f64 = 32.0;
 
 /// Every flag that makes the window an overlay, in one place so a test can pin them (Requirement 11.1, 11.2).
 #[derive(Debug, Clone, PartialEq, Eq)]
