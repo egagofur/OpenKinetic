@@ -50,7 +50,7 @@ The **Overlay di layar** card in the panel holds three settings. Each one applie
 |---|---|
 | Screen recordings | **tidak ikut terekam** (default): left out of OBS display capture, Zoom and Meet shares · **ikut terekam** |
 | Layer | **selalu paling atas** (default): above every window, the menu bar and full-screen apps, on every Space · **di atas jendela biasa** |
-| Position | Nine spots on a miniature screen, bottom centre by default. The overlay stays inside the usable screen area, clear of the menu bar and the Dock. |
+| Position | Nine spots on a miniature screen, bottom centre by default. On the bottom row the last line of text sits in a subtitle safe area, 8% of the screen height above the Dock, like streaming subtitles. |
 
 The caption style picker stays open while a session runs, so you can change the look without stopping.
 
