@@ -6,11 +6,11 @@ import type { ErrorPayload } from "@/types/subtitle-event";
 
 export interface StartOptions {
   source: "mic" | "system";
-  engine: "whisper" | "sherpa" | "webspeech";
+  engine: "whisper" | "webspeech";
   /** Input device name. Empty or absent means the system default. */
   mic?: string;
-  /** Caption style: "card" (dark card) or "pop" (orange pill on the newest word). */
-  style?: "card" | "pop";
+  /** Caption template id from src/renderer/templates.ts. "pop" (orange pill on the newest word) is the default. */
+  style?: string;
 }
 
 export interface DeviceInfo {
@@ -27,7 +27,8 @@ export interface AppInfo {
   port: number;
   overlay: boolean;
   source: "mic" | "system";
-  engine: "whisper" | "sherpa";
+  /** "webspeech" unless --engine or config.json chose Whisper. */
+  engine: "whisper" | "webspeech";
   mic: string | null;
   config_error: ErrorPayload | null;
 }

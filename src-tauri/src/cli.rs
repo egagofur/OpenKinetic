@@ -1,6 +1,6 @@
 //! Command-line flags (design decision D6). Parsed by hand: five flags do not need a framework.
 //!
-//!   --source mic|system   --engine whisper|sherpa   --model <path>   --mic <name>   --port <n>   --no-overlay   --check
+//!   --source mic|system   --engine whisper   --model <path>   --mic <name>   --port <n>   --no-overlay   --check
 
 use std::path::PathBuf;
 
@@ -16,6 +16,8 @@ pub enum SourceChoice {
 pub struct CliArgs {
     pub source: SourceChoice,
     pub engine: EngineKind,
+    /// Whether `--engine` or config.json chose the engine. If not, the panel starts on Chrome's Web Speech.
+    pub engine_set: bool,
     pub model: Option<PathBuf>,
     /// Input device name for the microphone source. `None` is the system default.
     pub mic: Option<String>,
@@ -27,7 +29,7 @@ pub struct CliArgs {
 
 impl Default for CliArgs {
     fn default() -> Self {
-        Self { source: SourceChoice::Mic, engine: EngineKind::Whisper, model: None, mic: None, port: 8787, no_overlay: false, check: false }
+        Self { source: SourceChoice::Mic, engine: EngineKind::Whisper, engine_set: false, model: None, mic: None, port: 8787, no_overlay: false, check: false }
     }
 }
 
@@ -58,10 +60,10 @@ pub fn parse_args_from<I: IntoIterator<Item = String>>(base: CliArgs, args: I) -
                 }
             }
             "--engine" => {
+                out.engine_set = true;
                 out.engine = match value("--engine")?.as_str() {
                     "whisper" => EngineKind::Whisper,
-                    "sherpa" => EngineKind::Sherpa,
-                    other => return Err(format!("--engine must be whisper or sherpa, not {other}")),
+                    other => return Err(format!("--engine must be whisper, not {other}")),
                 }
             }
             "--model" => out.model = Some(PathBuf::from(value("--model")?)),
@@ -103,8 +105,8 @@ mod tests {
 
     #[test]
     fn all_flags() {
-        let a = p(&["--source", "system", "--engine", "sherpa", "--model", "models/x", "--port", "9000"]).unwrap();
-        assert_eq!((a.source, a.engine, a.port), (SourceChoice::System, EngineKind::Sherpa, 9000));
+        let a = p(&["--source", "system", "--engine", "whisper", "--model", "models/x", "--port", "9000"]).unwrap();
+        assert_eq!((a.source, a.engine, a.port), (SourceChoice::System, EngineKind::Whisper, 9000));
         assert_eq!(a.model, Some(PathBuf::from("models/x")));
         assert_eq!(p(&["--mic", "Wireless microphone"]).unwrap().mic.as_deref(), Some("Wireless microphone"));
         assert!(p(&["--mic"]).unwrap_err().contains("needs a value"));

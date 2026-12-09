@@ -1,9 +1,10 @@
+import { TEMPLATE_IDS } from "@/renderer/templates";
 import type { RenderConfig } from "@/types/subtitle-event";
 
 type Rule = { key: keyof RenderConfig; kind: "int" | "ratio" | "number" | "string" | "style"; min?: number; max?: number };
 
-/** Caption styles the renderer knows. Keep in step with `RenderConfig::preset` in Rust. */
-export const CAPTION_STYLES = ["card", "pop"] as const;
+/** Caption styles the renderer knows (src/renderer/templates.ts). Keep in step with `STYLES` in Rust. */
+export const CAPTION_STYLES: readonly string[] = TEMPLATE_IDS;
 
 const RULES: Rule[] = [
   { key: "enter_ms", kind: "int", min: 1, max: 5000 },
@@ -32,7 +33,7 @@ export function parsePreset(json: unknown): RenderConfig {
       throw new Error(`preset field "${r.key}" ${why}`);
     };
     if (r.kind === "style") {
-      if (!CAPTION_STYLES.includes(v as (typeof CAPTION_STYLES)[number])) fail(`must be one of ${CAPTION_STYLES.join(", ")}`);
+      if (typeof v !== "string" || !CAPTION_STYLES.includes(v)) fail(`must be one of ${CAPTION_STYLES.join(", ")}`);
       continue;
     }
     if (r.kind === "string") {

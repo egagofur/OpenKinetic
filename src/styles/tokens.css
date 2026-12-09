@@ -44,6 +44,29 @@
   --orange-glow-96: #ff7012f5;
   --ink-pop: #540a00;
   --black-45: #00000073;
+  /* Caption templates (src/renderer/templates.ts) */
+  --black-100: #000000;
+  --black-80: #000000cc;
+  --ink-900: #121418;
+  --paper-50: #f4f4f2;
+  --red-news: #d7192d;
+  --night-72: #0a0c10b8;
+  --blue-underline: #4da3ff;
+  --ivory-100: #f1ece2;
+  --yellow-hype: #ffe14d;
+  --ink-hype: #1a1400;
+  --gray-karaoke: #8a8f98;
+  --green-karaoke: #3ee07b;
+  --ink-comic: #111111;
+  --terminal-bg-92: #0b0f0ceb;
+  --terminal-green: #39ff7a;
+  --terminal-dim: #1e9b4a;
+  --neon-core: #ffe6fb;
+  --neon-pink: #ff4fd8;
+  --neon-deep: #ff1fbf;
+  --gray-stack: #9aa3ad;
+  --glitch-red: #ff2a55;
+  --glitch-cyan: #2af0ff;
   /* Category hues (IconTile) */
   --hue-blue: #2f7cf6;
   --hue-green: #28b14a;
@@ -177,14 +200,57 @@
   --pop-glow: var(--orange-glow-96);
   --pop-shadow: var(--black-45);
   --pop-pad: var(--space-4);
+  /* Template roles. One block per template; caption.css only reads these. */
+  --tpl-shadow: var(--black-45);
+  --tpl-outline: var(--black-100);
+  --streaming-text: var(--white-100);
+  --streaming-outline: var(--black-80);
+  --berita-plate: var(--paper-50);
+  --berita-text: var(--ink-900);
+  --berita-accent: var(--red-news);
+  --kelas-plate: var(--night-72);
+  --kelas-text: var(--white-100);
+  --kelas-underline: var(--blue-underline);
+  --dokumenter-text: var(--ivory-100);
+  --creator-text: var(--white-100);
+  --creator-active: var(--yellow-hype);
+  --creator-stroke: var(--black-100);
+  --karaoke-pending: var(--gray-karaoke);
+  --karaoke-sung: var(--green-karaoke);
+  --komik-plate: var(--white-100);
+  --komik-ink: var(--ink-comic);
+  --terminal-plate: var(--terminal-bg-92);
+  --terminal-text: var(--terminal-green);
+  --terminal-prompt: var(--terminal-dim);
+  --neon-text: var(--neon-core);
+  --neon-glow: var(--neon-pink);
+  --neon-glow-deep: var(--neon-deep);
+  --tumpuk-text: var(--white-100);
+  --tumpuk-older: var(--gray-stack);
+  --glitch-text: var(--white-100);
+  --glitch-a: var(--glitch-red);
+  --glitch-b: var(--glitch-cyan);
+  --stabilo-text: var(--white-100);
+  --stabilo-marker: var(--yellow-hype);
+  --stabilo-ink: var(--ink-hype);
 
   /* Motion tokens. Caption durations mirror RenderConfig (presets/default.json). */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  /* Pop entry spring, read off ref/ref animasi.mp4: overshoots to 1.23 at about 85 ms, settles by 200 ms. */
+  /* Bouncy entry for creator, komik and tumpuk: overshoots to 1.12, settles by the end. */
+  --ease-bounce: linear(0, 0.35 8%, 0.7 18%, 1.02 30%, 1.12 40%, 1.08 52%, 1 66%, 0.98 80%, 1);
+  /* Long soft deceleration for the documentary fade. */
+  --ease-documentary: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-tpl-in: 220ms;
+  --dur-tpl-slow: 600ms;
+  --dur-tpl-bounce: 320ms;
+  --dur-type-char: 28ms;
+  --ease-pop-spring: linear(0, 0.22 4%, 0.45 8%, 0.63 12.5%, 0.77 16.5%, 1.05 25%, 1.2 33.5%, 1.23 42%, 1.2 50%, 1.14 58%, 1.07 66.5%, 1.01 75%, 0.98 83.5%, 0.99 92%, 1);
   --dur-press: 150ms;
   --dur-hover: 150ms;
   --dur-enter: 150ms;
-  --dur-pop-in: 160ms;
+  --dur-pop-in: 200ms;
   --dur-crossfade: 100ms;
   --dur-exit: 300ms;
   --dur-ui-enter: 200ms;

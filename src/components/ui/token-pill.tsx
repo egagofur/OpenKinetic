@@ -3,6 +3,8 @@ import { cn } from "@/lib/utils";
 export interface TokenOption {
   value: string;
   label: string;
+  /** Options with a group are listed under that heading in the menu, in the order the groups first appear. */
+  group?: string;
 }
 
 export interface TokenPillProps {
@@ -39,12 +41,37 @@ export function TokenPill({ label, value, options, onChange, disabled = false }:
         onChange={(e) => onChange(e.target.value)}
         className="absolute inset-0 h-full w-full cursor-pointer disabled:cursor-default"
       >
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
+        {groupsOf(options).map(([group, items]) =>
+          group === undefined ? (
+            items.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))
+          ) : (
+            <optgroup key={group} label={group}>
+              {items.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </optgroup>
+          ),
+        )}
       </select>
     </span>
   );
+}
+
+/** Options in runs by group, keeping the order in which each group first appears. */
+function groupsOf(options: TokenOption[]): Array<[string | undefined, TokenOption[]]> {
+  const out: Array<[string | undefined, TokenOption[]]> = [];
+  for (const o of options) {
+    const last = out[out.length - 1];
+    const found = out.find(([g]) => g === o.group && g !== undefined);
+    if (found) found[1].push(o);
+    else if (last && last[0] === undefined && o.group === undefined) last[1].push(o);
+    else out.push([o.group, [o]]);
+  }
+  return out;
 }

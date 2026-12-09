@@ -4,6 +4,7 @@
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 
 use crate::error::AppError;
+use crate::events::schema::{RenderConfig, STYLE_CARD};
 
 pub const OVERLAY_LABEL: &str = "overlay";
 const BOTTOM_MARGIN_PX: f64 = 80.0;
@@ -40,6 +41,21 @@ pub fn overlay_window_config() -> OverlayWindowConfig {
         visible_on_all_workspaces: true,
         ignore_cursor_events: true,
     }
+}
+
+/// Room around the stage for glows, plates and bounces, in ems of the caption font: 0.5 em above, 1.8 em below
+/// (POP_GLOW_ROOM_EM, vertical total) and 1.8 em on each side (SIDE_ROOM_EM, horizontal total). Every style but
+/// the dark card gets it. Must match the margins of `.ok-card:not([data-style="card"]) .ok-stage` in caption.css.
+pub const POP_GLOW_ROOM_EM: f32 = 2.3;
+pub const SIDE_ROOM_EM: f32 = 3.6;
+
+/// Window content size for a caption config: the stage, plus room around it for effects.
+pub fn overlay_stage_size(config: &RenderConfig) -> (u32, u32) {
+    if config.style == STYLE_CARD {
+        return (config.max_width_px, config.max_height_px);
+    }
+    let em = |n: f32| (config.font_size_px as f32 * n).ceil() as u32;
+    (config.max_width_px + em(SIDE_ROOM_EM), config.max_height_px + em(POP_GLOW_ROOM_EM))
 }
 
 /// Logical position that centres the window horizontally near the bottom of a monitor.
@@ -96,6 +112,17 @@ mod tests {
         assert!(!c.focused && c.ignore_cursor_events, "11.2: never takes focus, clicks pass through");
         assert!(c.skip_taskbar && !c.shadow && !c.resizable && c.visible_on_all_workspaces);
         assert_eq!((c.label, c.url), ("overlay", "overlay.html"));
+    }
+
+    #[test]
+    fn every_style_but_the_card_gets_room_around_the_stage() {
+        let mut c = RenderConfig::default_preset();
+        c.style = "card".into();
+        assert_eq!(overlay_stage_size(&c), (c.max_width_px, c.max_height_px));
+        c.style = "pop".into();
+        c.font_size_px = 58;
+        // 58 px x 2.3 em = 133.4 and 58 px x 3.6 em = 208.8, rounded up.
+        assert_eq!(overlay_stage_size(&c), (c.max_width_px + 209, c.max_height_px + 134));
     }
 
     #[test]

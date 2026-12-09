@@ -40,8 +40,8 @@ pub fn default_models_dir_candidates() -> Vec<PathBuf> {
 /// they are used only when asked for with `--model`.
 const WHISPER_PREFERENCE: [&str; 3] = ["small", "base", "tiny"];
 
-/// `--model` wins. Otherwise Whisper takes the best live-capable `ggml-*.bin` and Sherpa the first folder under
-/// `sherpa/`, in name order so the choice is stable.
+/// `--model` wins. Otherwise Whisper takes the best live-capable `ggml-*.bin`, in name order so the choice is
+/// stable.
 pub fn resolve_model(kind: EngineKind, explicit: Option<&Path>, models_dir: &Path) -> PathBuf {
     if let Some(p) = explicit {
         return p.to_path_buf();
@@ -59,7 +59,6 @@ pub fn resolve_model(kind: EngineKind, explicit: Option<&Path>, models_dir: &Pat
                 .find_map(|size| first(models_dir, &|p| is_ggml(p) && p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with(&format!("ggml-{size}")))))
                 .unwrap_or_else(|| models_dir.join("ggml-small.bin"))
         }
-        EngineKind::Sherpa => first(&models_dir.join("sherpa"), &|p| p.is_dir()).unwrap_or_else(|| models_dir.join("sherpa")),
     }
 }
 
@@ -105,16 +104,6 @@ mod tests {
     fn missing_models_point_at_the_expected_path_so_the_error_names_it() {
         let d = tmp("none");
         assert_eq!(resolve_model(EngineKind::Whisper, None, &d), d.join("ggml-small.bin"));
-        assert_eq!(resolve_model(EngineKind::Sherpa, None, &d), d.join("sherpa"));
-    }
-
-    #[test]
-    fn sherpa_picks_the_first_directory() {
-        let d = tmp("sherpa");
-        std::fs::create_dir_all(d.join("sherpa/b-model")).unwrap();
-        std::fs::create_dir_all(d.join("sherpa/a-model")).unwrap();
-        std::fs::write(d.join("sherpa/readme.txt"), b"x").unwrap();
-        assert_eq!(resolve_model(EngineKind::Sherpa, None, &d), d.join("sherpa/a-model"));
     }
 
     #[test]

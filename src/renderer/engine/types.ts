@@ -32,6 +32,8 @@ export interface RenderFrame {
   words: RenderWord[];
   /** Pixels the view scrolls up so older lines leave the area. */
   scrollY: number;
+  /** Paged templates: the area the current page covers, for a plate behind it. Null for the card or no words. */
+  box?: { x: number; y: number; width: number; height: number } | null;
 }
 
 export interface EngineOptions {

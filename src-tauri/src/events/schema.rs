@@ -116,8 +116,8 @@ pub struct RenderConfig {
     pub font_family: String,
     pub font_size_px: u32,
     pub line_height: f32,
-    /// How the caption looks: "card" (dark card, words scroll) or "pop" (pages of two centred lines, the newest
-    /// word on an orange pill). Older presets without the field get "card".
+    /// How the caption looks: one of `STYLES` ("card" is the dark card whose words scroll, "pop" the orange pill,
+    /// the rest are templates in src/renderer/templates.ts). Older presets without the field get "card".
     #[serde(default = "default_style")]
     pub style: String,
 }
@@ -129,6 +129,24 @@ fn default_style() -> String {
 pub const STYLE_CARD: &str = "card";
 pub const STYLE_POP: &str = "pop";
 
+/// Every caption style and its built-in preset. Keep in step with TEMPLATES in src/renderer/templates.ts.
+pub const STYLES: [(&str, &str); 14] = [
+    (STYLE_POP, include_str!("../../../presets/pop.json")),
+    (STYLE_CARD, include_str!("../../../presets/default.json")),
+    ("streaming", include_str!("../../../presets/streaming.json")),
+    ("berita", include_str!("../../../presets/berita.json")),
+    ("kelas", include_str!("../../../presets/kelas.json")),
+    ("dokumenter", include_str!("../../../presets/dokumenter.json")),
+    ("creator", include_str!("../../../presets/creator.json")),
+    ("karaoke", include_str!("../../../presets/karaoke.json")),
+    ("komik", include_str!("../../../presets/komik.json")),
+    ("terminal", include_str!("../../../presets/terminal.json")),
+    ("neon", include_str!("../../../presets/neon.json")),
+    ("tumpuk", include_str!("../../../presets/tumpuk.json")),
+    ("glitch", include_str!("../../../presets/glitch.json")),
+    ("stabilo", include_str!("../../../presets/stabilo.json")),
+];
+
 impl RenderConfig {
     /// The built-in preset (`presets/default.json`).
     pub fn default_preset() -> Self {
@@ -137,11 +155,8 @@ impl RenderConfig {
 
     /// The built-in preset for a caption style, or `None` for an unknown style.
     pub fn preset(style: &str) -> Option<Self> {
-        match style {
-            STYLE_CARD => Some(Self::default_preset()),
-            STYLE_POP => Some(serde_json::from_str(include_str!("../../../presets/pop.json")).expect("presets/pop.json is valid")),
-            _ => None,
-        }
+        let (_, raw) = STYLES.iter().find(|(id, _)| *id == style)?;
+        Some(serde_json::from_str(raw).unwrap_or_else(|e| panic!("presets for {style} are invalid: {e}")))
     }
 }
 
@@ -195,9 +210,28 @@ mod tests {
         assert_eq!((pop.enter_ms, pop.crossfade_ms, pop.exit_ms, pop.display_ms), (card.enter_ms, card.crossfade_ms, card.exit_ms, card.display_ms));
         // Two lines of pop captions fit the stage.
         assert_eq!((pop.max_height_px as f32 / (pop.font_size_px as f32 * pop.line_height)).floor(), 2.0);
-        assert!(RenderConfig::preset("neon").is_none());
+        assert!(RenderConfig::preset("disko").is_none());
         let old: RenderConfig = serde_json::from_str(&include_str!("../../../presets/default.json").replace(",\n  \"style\": \"card\"", "")).unwrap();
         assert_eq!(old.style, STYLE_CARD);
+    }
+
+    #[test]
+    fn every_template_preset_parses_names_itself_and_fits_its_lines() {
+        // Lines each template shows at once (TEMPLATES in src/renderer/templates.ts).
+        let lines = |id: &str| match id {
+            "terminal" | "tumpuk" => 3.0,
+            _ => 2.0,
+        };
+        let card = RenderConfig::preset(STYLE_CARD).unwrap();
+        for (id, _) in STYLES {
+            let p = RenderConfig::preset(id).unwrap();
+            assert_eq!(p.style, id);
+            assert_eq!((p.enter_ms, p.crossfade_ms, p.exit_ms, p.display_ms), (card.enter_ms, card.crossfade_ms, card.exit_ms, card.display_ms), "{id}");
+            if id != STYLE_CARD {
+                let fit = (p.max_height_px as f32 / (p.font_size_px as f32 * p.line_height)).floor();
+                assert_eq!(fit, lines(id), "{id}: the stage must hold exactly its lines");
+            }
+        }
     }
 
     fn arb_payload() -> impl Strategy<Value = SubtitlePayload> {

@@ -1,4 +1,4 @@
-//! Backends that only decode whole clips (Whisper.cpp, offline Sherpa models) get partial hypotheses by
+//! Backends that only decode whole clips (Whisper.cpp) get partial hypotheses by
 //! re-running inference on the audio accumulated so far, once per `partial_interval_ms` of audio. The schedule
 //! counts samples, not wall-clock time, so it is testable.
 

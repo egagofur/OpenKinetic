@@ -2,7 +2,7 @@
 //! speech engine, reconciler) and prints what a viewer would see over time. For finding out what goes wrong
 //! live when a file transcribes fine on its own.
 //!
-//!   cargo run --release --example live_sim -- <whisper|sherpa> <model> <clip.wav> [speed]
+//!   cargo run --release --example live_sim -- whisper <model> <clip.wav> [speed]
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -40,10 +40,10 @@ fn read_pcm16(path: &str) -> (Vec<f32>, u32, u16) {
 fn main() {
     let a: Vec<String> = std::env::args().collect();
     if a.len() < 4 {
-        eprintln!("usage: live_sim <whisper|sherpa> <model> <clip.wav> [speed]");
+        eprintln!("usage: live_sim whisper <model> <clip.wav> [speed]");
         std::process::exit(2);
     }
-    let kind = if a[1] == "sherpa" { EngineKind::Sherpa } else { EngineKind::Whisper };
+    let kind = EngineKind::Whisper;
     let speed: f64 = a.get(4).and_then(|s| s.parse().ok()).unwrap_or(1.0);
     let (samples, rate, ch) = read_pcm16(&a[3]);
     println!("clip: {rate} Hz, {ch} ch, {:.1} s", samples.len() as f64 / (rate as f64 * ch as f64));

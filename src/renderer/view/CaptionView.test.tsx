@@ -7,7 +7,8 @@ import { CaptionStage } from "@/features/caption/CaptionStage";
 import type { RenderConfig, SubtitleEnvelope } from "@/types/subtitle-event";
 import { AnimationDriver, type Scheduler } from "../driver";
 import { ManualClock } from "../engine/clock";
-import { captionFontWeight } from "../engine/font";
+import { captionFont, captionFontWeight } from "../engine/font";
+import { TEMPLATES } from "../templates";
 import { AnimationEngine } from "../engine/engine";
 import type { RenderFrame } from "../engine/types";
 import type { SubtitleSource } from "../sources/types";
@@ -73,7 +74,32 @@ describe("CaptionView", () => {
     render(<CaptionView frame={frame()} config={config} />);
     expect(screen.getByTestId("caption-stage").style.fontWeight).toBe(String(captionFontWeight(config.style)));
     const engine = readFileSync(path.resolve(import.meta.dirname, "../engine/engine.ts"), "utf8");
-    expect(engine).toContain("`${captionFontWeight(this.config.style)} ${this.config.font_size_px}px ${this.config.font_family}`");
+    expect(engine).toContain("captionFont(this.config.style, this.config.font_size_px, this.config.font_family)");
+  });
+
+  it("every template draws with the weight, slant and tracking the engine measures with", () => {
+    for (const t of TEMPLATES) {
+      const { unmount } = render(<CaptionView frame={frame()} config={{ ...config, style: t.id }} />);
+      const stage = screen.getByTestId("caption-stage");
+      const font = captionFont(t.id, config.font_size_px, config.font_family);
+      expect(font.startsWith(`${t.italic ? "italic " : ""}${t.weight} `), t.id).toBe(true);
+      expect(stage.style.fontWeight, t.id).toBe(String(t.weight));
+      expect(stage.style.fontStyle, t.id).toBe(t.italic ? "italic" : "");
+      expect(stage.style.letterSpacing, t.id).toBe(t.trackingEm ? `${t.trackingEm}em` : "");
+      unmount();
+    }
+  });
+
+  it("templates draw upper case when they measure upper case, and a plate only when they have one", () => {
+    const words = [{ id: "1:0", text: "halo", x: 0, y: 0, opacity: 1, scale: 1, phase: "committed" as const }];
+    const box = { x: 0, y: 0, width: 100, height: 40 };
+    for (const t of TEMPLATES) {
+      const { container, unmount } = render(<CaptionView frame={{ t: 0, words, scrollY: 0, box }} config={{ ...config, style: t.id }} />);
+      expect(container.querySelector(".ok-glyphs")?.getAttribute("data-text"), t.id).toBe(t.uppercase ? "HALO" : "halo");
+      expect(container.querySelector(".ok-plate") !== null, t.id).toBe(t.plate === true);
+      expect(container.querySelectorAll(".ok-char").length, t.id).toBe(t.perChar ? 4 : 0);
+      unmount();
+    }
   });
 
   it("body_background_is_transparent", () => {

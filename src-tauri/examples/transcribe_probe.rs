@@ -1,7 +1,7 @@
 //! Transcribes one 16 kHz mono WAV with a chosen backend and prints the words it produced.
 //! For checking what a model returns on audio you own.
 //!
-//!   cargo run --example transcribe_probe -- <whisper|sherpa> <model> <clip.wav>
+//!   cargo run --example transcribe_probe -- whisper <model> <clip.wav>
 
 use openkinetic_lib::audio::{AudioFrame, FRAME_SAMPLES};
 use openkinetic_lib::bench::read_wav;
@@ -11,10 +11,10 @@ use std::time::Instant;
 fn main() {
     let a: Vec<String> = std::env::args().collect();
     if a.len() < 4 {
-        eprintln!("usage: transcribe_probe <whisper|sherpa> <model> <clip.wav>");
+        eprintln!("usage: transcribe_probe whisper <model> <clip.wav>");
         std::process::exit(2);
     }
-    let kind = if a[1] == "sherpa" { EngineKind::Sherpa } else { EngineKind::Whisper };
+    let kind = EngineKind::Whisper;
     let audio = read_wav(std::path::Path::new(&a[3])).expect("read wav");
     let mut cfg = EngineConfig::new(kind, &a[2]);
     cfg.trim_encoder = std::env::var_os("OK_NO_TRIM").is_none();

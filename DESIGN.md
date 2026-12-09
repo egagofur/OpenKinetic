@@ -80,12 +80,35 @@ camera's white point):
 | Text | white, system font 700, 58 px, line pitch 1.78, word gap 0.86 em, no card |
 | Lines | at most two, each centred; the word that would open a third line starts a new page and the old page leaves at once |
 | Highlight | the newest word: pill `--pop-pill` (#FF9E32), text `--pop-pill-text` (#540A00, dark maroon), radius 0.22 em, padding 0.34 em; glow `--pop-glow` (#FF7012 at 96 %) as `box-shadow: 0 0.35em 1.05em 0.04em`, fitted to the glow in `ref/ref animasi.mp4` |
-| Motion | measured from `ref/ref animasi.mp4`: the new word and its pill rise in as one unit (translateY 1.6 em, scale 1.08 × 0.6, opacity 0.7 → rest, 160 ms ease-out); the old pill disappears instantly; lines re-centre with a 200 ms spring |
+| Motion | measured from `ref/ref animasi.mp4`: the new word and its pill jump in as one unit with a squash-and-stretch bounce (from translateY 1.2 em, scale 1.25 × 0.55, opacity 0.7; spring `--ease-pop-spring` overshoots to 1.23, i.e. 0.25 em high and 1.1 tall, at about 85 ms; at rest by 200 ms); the old pill disappears instantly; lines re-centre with a 200 ms spring |
 | End | the whole page fades (300 ms) 6 s after its last word was committed |
 
 A faint dark text shadow is added for legibility on bright video; it is invisible on a dark background.
 
-## 7. Not adopted from OpenShortcuts
+## 7. Caption templates
+
+Every style is a template in `src/renderer/templates.ts`: layout (`scroll` card, `pages`, `rolling` stack), alignment, lines, words per page, weight, slant, tracking, case, highlight, plate and per-letter typing. The engine measures with the same template, so wraps match what is drawn. Looks live in `caption.css` under `.ok-card[data-style="<id>"]`; colours and timings are `--<id>-*` roles in `tokens.css`. Every template but the card gets 0.5 em above, 1.8 em below and 1.8 em each side of room for glows and plates (`POP_GLOW_ROOM_EM`, `SIDE_ROOM_EM` in `overlay/window.rs`).
+
+| Group | Template | Look | Motion |
+|---|---|---|---|
+| Dasar | pop | white words, newest on an orange pill with glow | spring bounce from below |
+| Dasar | card | dark card, spoken word washed blue | scroll, short fade |
+| Formal | streaming | white, thin dark outline | short fade only |
+| Formal | berita | lower-third light bar with red tab, left aligned | bar wipes in, words slide |
+| Formal | kelas | dark translucent box, blue underline under the newest word | words rise, underline draws |
+| Formal | dokumenter | warm serif italic, wide tracking | slow drift up |
+| Gimmick | creator | huge black-stroked capitals, 3 words a page, newest yellow | bounce |
+| Gimmick | karaoke | grey until committed, then green | crossfade to green |
+| Gimmick | komik | white speech bubble with tail | bubble and words bounce, tilt |
+| Gimmick | terminal | green mono on dark panel with prompt | letters type in, caret blinks |
+| Wow | neon | pale text, pink neon glow | newest flickers on |
+| Wow | tumpuk | 3 words stacked, newest white, older grey and smaller | newest drops in tipped back in 3D |
+| Wow | glitch | heavy capitals | newest shakes, red and cyan copies split |
+| Wow | stabilo | yellow marker behind the newest word | marker swipes in |
+
+Reduced motion: every template fades only; the caret stays steady and letters appear whole.
+
+## 8. Not adopted from OpenShortcuts
 
 - The 76 px side Rail and the TabBar: the panel is a single 440 px window with one screen.
 - Haptics and spring navigation: desktop web has neither.

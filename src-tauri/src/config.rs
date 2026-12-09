@@ -60,10 +60,10 @@ fn parse(base: &CliArgs, text: &str) -> Result<CliArgs, String> {
                 }
             }
             "engine" => {
+                out.engine_set = true;
                 out.engine = match text_of(k, v)?.as_str() {
                     "whisper" => EngineKind::Whisper,
-                    "sherpa" => EngineKind::Sherpa,
-                    _ => return Err("kunci 'engine' harus \"whisper\" atau \"sherpa\"".into()),
+                    _ => return Err("kunci 'engine' harus \"whisper\"".into()),
                 }
             }
             "model" => out.model = Some(PathBuf::from(text_of(k, v)?)),
@@ -97,10 +97,10 @@ mod tests {
 
     #[test]
     fn file_sets_values_and_cli_overrides_file() {
-        let p = file("a", r#"{"source":"system","engine":"sherpa","port":9001,"mic":"Wireless microphone","model":"m/x"}"#);
+        let p = file("a", r#"{"source":"system","engine":"whisper","port":9001,"mic":"Wireless microphone","model":"m/x"}"#);
         let (cfg, err) = apply_config_file(CliArgs::default(), &p);
         assert!(err.is_none());
-        assert_eq!((cfg.source, cfg.engine, cfg.port), (SourceChoice::System, EngineKind::Sherpa, 9001));
+        assert_eq!((cfg.source, cfg.engine, cfg.port), (SourceChoice::System, EngineKind::Whisper, 9001));
         assert_eq!(cfg.mic.as_deref(), Some("Wireless microphone"));
         // Command-line flags are applied on top of the file.
         let merged = parse_args_from(cfg, ["--port", "9100", "--engine", "whisper"].map(String::from)).unwrap();

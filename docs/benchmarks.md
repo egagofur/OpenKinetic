@@ -1,5 +1,7 @@
 # Hasil benchmark
 
+> Sherpa-ONNX dihapus dari aplikasi pada Desember 2026. Baris Sherpa di bawah adalah catatan historis; `okbench` sekarang hanya menerima `--whisper`.
+
 Dihasilkan oleh `okbench`. Angka di sini **tidak** mengubah status target di `docs/engineering-targets.md`: semuanya masih "belum terverifikasi".
 
 ## Kenapa belum menjadi bukti

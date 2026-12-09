@@ -1,7 +1,7 @@
 {
   "bundle": {
     "macOS": {
-      "frameworks": ["target/debug/libsherpa-onnx-c-api.dylib", "target/debug/libonnxruntime.dylib"]
+      "frameworks": []
     }
   }
 }

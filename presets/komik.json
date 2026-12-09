@@ -1,0 +1,15 @@
+{
+  "enter_ms": 150,
+  "crossfade_ms": 100,
+  "exit_ms": 300,
+  "display_ms": 6000,
+  "tentative_opacity": 1.0,
+  "committed_opacity": 1.0,
+  "max_words": 200,
+  "max_width_px": 900,
+  "max_height_px": 124,
+  "font_family": "\"Chalkboard SE\", \"Comic Sans MS\", system-ui",
+  "font_size_px": 44,
+  "line_height": 1.4,
+  "style": "komik"
+}

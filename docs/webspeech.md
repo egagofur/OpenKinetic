@@ -1,14 +1,14 @@
 # Mesin online: Google via Chrome
 
-Pilihan "Google via Chrome (online)" di panel memakai Web Speech API milik Google Chrome. Chrome mendengarkan mikrofon dan mengirim suara ke layanan Google; hasilnya dikirim balik ke OpenKinetic dan tampil di overlay dan OBS seperti mesin lain.
+Pilihan "Chrome (online)" di panel, default sejak Desember 2026, memakai Web Speech API milik Google Chrome. Chrome mendengarkan mikrofon dan mengirim suara ke layanan Google; hasilnya dikirim balik ke OpenKinetic dan tampil di overlay dan OBS seperti mesin lain.
 
-| | Mesin lokal (Whisper, Sherpa) | Google via Chrome |
+| | Mesin lokal (Whisper) | Google via Chrome |
 |---|---|---|
 | Audio keluar dari perangkat | Tidak | **Ya, ke Google** |
 | Butuh internet | Tidak | Ya |
 | Biaya | Gratis | Gratis, tanpa API key |
 | Pilihan mikrofon | Di panel OpenKinetic | Di Chrome (`chrome://settings/content/microphone`) |
-| Default | Ya | Tidak, harus dipilih |
+| Default | Tidak, pilih di panel atau set `engine` / `--engine whisper` | **Ya** |
 
 ## Cara pakai
 

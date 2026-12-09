@@ -8,7 +8,7 @@
   "whenNotToUse": [
     "The main action of the view: use <Button variant=\"primary\" />",
     "A read-only state word: use <StatusPill />",
-    "Lists of more than about 12 items: use a searchable list"
+    "Lists of more than about 16 items, or more than 12 without `group` headings: use a searchable list"
   ],
   "limits": {
     "maxLines": 1,
@@ -16,5 +16,6 @@
     "pressScale": 0.95,
     "cornerRadius": "--radius-token (9px)"
   },
+  "note": "Give options a `group` to list them under headings (<optgroup>), e.g. caption templates by Dasar, Formal, Gimmick, Wow.",
   "example": "<TokenPill label=\"Sumber suara\" value=\"mic\" options={[{ value: \"mic\", label: \"Mikrofon\" }]} onChange={setSource} />"
 }

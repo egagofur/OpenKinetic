@@ -2,7 +2,7 @@
 
 export type RenderConfig = { enter_ms: number, crossfade_ms: number, exit_ms: number, display_ms: number, tentative_opacity: number, committed_opacity: number, max_words: number, max_width_px: number, max_height_px: number, font_family: string, font_size_px: number, line_height: number, 
 /**
- * How the caption looks: "card" (dark card, words scroll) or "pop" (pages of two centred lines, the newest
- * word on an orange pill). Older presets without the field get "card".
+ * How the caption looks: one of `STYLES` ("card" is the dark card whose words scroll, "pop" the orange pill,
+ * the rest are templates in src/renderer/templates.ts). Older presets without the field get "card".
  */
 style: string, };

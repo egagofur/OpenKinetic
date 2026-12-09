@@ -6,6 +6,7 @@ import { IconTile } from "@/components/ui/icon-tile";
 import { LevelMeter } from "@/components/ui/level-meter";
 import { StatusPill, type PillTone } from "@/components/ui/status-pill";
 import { TokenPill } from "@/components/ui/token-pill";
+import { GROUP_LABELS, TEMPLATES } from "@/renderer/templates";
 import type { SessionStatus } from "@/stores/sessionStore";
 import { tauriSessionApi, type AppInfo, type DeviceInfo, type SessionApi, type StartOptions } from "./sessionApi";
 import { useLevel } from "./useLevel";
@@ -16,15 +17,11 @@ const SOURCES = [
   { value: "system", label: "Audio sistem" },
 ];
 const ENGINES = [
-  { value: "whisper", label: "Whisper.cpp" },
-  { value: "sherpa", label: "Sherpa-ONNX" },
-  { value: "webspeech", label: "Google (online)" },
+  { value: "webspeech", label: "Chrome (online)" },
+  { value: "whisper", label: "Whisper.cpp (offline)" },
 ];
 
-const STYLES = [
-  { value: "card", label: "kartu gelap" },
-  { value: "pop", label: "sorotan oranye" },
-];
+const STYLES = TEMPLATES.map((t) => ({ value: t.id, label: t.label, group: GROUP_LABELS[t.group] }));
 
 /** Speech sits around -40 dBFS on a healthy microphone; below this the signal is probably not reaching us. */
 const QUIET_DBFS = -60;
@@ -42,10 +39,10 @@ export function ControlPanel({ api = tauriSessionApi }: { api?: SessionApi }) {
   const { state, start, stop } = useSession(api);
   const [info, setInfo] = useState<AppInfo | null>(null);
   const [source, setSource] = useState<StartOptions["source"]>("mic");
-  const [engine, setEngine] = useState<StartOptions["engine"]>("whisper");
+  const [engine, setEngine] = useState<StartOptions["engine"]>("webspeech");
   const [mics, setMics] = useState<DeviceInfo[]>([]);
   const [mic, setMic] = useState("");
-  const [style, setStyle] = useState<NonNullable<StartOptions["style"]>>("card");
+  const [style, setStyle] = useState<string>("pop");
   const [speechUrl, setSpeechUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -110,7 +107,7 @@ export function ControlPanel({ api = tauriSessionApi }: { api?: SessionApi }) {
       .catch(() => {});
   };
 
-  const styleToken = <TokenPill label="Gaya caption" value={style} options={STYLES} disabled={locked} onChange={(v) => setStyle(v as NonNullable<StartOptions["style"]>)} />;
+  const styleToken = <TokenPill label="Gaya caption" value={style} options={STYLES} disabled={locked} onChange={setStyle} />;
   const engineToken = <TokenPill label="Mesin pengenal ucapan" value={engine} options={ENGINES} disabled={locked} onChange={(v) => setEngine(v as StartOptions["engine"])} />;
 
   return (

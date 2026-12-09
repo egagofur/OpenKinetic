@@ -28,13 +28,13 @@ pub struct StartOptions {
     pub engine: Option<String>,
     pub model: Option<String>,
     pub mic: Option<String>,
-    /// Caption style: "card" or "pop". Absent means "card".
+    /// Caption style: "card" or "pop". Absent means "pop".
     pub style: Option<String>,
 }
 
 /// The render preset for the chosen caption style.
 pub fn render_config_for(style: Option<&str>) -> Result<RenderConfig, String> {
-    let style = style.unwrap_or(crate::events::schema::STYLE_CARD);
+    let style = style.unwrap_or(crate::events::schema::STYLE_POP);
     RenderConfig::preset(style).ok_or_else(|| format!("gaya caption tidak dikenal: {style}"))
 }
 
@@ -49,7 +49,6 @@ fn effective(cli: &CliArgs, o: &StartOptions) -> Result<CliArgs, String> {
     match o.engine.as_deref() {
         None => {}
         Some("whisper") => out.engine = EngineKind::Whisper,
-        Some("sherpa") => out.engine = EngineKind::Sherpa,
         Some(other) => return Err(format!("engine tidak dikenal: {other}")),
     }
     if let Some(m) = &o.model {
@@ -159,9 +158,10 @@ pub fn app_info(state: State<'_, AppState>) -> AppInfo {
             SourceChoice::Mic => "mic",
             SourceChoice::System => "system",
         },
-        engine: match state.cli.engine {
-            EngineKind::Whisper => "whisper",
-            EngineKind::Sherpa => "sherpa",
+        // Chrome's Web Speech engine is the default; Whisper only when --engine or config.json asks for it.
+        engine: match (state.cli.engine_set, state.cli.engine) {
+            (true, EngineKind::Whisper) => "whisper",
+            (false, _) => "webspeech",
         },
         mic: state.cli.mic.clone(),
         config_error: state.config_error.clone(),
@@ -187,21 +187,23 @@ mod tests {
     #[test]
     fn options_override_flags_and_reject_unknown_values() {
         let cli = CliArgs::default();
-        let a = effective(&cli, &StartOptions { source: Some("system".into()), engine: Some("sherpa".into()), model: Some("m".into()), mic: Some("Hollyland".into()), style: None }).unwrap();
-        assert_eq!((a.source, a.engine), (SourceChoice::System, EngineKind::Sherpa));
+        let a = effective(&cli, &StartOptions { source: Some("system".into()), engine: Some("whisper".into()), model: Some("m".into()), mic: Some("Hollyland".into()), style: None }).unwrap();
+        assert_eq!((a.source, a.engine), (SourceChoice::System, EngineKind::Whisper));
         assert_eq!(a.model.as_deref(), Some(std::path::Path::new("m")));
         assert_eq!(a.mic.as_deref(), Some("Hollyland"));
         let reset = effective(&a, &StartOptions { mic: Some(String::new()), ..Default::default() }).unwrap();
         assert_eq!(reset.mic, None, "an empty name goes back to the system default");
         assert_eq!(effective(&cli, &StartOptions::default()).unwrap(), cli);
         assert!(effective(&cli, &StartOptions { source: Some("radio".into()), ..Default::default() }).is_err());
+        assert!(effective(&cli, &StartOptions { engine: Some("sherpa".into()), ..Default::default() }).is_err(), "Sherpa-ONNX was removed");
     }
 
     #[test]
     fn caption_style_picks_its_preset() {
-        assert_eq!(render_config_for(None).unwrap().style, "card");
+        assert_eq!(render_config_for(None).unwrap().style, "pop", "pop is the default style");
         assert_eq!(render_config_for(Some("pop")).unwrap().style, "pop");
-        assert!(render_config_for(Some("neon")).is_err());
+        assert!(render_config_for(Some("disko")).is_err());
+        assert_eq!(render_config_for(Some("neon")).unwrap().style, "neon");
     }
 
     #[test]

@@ -1,11 +1,10 @@
-//! Speech-to-text behind one trait (Requirement 5). Backends (Whisper.cpp, Sherpa-ONNX) are swappable
+//! Speech-to-text behind one trait (Requirement 5). Backends (Whisper.cpp today) are swappable
 //! without touching the reconciler or the animation engine.
 
 pub mod contract;
 pub mod mock;
 pub mod reconciler;
 pub mod reinference;
-pub mod sherpa;
 pub mod whisper;
 pub mod worker;
 
@@ -103,7 +102,6 @@ pub trait SpeechEngine: Send {
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum EngineKind {
     Whisper,
-    Sherpa,
 }
 
 #[derive(Clone, Debug)]
@@ -130,7 +128,6 @@ pub fn create_engine(cfg: &EngineConfig) -> Result<Box<dyn SpeechEngine>, Speech
     }
     match cfg.kind {
         EngineKind::Whisper => Ok(Box::new(whisper::new_backend(cfg)?)),
-        EngineKind::Sherpa => Ok(Box::new(sherpa::new_backend(cfg)?)),
     }
 }
 
@@ -154,7 +151,7 @@ mod tests {
     #[test]
     fn factory_builds_either_kind_without_touching_reconciler() {
         // Both kinds go through the same function and return the same trait object type.
-        for kind in [EngineKind::Whisper, EngineKind::Sherpa] {
+        for kind in [EngineKind::Whisper] {
             let cfg = EngineConfig::new(kind, "models/nope");
             let r: Result<Box<dyn SpeechEngine>, SpeechError> = create_engine(&cfg);
             assert!(matches!(r, Err(SpeechError::ModelLoadFailed { .. })));

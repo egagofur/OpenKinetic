@@ -20,7 +20,7 @@ Urutan prioritas, dari terendah: nilai bawaan, berkas ini, lalu flag baris perin
 | Kunci | Nilai | Flag setara |
 |---|---|---|
 | `source` | `"mic"` atau `"system"` | `--source` |
-| `engine` | `"whisper"` atau `"sherpa"` | `--engine` |
+| `engine` | `"whisper"` (tanpa kunci ini panel mulai dengan Chrome) | `--engine` |
 | `model` | jalur berkas atau folder model | `--model` |
 | `mic` | nama persis perangkat input (lihat daftar di panel) | `--mic` |
 | `port` | 1 sampai 65535 | `--port` |

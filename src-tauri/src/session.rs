@@ -111,7 +111,7 @@ impl SessionManager {
             drop(old.server);
             self.overlay.close();
         }
-        let (w, h) = (opts.render_config.max_width_px, opts.render_config.max_height_px);
+        let (w, h) = crate::overlay::window::overlay_stage_size(&opts.render_config);
         // The server comes first: if its port is taken the session never starts and no audio thread exists
         // (Requirement 12.6).
         let server = self.servers.start(self.hub.clone())?;
@@ -145,7 +145,7 @@ impl SessionManager {
         let token = uuid::Uuid::new_v4().simple().to_string();
         let url = format!("http://127.0.0.1:{port}/speech.html?token={token}&lang={}", crate::webspeech::chrome_language(language));
         let rx = self.inlet.attach(token);
-        let (w, h) = (config.max_width_px, config.max_height_px);
+        let (w, h) = crate::overlay::window::overlay_stage_size(&config);
         let session_id = uuid::Uuid::new_v4().to_string();
         let handle = crate::webspeech::WebSpeechSession::start(session_id.clone(), rx, self.inlet.clone(), self.hub.clone(), config);
         self.show_overlay(cli, w, h);
