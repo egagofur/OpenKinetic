@@ -188,17 +188,23 @@ describe("WebSpeechBridge", () => {
     recs[0]!.emit(0, [["", true]]);
     expect(hyps(socket)).toEqual([{ t: "hyp", seg: 0, rev: 1, final: true, text: "", dur_ms: 0 }]);
   });
-  it("closes an interim result that Chrome merged into an earlier one, so its words are not shown twice", () => {
+  it("treats all interim entries as one segment, so Chrome splitting and merging them never shows a word twice", () => {
     const { bridge, recs, socket } = rig();
     bridge.start();
     socket.open();
     const rec = recs[0]!;
     rec.emit(0, [["halo", true]]);
     rec.emit(1, [["halo", true], ["Hello", false], ["guys", false]]);
-    rec.emit(1, [["halo", true], ["Hello guys", true]]);
-    expect(hyps(socket).slice(-2)).toEqual([
-      { t: "hyp", seg: 1, rev: 2, final: true, text: "Hello guys", dur_ms: 0 },
-      { t: "hyp", seg: 2, rev: 2, final: true, text: "", dur_ms: 0 },
+    rec.emit(1, [["halo", true], ["Hello guys", false]]);
+    rec.emit(1, [["halo", true], ["Hello guys", false], ["apa", false]]);
+    rec.emit(1, [["halo", true], ["Hello guys", true], ["apa kabar", false]]);
+    rec.emit(1, [["halo", true], ["Hello guys", true], ["apa kabar", false]]);
+    expect(hyps(socket).map(({ seg, final, text }) => [seg, final, text])).toEqual([
+      [0, true, "halo"],
+      [1, false, "Hello guys"],
+      [1, false, "Hello guys apa"],
+      [1, true, "Hello guys"],
+      [2, false, "apa kabar"],
     ]);
   });
 

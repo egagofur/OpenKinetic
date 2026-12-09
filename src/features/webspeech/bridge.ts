@@ -63,8 +63,10 @@ export class WebSpeechBridge {
   private lastLength = 0;
   private revs = new Map<number, number>();
   private firstSeen = new Map<number, number>();
-  /** Interim results of the current run that have no final yet, with their latest text. */
+  /** The open interim segment of the current run, with its latest text. */
   private open = new Map<number, string>();
+  /** Segments already sent as final; Chrome repeats finals in later events. */
+  private finalised = new Set<number>();
   private restartTimer: unknown = null;
   private restartDelay = 250;
   private startedAt = 0;
@@ -118,6 +120,7 @@ export class WebSpeechBridge {
       // Chrome sometimes ends a run without finalising its last interim result. That text was spoken, so commit it.
       for (const [seg, text] of [...this.open]) this.sendHyp(seg, true, text);
       this.base += this.lastLength;
+      this.finalised.clear();
       this.lastLength = 0;
       if (!this.running || this.blocked) return;
       // Chrome ends recognition after silence or about a minute; start it again so captions keep flowing.
@@ -137,22 +140,36 @@ export class WebSpeechBridge {
     }
   }
 
+  /**
+   * Chrome keeps finals as a prefix of `results`, followed by one or more interim entries that it splits and
+   * merges freely between events ("Hello" + "guys" becomes "Hello guys"). Each final is its own segment.
+   * All interim entries together form one open segment, numbered as the index of the first interim entry, so
+   * a word never belongs to two entries at once and is never shown twice or dropped by a reshuffle.
+   */
   private onResult(e: ResultEventLike): void {
-    this.lastLength = Math.max(this.lastLength, e.results.length);
-    for (let i = e.resultIndex; i < e.results.length; i++) {
-      const r = e.results[i];
-      const alt = r?.[0];
-      if (!r || !alt) continue;
-      const text = alt.transcript.trim();
-      if (!r.isFinal && text === "") continue;
-      this.sendHyp(this.base + i, r.isFinal, text);
+    const n = e.results.length;
+    this.lastLength = Math.max(this.lastLength, n);
+    let firstInterim = n;
+    for (let i = 0; i < n; i++) {
+      if (!e.results[i]?.isFinal) {
+        firstInterim = i;
+        break;
+      }
     }
-    // Chrome merges interim results: "Hello" + "guys" at 1 and 2 can come back as "Hello guys" at 1 alone.
-    // Result 2 then never gets a final, and its words would stay on screen next to the merged copy.
-    // An empty final removes them.
-    for (const seg of [...this.open.keys()]) {
-      if (seg - this.base >= e.results.length) this.sendHyp(seg, true, "");
+    for (let i = Math.min(e.resultIndex, firstInterim); i < firstInterim; i++) {
+      const seg = this.base + i;
+      if (this.finalised.has(seg)) continue;
+      this.finalised.add(seg);
+      this.sendHyp(seg, true, e.results[i]?.[0]?.transcript.trim() ?? "");
     }
+    const parts: string[] = [];
+    for (let i = firstInterim; i < n; i++) {
+      const t = e.results[i]?.[0]?.transcript.trim();
+      if (t) parts.push(t);
+    }
+    const text = parts.join(" ");
+    const seg = this.base + firstInterim;
+    if (firstInterim < n && (text !== "" || this.open.has(seg)) && this.open.get(seg) !== text) this.sendHyp(seg, false, text);
   }
 
   private sendHyp(seg: number, final: boolean, text: string): void {
