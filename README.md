@@ -15,7 +15,7 @@ Free, open-source animated captions for macOS. What you say appears as kinetic s
 
 <p align="center"><a href="https://github.com/egagofur/OpenKinetic/releases/latest/download/OpenKinetic-macos-arm64.dmg"><b>Download for Mac</b></a> · <a href="../../releases">All releases</a></p>
 
-<p align="center"><img src="docs/images/hero.png" alt="The OpenKinetic panel next to a code editor with a live caption on top: the spoken sentence appears word by word and the newest word pops onto an orange pill" width="100%"></p>
+<p align="center"><img src="docs/images/hero-caption.png" alt="The OpenKinetic panel next to a code editor with a live caption on top: the spoken sentence appears word by word and the newest word pops onto an orange pill" width="100%"></p>
 
 Captions on a stream usually mean an editor after the fact, or a plain line of text from a meeting app. OpenKinetic listens while you talk and animates each word as it is recognised: the newest word pops onto a highlight, sentences fill two lines and turn the page, and a word the recogniser corrects changes in place.
 
