@@ -27,7 +27,7 @@ Captions on a stream usually mean an editor after the fact, or a plain line of t
 - **14 caption styles.** From a calm dark card to neon, comic bubbles, a terminal and a 3D stack.
 - **Online or fully offline.** Use Google's recognizer through Chrome (free, no API key), or Whisper.cpp on your Mac with no network at all.
 
-<p align="center"><img src="docs/images/styles.png" alt="Six caption styles: orange highlight, dark card, neon, comic bubble, terminal and glitch" width="100%"></p>
+<p align="center"><img src="docs/images/caption-styles.png" alt="Nine caption styles over a live stream, a slide and a code editor: orange highlight, dark card, news, karaoke, comic, terminal, neon, 3D stack and highlighter" width="100%"></p>
 
 ## Caption styles
 
