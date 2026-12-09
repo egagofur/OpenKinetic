@@ -1,7 +1,7 @@
 //! The floating overlay window (Requirement 11): transparent, borderless, always on top, never takes focus,
 //! and lets clicks through to the app underneath.
 
-use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU8, Ordering};
 
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 
@@ -9,9 +9,13 @@ use crate::error::AppError;
 use crate::events::schema::{RenderConfig, STYLE_CARD};
 
 pub const OVERLAY_LABEL: &str = "overlay";
-/// Gap between the caption area and the edge of the usable screen area (below the menu bar, above the Dock).
+/// Gap between the caption area and the top and side edges of the usable screen area (below the menu bar).
 /// Measured from the caption, not the window: the window's transparent padding may run over the edge.
 const EDGE_GAP_PX: f64 = 12.0;
+/// Subtitle safe area: the last line of text sits this share of the usable height above its bottom (the Dock),
+/// like subtitles on a streaming service: low, but clear of the edge.
+const SAFE_AREA_SHARE: f64 = 0.08;
+const SAFE_AREA_MIN_PX: f64 = 40.0;
 /// Room around the caption stage: the dark caption card (24 px by 20 px, tokens.css) plus 8 px so springs are not clipped.
 const PADDING_PX: f64 = 32.0;
 
@@ -156,6 +160,26 @@ pub fn overlay_window_config() -> OverlayWindowConfig {
 /// the dark card gets it. Must match the margins of `.ok-card:not([data-style="card"]) .ok-stage` in caption.css.
 pub const POP_GLOW_ROOM_EM: f32 = 2.3;
 pub const SIDE_ROOM_EM: f32 = 3.6;
+/// The part of POP_GLOW_ROOM_EM that sits below the stage (`margin-bottom: 1.8em` in caption.css).
+const BELOW_ROOM_EM: f32 = 1.8;
+
+/// Transparent room between the bottom of the last line's glyphs and the bottom of the overlay window: the
+/// window padding, the glow room under the stage and the half-leading under the line. The dark card draws its
+/// own edge at the bottom of the stage, so it only has the padding.
+pub fn text_room_below(config: &RenderConfig) -> u32 {
+    if config.style == STYLE_CARD {
+        return PADDING_PX as u32;
+    }
+    let half_leading = (config.line_height - 1.0).max(0.0) / 2.0;
+    (PADDING_PX as f32 + config.font_size_px as f32 * (BELOW_ROOM_EM + half_leading)).round() as u32
+}
+
+/// Room below the text for the current style; set when the overlay opens or changes style.
+static TEXT_ROOM_BELOW: AtomicU32 = AtomicU32::new(PADDING_PX as u32);
+
+pub fn set_text_room_below(px: u32) {
+    TEXT_ROOM_BELOW.store(px, Ordering::Relaxed);
+}
 
 /// Window content size for a caption config: the stage, plus room around it for effects.
 pub fn overlay_stage_size(config: &RenderConfig) -> (u32, u32) {
@@ -167,8 +191,9 @@ pub fn overlay_stage_size(config: &RenderConfig) -> (u32, u32) {
 }
 
 /// Logical position for a window of `win` size in the usable `area` (x, y, w, h) of a monitor. The caption area
-/// inside the window keeps `EDGE_GAP_PX` from the edges; only the transparent padding may cross them.
-pub fn overlay_position(area: (f64, f64, f64, f64), win: (f64, f64), p: Placement) -> (f64, f64) {
+/// inside the window keeps `EDGE_GAP_PX` from the top and sides; on the bottom row the last line of text sits on
+/// the subtitle safe line. Only transparent room may cross the edges. `below` is `text_room_below`.
+pub fn overlay_position(area: (f64, f64, f64, f64), win: (f64, f64), p: Placement, below: f64) -> (f64, f64) {
     let (ax, ay, aw, ah) = area;
     let (w, h) = win;
     let inset = EDGE_GAP_PX - PADDING_PX;
@@ -180,10 +205,10 @@ pub fn overlay_position(area: (f64, f64, f64, f64), win: (f64, f64), p: Placemen
     let y = match p.row {
         0 => ay + inset,
         1 => ay + (ah - h) / 2.0,
-        _ => ay + ah - h - inset,
+        _ => ay + ah - (ah * SAFE_AREA_SHARE).max(SAFE_AREA_MIN_PX) - (h - below),
     };
-    let fit = |v: f64, start: f64, room: f64| v.clamp(start - PADDING_PX, (start + room + PADDING_PX).max(start - PADDING_PX));
-    (fit(x, ax, aw - w), fit(y, ay, ah - h))
+    let fit = |v: f64, start: f64, room: f64, slack: f64| v.clamp(start - PADDING_PX, (start + room + slack).max(start - PADDING_PX));
+    (fit(x, ax, aw - w, PADDING_PX), fit(y, ay, ah - h, below.max(PADDING_PX)))
 }
 
 /// The usable area of the primary monitor in logical points: below the menu bar and beside the Dock.
@@ -194,6 +219,10 @@ fn work_area(app: &AppHandle) -> Option<(f64, f64, f64, f64)> {
     Some((a.position.x as f64 / scale, a.position.y as f64 / scale, a.size.width as f64 / scale, a.size.height as f64 / scale))
 }
 
+fn room_below() -> f64 {
+    TEXT_ROOM_BELOW.load(Ordering::Relaxed) as f64
+}
+
 fn window_size(stage_w: u32, stage_h: u32) -> (f64, f64) {
     (stage_w as f64 + 2.0 * PADDING_PX, stage_h as f64 + 2.0 * PADDING_PX)
 }
@@ -201,7 +230,7 @@ fn window_size(stage_w: u32, stage_h: u32) -> (f64, f64) {
 /// Moves the window to the chosen spot for its current size.
 fn place(app: &AppHandle, win: &tauri::WebviewWindow) {
     let (Some(area), Ok(size), Ok(scale)) = (work_area(app), win.inner_size(), win.scale_factor()) else { return };
-    let (x, y) = overlay_position(area, (size.width as f64 / scale, size.height as f64 / scale), placement());
+    let (x, y) = overlay_position(area, (size.width as f64 / scale, size.height as f64 / scale), placement(), room_below());
     let _ = win.set_position(tauri::LogicalPosition::new(x, y));
 }
 
@@ -211,7 +240,7 @@ pub fn resize_overlay(app: &AppHandle, stage_w: u32, stage_h: u32) {
         let (w, h) = window_size(stage_w, stage_h);
         let _ = win.set_size(tauri::LogicalSize::new(w, h));
         if let Some(area) = work_area(app) {
-            let (x, y) = overlay_position(area, (w, h), placement());
+            let (x, y) = overlay_position(area, (w, h), placement(), room_below());
             let _ = win.set_position(tauri::LogicalPosition::new(x, y));
         }
     }
@@ -222,7 +251,7 @@ pub fn show_overlay(app: &AppHandle, stage_w: u32, stage_h: u32) -> Result<(), A
     close_overlay(app);
     let cfg = overlay_window_config();
     let (w, h) = window_size(stage_w, stage_h);
-    let (x, y) = work_area(app).map_or((100.0, 100.0), |area| overlay_position(area, (w, h), placement()));
+    let (x, y) = work_area(app).map_or((100.0, 100.0), |area| overlay_position(area, (w, h), placement(), room_below()));
     let fail = |e: tauri::Error| AppError::OverlayFailed { detail: e.to_string() };
     let win = WebviewWindowBuilder::new(app, cfg.label, WebviewUrl::App(cfg.url.into()))
         .title("OpenKinetic overlay")
@@ -278,16 +307,40 @@ mod tests {
     #[test]
     fn position_follows_the_chosen_spot_and_never_goes_off_screen() {
         let screen = (0.0, 0.0, 1920.0, 1080.0);
-        let at = |name| overlay_position(screen, (1200.0, 240.0), Placement::parse(name).unwrap());
-        // The caption sits 12 px from the edge; the window's 32 px transparent padding runs 20 px past it.
-        assert_eq!(at("bottom"), (360.0, 860.0), "bottom centre, caption 12 px above the work area's bottom");
+        let at = |name| overlay_position(screen, (1200.0, 240.0), Placement::parse(name).unwrap(), 32.0);
+        // Top and sides: the caption sits 12 px in; the window's 32 px transparent padding runs 20 px past it.
         assert_eq!(at("top-left"), (-20.0, -20.0));
         assert_eq!(at("center"), (360.0, 420.0));
         assert_eq!(at("top-right"), (740.0, -20.0));
         // The menu bar is outside the work area: the top row starts under it.
-        assert_eq!(overlay_position((0.0, 33.0, 1920.0, 1047.0), (1200.0, 240.0), Placement::parse("top").unwrap()), (360.0, 13.0));
+        assert_eq!(overlay_position((0.0, 33.0, 1920.0, 1047.0), (1200.0, 240.0), Placement::parse("top").unwrap(), 32.0), (360.0, 13.0));
         // A window wider than the screen goes no further than its padding past the left edge.
-        assert_eq!(overlay_position((0.0, 0.0, 800.0, 200.0), (1200.0, 240.0), Placement::BOTTOM), (-32.0, -20.0));
+        assert_eq!(overlay_position((0.0, 0.0, 800.0, 200.0), (1200.0, 240.0), Placement::BOTTOM, 32.0), (-32.0, -32.0));
+    }
+
+    #[test]
+    fn bottom_row_puts_the_last_line_on_the_subtitle_safe_line() {
+        // 900 pt of usable height: the text ends 72 pt (8 %) above the Dock, whatever the room under it.
+        let area = (0.0, 25.0, 1440.0, 900.0);
+        for below in [32.0, 158.0] {
+            let (_, y) = overlay_position(area, (1100.0, 400.0), Placement::BOTTOM, below);
+            assert_eq!(y + 400.0 - below, 25.0 + 900.0 - 72.0, "text bottom for room {below}");
+        }
+        // A short screen keeps at least 40 pt.
+        let (_, y) = overlay_position((0.0, 0.0, 1000.0, 300.0), (600.0, 200.0), Placement::BOTTOM, 32.0);
+        assert_eq!(y + 200.0 - 32.0, 260.0);
+    }
+
+    #[test]
+    fn room_below_the_text_counts_glow_and_half_leading() {
+        let mut c = RenderConfig::default_preset();
+        c.style = "pop".into();
+        c.font_size_px = 58;
+        c.line_height = 1.78;
+        // 32 + 58 x (1.8 + 0.39) = 159.02
+        assert_eq!(text_room_below(&c), 159);
+        c.style = "card".into();
+        assert_eq!(text_room_below(&c), 32, "the card draws its own edge");
     }
 
     #[test]
