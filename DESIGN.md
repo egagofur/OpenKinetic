@@ -22,7 +22,7 @@ translated from Jetpack Compose to CSS. It uses the Loth pattern: two-layer toke
 | Neutral light | `gray-50 #F1F1F5`, `white-99 #FDFDFE`, `gray-200 #E4E4EA`, `ink-950 #0C0C10`, `ink-600 #66666D`, `ink-400 #9C9CA3` |
 | Neutral dark | `black-950 #0A0A0C`, `gray-900 #1C1C1F`, `gray-850 #26262A`, `gray-800 #2E2E33`, `white-95 #F3F3F6`, `gray-400 #9E9EA6`, `gray-600 #6E6E76` |
 | Accent and status | `blue-600 #0062E0`, `blue-50 #E6EFFD`, `blue-400 #5AA2FF`, `blue-950 #14284A`, `green-600/400`, `red-600/400`, `orange-700/300` with washes |
-| Alpha | `black-8`, `white-10`, `black-32`, `black-55`, `black-15`, `gray-900-86` (caption card) |
+| Alpha | `black-8`, `white-10`, `black-32`, `black-55`, `black-15`, `gray-900-94` (caption card) |
 | Category hues | blue, green, indigo, orange, red, gray, teal, pink, purple (IconTile) |
 
 ## 3. Layer 2: semantic roles

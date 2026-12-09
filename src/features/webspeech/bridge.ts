@@ -63,6 +63,8 @@ export class WebSpeechBridge {
   private lastLength = 0;
   private revs = new Map<number, number>();
   private firstSeen = new Map<number, number>();
+  /** Interim results of the current run that have no final yet, with their latest text. */
+  private open = new Map<number, string>();
   private restartTimer: unknown = null;
   private restartDelay = 250;
   private startedAt = 0;
@@ -113,6 +115,8 @@ export class WebSpeechBridge {
       }
     };
     rec.onend = () => {
+      // Chrome sometimes ends a run without finalising its last interim result. That text was spoken, so commit it.
+      for (const [seg, text] of [...this.open]) this.sendHyp(seg, true, text);
       this.base += this.lastLength;
       this.lastLength = 0;
       if (!this.running || this.blocked) return;
@@ -139,19 +143,31 @@ export class WebSpeechBridge {
       const r = e.results[i];
       const alt = r?.[0];
       if (!r || !alt) continue;
-      const seg = this.base + i;
       const text = alt.transcript.trim();
       if (!r.isFinal && text === "") continue;
-      const rev = (this.revs.get(seg) ?? 0) + 1;
-      this.revs.set(seg, rev);
-      const first = this.firstSeen.get(seg) ?? this.o.now();
-      this.firstSeen.set(seg, first);
-      this.send({ t: "hyp", seg, rev, final: r.isFinal, text, dur_ms: Math.max(0, Math.round(this.o.now() - first)) });
-      this.o.onText?.(text);
-      if (r.isFinal) {
-        this.revs.delete(seg);
-        this.firstSeen.delete(seg);
-      }
+      this.sendHyp(this.base + i, r.isFinal, text);
+    }
+    // Chrome merges interim results: "Hello" + "guys" at 1 and 2 can come back as "Hello guys" at 1 alone.
+    // Result 2 then never gets a final, and its words would stay on screen next to the merged copy.
+    // An empty final removes them.
+    for (const seg of [...this.open.keys()]) {
+      if (seg - this.base >= e.results.length) this.sendHyp(seg, true, "");
+    }
+  }
+
+  private sendHyp(seg: number, final: boolean, text: string): void {
+    const rev = (this.revs.get(seg) ?? 0) + 1;
+    this.revs.set(seg, rev);
+    const first = this.firstSeen.get(seg) ?? this.o.now();
+    this.firstSeen.set(seg, first);
+    this.send({ t: "hyp", seg, rev, final, text, dur_ms: Math.max(0, Math.round(this.o.now() - first)) });
+    if (text) this.o.onText?.(text);
+    if (final) {
+      this.revs.delete(seg);
+      this.firstSeen.delete(seg);
+      this.open.delete(seg);
+    } else {
+      this.open.set(seg, text);
     }
   }
 

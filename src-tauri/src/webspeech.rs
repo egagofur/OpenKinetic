@@ -231,7 +231,9 @@ fn publish_events(hub: &EventHub, events: Vec<crate::speech::reconciler::WordEve
 }
 
 fn run(rx: Receiver<Inbound>, hub: &EventHub, stop: &AtomicBool) {
-    let mut rec = Reconciler::new(ReconcilerConfig::default());
+    // Chrome's interim text is already its best guess, and a word that leaves it has usually moved to the next
+    // result. Keeping it for a few revisions (the Whisper setting) would show it twice.
+    let mut rec = Reconciler::new(ReconcilerConfig { max_missing_revisions: 0, ..ReconcilerConfig::default() });
     // Page segment numbers restart when the page reloads, so each connection gets its own id space.
     let mut ids: HashMap<(u64, u32), SegmentId> = HashMap::new();
     let mut open: HashMap<u64, HashSet<SegmentId>> = HashMap::new();
@@ -382,6 +384,19 @@ mod tests {
         assert!(w.contains(&(WordOp::Commit, 1, 4, Some("sekarang".into()))), "{w:?}");
         assert!(matches!(got[0].payload, SubtitlePayload::SessionStarted { .. }));
         assert!(matches!(got.last().unwrap().payload, SubtitlePayload::SessionStopped { reason: StopReason::User }));
+    }
+
+    #[test]
+    fn a_word_that_leaves_the_interim_text_is_removed_at_once() {
+        let got = session(|inlet, page| {
+            page.send(inlet, hyp(0, 1, false, "hello guys"));
+            page.send(inlet, hyp(0, 2, false, "hello"));
+            page.send(inlet, hyp(1, 1, false, "guys"));
+        });
+        let w = words(&got);
+        let i_remove = w.iter().position(|x| *x == (WordOp::Remove, 1, 1, None)).expect("removed");
+        let i_add = w.iter().position(|x| *x == (WordOp::Add, 2, 0, Some("guys".into()))).expect("added");
+        assert!(i_remove < i_add, "never on screen twice: {w:?}");
     }
 
     #[test]

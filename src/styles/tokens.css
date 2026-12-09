@@ -38,7 +38,7 @@
   --black-55: #0000008c;
   --black-15: #00000026;
   --clear: #00000000;
-  --gray-900-86: #1c1c1fdb;
+  --gray-900-94: #1c1c1ff0;
   /* Category hues (IconTile) */
   --hue-blue: #2f7cf6;
   --hue-green: #28b14a;
@@ -159,7 +159,7 @@
   --caption-text-tentative: var(--white-95);
   --caption-highlight: var(--blue-400);
   --caption-highlight-wash: var(--blue-950);
-  --caption-card: var(--gray-900-86);
+  --caption-card: var(--gray-900-94);
   --caption-radius: var(--radius-26);
   --caption-highlight-radius: var(--radius-12);
   --caption-pad-x: var(--space-6);

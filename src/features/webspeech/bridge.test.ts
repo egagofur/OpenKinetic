@@ -188,4 +188,26 @@ describe("WebSpeechBridge", () => {
     recs[0]!.emit(0, [["", true]]);
     expect(hyps(socket)).toEqual([{ t: "hyp", seg: 0, rev: 1, final: true, text: "", dur_ms: 0 }]);
   });
+  it("closes an interim result that Chrome merged into an earlier one, so its words are not shown twice", () => {
+    const { bridge, recs, socket } = rig();
+    bridge.start();
+    socket.open();
+    const rec = recs[0]!;
+    rec.emit(0, [["halo", true]]);
+    rec.emit(1, [["halo", true], ["Hello", false], ["guys", false]]);
+    rec.emit(1, [["halo", true], ["Hello guys", true]]);
+    expect(hyps(socket).slice(-2)).toEqual([
+      { t: "hyp", seg: 1, rev: 2, final: true, text: "Hello guys", dur_ms: 0 },
+      { t: "hyp", seg: 2, rev: 2, final: true, text: "", dur_ms: 0 },
+    ]);
+  });
+
+  it("commits interim text left open when Chrome ends a run", () => {
+    const { bridge, recs, socket } = rig();
+    bridge.start();
+    socket.open();
+    recs[0]!.emit(0, [["tolong deploy", false]]);
+    recs[0]!.onend?.();
+    expect(hyps(socket).at(-1)).toEqual({ t: "hyp", seg: 0, rev: 2, final: true, text: "tolong deploy", dur_ms: 0 });
+  });
 });

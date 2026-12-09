@@ -97,6 +97,22 @@ pub fn is_hallucination(words: &[Token]) -> bool {
     HALLUCINATIONS.contains(&text.as_str())
 }
 
+/// Longest run of words at the start of a hypothesis that is checked against the end of the carried context.
+const MAX_ECHO_WORDS: usize = 4;
+
+/// Drops words at the start of `words` that only repeat the end of `previous`, the context fed to the decode.
+/// With carried context, whisper often "continues" the prompt on a short or quiet clip, so the last word of the
+/// previous sentence shows up again at the start of the next ("Hello guys" then "guys"). Someone who really
+/// repeats their last word across a pause loses that one repeat, which reads better than a stutter on every pause.
+pub fn strip_context_echo(previous: &str, mut words: Vec<Token>) -> Vec<Token> {
+    let prev: Vec<String> = normalise(previous).split_whitespace().map(String::from).collect();
+    let keys: Vec<String> = words.iter().map(|t| normalise(t.text.expose())).collect();
+    let max = MAX_ECHO_WORDS.min(prev.len()).min(keys.len());
+    let overlap = (1..=max).rev().find(|&n| keys[..n] == prev[prev.len() - n..]).unwrap_or(0);
+    words.drain(..overlap);
+    words
+}
+
 pub struct WhisperTranscriber {
     state: whisper_rs::WhisperState,
     language: String,
@@ -234,6 +250,7 @@ impl WhisperTranscriber {
         }
         let tokens = group_tokens(&out);
         let tokens = if is_hallucination(&tokens) { Vec::new() } else { tokens };
+        let tokens = if self.decode.carry_context { strip_context_echo(&self.previous, tokens) } else { tokens };
         Ok(Transcript { tokens, quality: TimestampQuality::Word })
     }
 }
@@ -259,6 +276,25 @@ mod tests {
 
     fn raw(text: &str, a: i64, b: i64) -> RawToken {
         RawToken { text: text.into(), t0_cs: a, t1_cs: b }
+    }
+
+    fn toks(text: &str) -> Vec<Token> {
+        text.split_whitespace().map(|w| Token::new(w, 0, 1)).collect()
+    }
+
+    fn joined(t: &[Token]) -> String {
+        t.iter().map(|w| w.text.expose().as_str()).collect::<Vec<_>>().join(" ")
+    }
+
+    #[test]
+    fn context_echo_at_the_start_is_dropped() {
+        assert_eq!(joined(&strip_context_echo("halo Hello guys", toks("guys"))), "");
+        assert_eq!(joined(&strip_context_echo("halo Hello guys.", toks("Guys, apa kabar"))), "apa kabar");
+        assert_eq!(joined(&strip_context_echo("kita deploy ke production", toks("ke production sekarang"))), "sekarang");
+        // Only the start is checked, and only against the end of the context.
+        assert_eq!(joined(&strip_context_echo("halo Hello guys", toks("apa kabar guys"))), "apa kabar guys");
+        assert_eq!(joined(&strip_context_echo("halo Hello guys", toks("Hello lagi"))), "Hello lagi");
+        assert_eq!(joined(&strip_context_echo("", toks("halo"))), "halo");
     }
 
     #[test]
