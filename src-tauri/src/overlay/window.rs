@@ -9,9 +9,9 @@ use crate::error::AppError;
 use crate::events::schema::{RenderConfig, STYLE_CARD};
 
 pub const OVERLAY_LABEL: &str = "overlay";
-const BOTTOM_MARGIN_PX: f64 = 80.0;
-/// Gap to the top and side edges of the usable screen area (below the menu bar, beside the Dock).
-const EDGE_MARGIN_PX: f64 = 24.0;
+/// Gap between the caption area and the edge of the usable screen area (below the menu bar, above the Dock).
+/// Measured from the caption, not the window: the window's transparent padding may run over the edge.
+const EDGE_GAP_PX: f64 = 12.0;
 /// Room around the caption stage: the dark caption card (24 px by 20 px, tokens.css) plus 8 px so springs are not clipped.
 const PADDING_PX: f64 = 32.0;
 
@@ -166,22 +166,24 @@ pub fn overlay_stage_size(config: &RenderConfig) -> (u32, u32) {
     (config.max_width_px + em(SIDE_ROOM_EM), config.max_height_px + em(POP_GLOW_ROOM_EM))
 }
 
-/// Logical position for a window of `win` size in the usable `area` (x, y, w, h) of a monitor. The window keeps
-/// inside the area; the bottom row stays a little higher, where subtitles usually sit.
+/// Logical position for a window of `win` size in the usable `area` (x, y, w, h) of a monitor. The caption area
+/// inside the window keeps `EDGE_GAP_PX` from the edges; only the transparent padding may cross them.
 pub fn overlay_position(area: (f64, f64, f64, f64), win: (f64, f64), p: Placement) -> (f64, f64) {
     let (ax, ay, aw, ah) = area;
     let (w, h) = win;
+    let inset = EDGE_GAP_PX - PADDING_PX;
     let x = match p.col {
-        0 => ax + EDGE_MARGIN_PX,
+        0 => ax + inset,
         1 => ax + (aw - w) / 2.0,
-        _ => ax + aw - w - EDGE_MARGIN_PX,
+        _ => ax + aw - w - inset,
     };
     let y = match p.row {
-        0 => ay + EDGE_MARGIN_PX,
+        0 => ay + inset,
         1 => ay + (ah - h) / 2.0,
-        _ => ay + ah - h - BOTTOM_MARGIN_PX,
+        _ => ay + ah - h - inset,
     };
-    (x.clamp(ax, (ax + aw - w).max(ax)), y.clamp(ay, (ay + ah - h).max(ay)))
+    let fit = |v: f64, start: f64, room: f64| v.clamp(start - PADDING_PX, (start + room + PADDING_PX).max(start - PADDING_PX));
+    (fit(x, ax, aw - w), fit(y, ay, ah - h))
 }
 
 /// The usable area of the primary monitor in logical points: below the menu bar and beside the Dock.
@@ -277,14 +279,15 @@ mod tests {
     fn position_follows_the_chosen_spot_and_never_goes_off_screen() {
         let screen = (0.0, 0.0, 1920.0, 1080.0);
         let at = |name| overlay_position(screen, (1200.0, 240.0), Placement::parse(name).unwrap());
-        assert_eq!(at("bottom"), (360.0, 760.0), "bottom centre, 80 px up");
-        assert_eq!(at("top-left"), (24.0, 24.0));
+        // The caption sits 12 px from the edge; the window's 32 px transparent padding runs 20 px past it.
+        assert_eq!(at("bottom"), (360.0, 860.0), "bottom centre, caption 12 px above the work area's bottom");
+        assert_eq!(at("top-left"), (-20.0, -20.0));
         assert_eq!(at("center"), (360.0, 420.0));
-        assert_eq!(at("top-right"), (696.0, 24.0));
+        assert_eq!(at("top-right"), (740.0, -20.0));
         // The menu bar is outside the work area: the top row starts under it.
-        assert_eq!(overlay_position((0.0, 33.0, 1920.0, 1047.0), (1200.0, 240.0), Placement::parse("top").unwrap()), (360.0, 57.0));
-        // A window wider than the screen stays at its left edge.
-        assert_eq!(overlay_position((0.0, 0.0, 800.0, 200.0), (1200.0, 240.0), Placement::BOTTOM), (0.0, 0.0));
+        assert_eq!(overlay_position((0.0, 33.0, 1920.0, 1047.0), (1200.0, 240.0), Placement::parse("top").unwrap()), (360.0, 13.0));
+        // A window wider than the screen goes no further than its padding past the left edge.
+        assert_eq!(overlay_position((0.0, 0.0, 800.0, 200.0), (1200.0, 240.0), Placement::BOTTOM), (-32.0, -20.0));
     }
 
     #[test]

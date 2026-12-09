@@ -23,6 +23,8 @@ Captions on a stream usually mean an editor after the fact, or a plain line of t
 
 - **Reads like a sentence.** The panel is two lines: “Recognise speech with **Chrome (online)**, show it as **orange highlight**.” Tap a blue word to change it, then press Start.
 - **On your screen and in OBS.** Captions float over every app in a transparent window, and the same captions are served to OBS as a Browser Source at `http://127.0.0.1:8787/`.
+- **Stays on top, where you want it.** Pin the overlay above every window, full-screen apps and presentations included, and put it in any of nine spots on the screen with a live preview in the panel.
+- **Switch styles mid-sentence.** Pick another caption style while you talk; the words on screen change look at once, in the overlay and in OBS.
 - **No double captions.** The floating overlay is left out of screen recordings by default, so OBS display capture, Zoom and Meet shares only show the OBS caption. One switch puts it back in.
 - **14 caption styles.** From a calm dark card to neon, comic bubbles, a terminal and a 3D stack.
 - **Online or fully offline.** Use Google's recognizer through Chrome (free, no API key), or Whisper.cpp on your Mac with no network at all.
@@ -39,6 +41,18 @@ Captions on a stream usually mean an editor after the fact, or a plain line of t
 | Wow | **Neon**, **3D stack**, **Glitch**, **Highlighter** |
 
 Words appear as they are spoken, partial words are replaced when the recogniser changes its mind, and long sentences turn the page instead of scrolling off screen. Animations use only transform and opacity and follow your Reduce Motion setting.
+
+## The overlay
+
+The **Overlay di layar** card in the panel holds three settings. Each one applies at once, also during a session, and is remembered for the next launch.
+
+| Setting | Choices |
+|---|---|
+| Screen recordings | **tidak ikut terekam** (default): left out of OBS display capture, Zoom and Meet shares · **ikut terekam** |
+| Layer | **selalu paling atas** (default): above every window, the menu bar and full-screen apps, on every Space · **di atas jendela biasa** |
+| Position | Nine spots on a miniature screen, bottom centre by default. The overlay stays inside the usable screen area, clear of the menu bar and the Dock. |
+
+The caption style picker stays open while a session runs, so you can change the look without stopping.
 
 ## Speech recognition
 
