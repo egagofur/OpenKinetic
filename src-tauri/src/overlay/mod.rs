@@ -8,6 +8,8 @@ use crate::error::AppError;
 pub trait Overlay: Send + Sync {
     fn show(&self, stage_w: u32, stage_h: u32) -> Result<(), AppError>;
     fn close(&self);
+    /// Fits an open overlay to another caption area (a style change mid-session).
+    fn resize(&self, _stage_w: u32, _stage_h: u32) {}
 }
 
 pub struct TauriOverlay(pub AppHandle);
@@ -19,5 +21,9 @@ impl Overlay for TauriOverlay {
 
     fn close(&self) {
         window::close_overlay(&self.0)
+    }
+
+    fn resize(&self, stage_w: u32, stage_h: u32) {
+        window::resize_overlay(&self.0, stage_w, stage_h)
     }
 }

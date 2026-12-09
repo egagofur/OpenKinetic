@@ -1,7 +1,7 @@
 //! The floating overlay window (Requirement 11): transparent, borderless, always on top, never takes focus,
 //! and lets clicks through to the app underneath.
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 
@@ -10,6 +10,8 @@ use crate::events::schema::{RenderConfig, STYLE_CARD};
 
 pub const OVERLAY_LABEL: &str = "overlay";
 const BOTTOM_MARGIN_PX: f64 = 80.0;
+/// Gap to the top and side edges of the usable screen area (below the menu bar, beside the Dock).
+const EDGE_MARGIN_PX: f64 = 24.0;
 /// Room around the caption stage: the dark caption card (24 px by 20 px, tokens.css) plus 8 px so springs are not clipped.
 const PADDING_PX: f64 = 32.0;
 
@@ -28,6 +30,93 @@ pub fn set_hidden_from_capture(app: &AppHandle, hidden: bool) {
 
 pub fn hidden_from_capture() -> bool {
     HIDDEN_FROM_CAPTURE.load(Ordering::Relaxed)
+}
+
+/// Where the overlay sits on the screen: one of nine spots, rows top/middle/bottom by columns left/centre/right.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Placement {
+    /// 0 top, 1 middle, 2 bottom.
+    pub row: u8,
+    /// 0 left, 1 centre, 2 right.
+    pub col: u8,
+}
+
+impl Placement {
+    pub const BOTTOM: Placement = Placement { row: 2, col: 1 };
+    const NAMES: [&'static str; 9] = ["top-left", "top", "top-right", "left", "center", "right", "bottom-left", "bottom", "bottom-right"];
+
+    pub fn parse(name: &str) -> Option<Placement> {
+        let i = Self::NAMES.iter().position(|n| *n == name)? as u8;
+        Some(Placement { row: i / 3, col: i % 3 })
+    }
+
+    fn index(self) -> u8 {
+        self.row * 3 + self.col
+    }
+
+    fn from_index(i: u8) -> Placement {
+        Placement { row: (i / 3).min(2), col: i % 3 }
+    }
+}
+
+/// Bottom centre by default, the spot subtitles usually take.
+static PLACEMENT: AtomicU8 = AtomicU8::new(7);
+/// Keep the overlay above every window, full-screen apps and presentations included. On by default.
+static TOPMOST: AtomicBool = AtomicBool::new(true);
+
+pub fn placement() -> Placement {
+    Placement::from_index(PLACEMENT.load(Ordering::Relaxed))
+}
+
+/// Moves an open overlay at once and remembers the spot for the next one.
+pub fn set_placement(app: &AppHandle, p: Placement) {
+    PLACEMENT.store(p.index(), Ordering::Relaxed);
+    if let Some(win) = app.get_webview_window(OVERLAY_LABEL) {
+        place(app, &win);
+    }
+}
+
+/// Sets how high the overlay floats, for an open overlay and the next one.
+pub fn set_topmost(app: &AppHandle, on: bool) {
+    TOPMOST.store(on, Ordering::Relaxed);
+    if let Some(win) = app.get_webview_window(OVERLAY_LABEL) {
+        apply_level(&win, on);
+    }
+}
+
+pub fn topmost() -> bool {
+    TOPMOST.load(Ordering::Relaxed)
+}
+
+/// NSWindow levels (NSWindowLevel): floating sits over normal windows; screen-saver level sits over everything,
+/// the menu bar, the Dock and full-screen apps included.
+const NS_FLOATING_WINDOW_LEVEL: isize = 3;
+const NS_SCREEN_SAVER_WINDOW_LEVEL: isize = 1000;
+/// NSWindowCollectionBehavior: on every Space, left alone by Mission Control and window cycling, and allowed
+/// next to another app's full-screen window.
+const NS_COLLECTION: usize = (1 << 0) | (1 << 4) | (1 << 6) | (1 << 8);
+
+#[cfg(target_os = "macos")]
+fn apply_level(win: &tauri::WebviewWindow, on: bool) {
+    let w = win.clone();
+    let _ = win.run_on_main_thread(move || {
+        let Ok(ptr) = w.ns_window() else { return };
+        if ptr.is_null() {
+            return;
+        }
+        // SAFETY: `ns_window` is the live NSWindow of this webview window, used on the main thread.
+        let obj = unsafe { &*(ptr as *const objc2::runtime::AnyObject) };
+        let level = if on { NS_SCREEN_SAVER_WINDOW_LEVEL } else { NS_FLOATING_WINDOW_LEVEL };
+        unsafe {
+            let _: () = objc2::msg_send![obj, setLevel: level];
+            let _: () = objc2::msg_send![obj, setCollectionBehavior: NS_COLLECTION];
+        }
+    });
+}
+
+#[cfg(not(target_os = "macos"))]
+fn apply_level(win: &tauri::WebviewWindow, _on: bool) {
+    let _ = win.set_always_on_top(true);
 }
 
 /// Every flag that makes the window an overlay, in one place so a test can pin them (Requirement 11.1, 11.2).
@@ -77,23 +166,61 @@ pub fn overlay_stage_size(config: &RenderConfig) -> (u32, u32) {
     (config.max_width_px + em(SIDE_ROOM_EM), config.max_height_px + em(POP_GLOW_ROOM_EM))
 }
 
-/// Logical position that centres the window horizontally near the bottom of a monitor.
-pub fn overlay_position(monitor_w: f64, monitor_h: f64, win_w: f64, win_h: f64) -> (f64, f64) {
-    (((monitor_w - win_w) / 2.0).max(0.0), (monitor_h - win_h - BOTTOM_MARGIN_PX).max(0.0))
+/// Logical position for a window of `win` size in the usable `area` (x, y, w, h) of a monitor. The window keeps
+/// inside the area; the bottom row stays a little higher, where subtitles usually sit.
+pub fn overlay_position(area: (f64, f64, f64, f64), win: (f64, f64), p: Placement) -> (f64, f64) {
+    let (ax, ay, aw, ah) = area;
+    let (w, h) = win;
+    let x = match p.col {
+        0 => ax + EDGE_MARGIN_PX,
+        1 => ax + (aw - w) / 2.0,
+        _ => ax + aw - w - EDGE_MARGIN_PX,
+    };
+    let y = match p.row {
+        0 => ay + EDGE_MARGIN_PX,
+        1 => ay + (ah - h) / 2.0,
+        _ => ay + ah - h - BOTTOM_MARGIN_PX,
+    };
+    (x.clamp(ax, (ax + aw - w).max(ax)), y.clamp(ay, (ay + ah - h).max(ay)))
+}
+
+/// The usable area of the primary monitor in logical points: below the menu bar and beside the Dock.
+fn work_area(app: &AppHandle) -> Option<(f64, f64, f64, f64)> {
+    let m = app.primary_monitor().ok()??;
+    let scale = m.scale_factor();
+    let a = m.work_area();
+    Some((a.position.x as f64 / scale, a.position.y as f64 / scale, a.size.width as f64 / scale, a.size.height as f64 / scale))
+}
+
+fn window_size(stage_w: u32, stage_h: u32) -> (f64, f64) {
+    (stage_w as f64 + 2.0 * PADDING_PX, stage_h as f64 + 2.0 * PADDING_PX)
+}
+
+/// Moves the window to the chosen spot for its current size.
+fn place(app: &AppHandle, win: &tauri::WebviewWindow) {
+    let (Some(area), Ok(size), Ok(scale)) = (work_area(app), win.inner_size(), win.scale_factor()) else { return };
+    let (x, y) = overlay_position(area, (size.width as f64 / scale, size.height as f64 / scale), placement());
+    let _ = win.set_position(tauri::LogicalPosition::new(x, y));
+}
+
+/// Fits an open overlay to another caption style and puts it back on its spot.
+pub fn resize_overlay(app: &AppHandle, stage_w: u32, stage_h: u32) {
+    if let Some(win) = app.get_webview_window(OVERLAY_LABEL) {
+        let (w, h) = window_size(stage_w, stage_h);
+        let _ = win.set_size(tauri::LogicalSize::new(w, h));
+        if let Some(area) = work_area(app) {
+            let (x, y) = overlay_position(area, (w, h), placement());
+            let _ = win.set_position(tauri::LogicalPosition::new(x, y));
+        }
+    }
 }
 
 /// Opens the overlay for a caption area of the given size. Replaces a window left over from an earlier session.
 pub fn show_overlay(app: &AppHandle, stage_w: u32, stage_h: u32) -> Result<(), AppError> {
     close_overlay(app);
     let cfg = overlay_window_config();
-    let (w, h) = (stage_w as f64 + 2.0 * PADDING_PX, stage_h as f64 + 2.0 * PADDING_PX);
-    let (x, y) = match app.primary_monitor() {
-        Ok(Some(m)) => {
-            let scale = m.scale_factor();
-            overlay_position(m.size().width as f64 / scale, m.size().height as f64 / scale, w, h)
-        }
-        _ => (100.0, 100.0),
-    };
+    let (w, h) = window_size(stage_w, stage_h);
+    let (x, y) = work_area(app).map_or((100.0, 100.0), |area| overlay_position(area, (w, h), placement()));
     let fail = |e: tauri::Error| AppError::OverlayFailed { detail: e.to_string() };
     let win = WebviewWindowBuilder::new(app, cfg.label, WebviewUrl::App(cfg.url.into()))
         .title("OpenKinetic overlay")
@@ -111,6 +238,7 @@ pub fn show_overlay(app: &AppHandle, stage_w: u32, stage_h: u32) -> Result<(), A
         .build()
         .map_err(fail)?;
     win.set_ignore_cursor_events(cfg.ignore_cursor_events).map_err(fail)?;
+    apply_level(&win, topmost());
     Ok(())
 }
 
@@ -146,8 +274,26 @@ mod tests {
     }
 
     #[test]
-    fn position_centres_near_the_bottom_and_never_goes_off_screen() {
-        assert_eq!(overlay_position(1920.0, 1080.0, 1200.0, 240.0), (360.0, 760.0));
-        assert_eq!(overlay_position(800.0, 200.0, 1200.0, 240.0), (0.0, 0.0));
+    fn position_follows_the_chosen_spot_and_never_goes_off_screen() {
+        let screen = (0.0, 0.0, 1920.0, 1080.0);
+        let at = |name| overlay_position(screen, (1200.0, 240.0), Placement::parse(name).unwrap());
+        assert_eq!(at("bottom"), (360.0, 760.0), "bottom centre, 80 px up");
+        assert_eq!(at("top-left"), (24.0, 24.0));
+        assert_eq!(at("center"), (360.0, 420.0));
+        assert_eq!(at("top-right"), (696.0, 24.0));
+        // The menu bar is outside the work area: the top row starts under it.
+        assert_eq!(overlay_position((0.0, 33.0, 1920.0, 1047.0), (1200.0, 240.0), Placement::parse("top").unwrap()), (360.0, 57.0));
+        // A window wider than the screen stays at its left edge.
+        assert_eq!(overlay_position((0.0, 0.0, 800.0, 200.0), (1200.0, 240.0), Placement::BOTTOM), (0.0, 0.0));
+    }
+
+    #[test]
+    fn placement_names_round_trip_and_bottom_is_the_default() {
+        assert_eq!(placement(), Placement::BOTTOM);
+        for name in Placement::NAMES {
+            let p = Placement::parse(name).unwrap();
+            assert_eq!(Placement::from_index(p.index()), p);
+        }
+        assert_eq!(Placement::parse("middle"), None);
     }
 }

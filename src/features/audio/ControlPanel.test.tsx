@@ -2,7 +2,7 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SubtitleEnvelope } from "@/types/subtitle-event";
 import { ControlPanel } from "./ControlPanel";
 import type { SessionApi } from "./sessionApi";
@@ -13,6 +13,8 @@ function fakeApi(over: Partial<SessionApi> = {}) {
   const api: SessionApi = {
     start: vi.fn().mockResolvedValue("s1"),
     stop: vi.fn().mockResolvedValue(undefined),
+    setStyle: vi.fn().mockResolvedValue(true),
+    setOverlay: vi.fn().mockResolvedValue(undefined),
     appInfo: vi.fn().mockResolvedValue({ port: 8787, overlay: true, source: "mic", engine: "whisper", mic: null, config_error: null }),
     listMics: vi.fn().mockResolvedValue([
       { name: "Wireless microphone", is_default: true },
@@ -44,6 +46,49 @@ function fakeApi(over: Partial<SessionApi> = {}) {
 }
 
 describe("ControlPanel", () => {
+  beforeEach(() => localStorage.clear());
+
+  it("changes the caption style while a session runs", async () => {
+    const { api } = fakeApi();
+    render(<ControlPanel api={api} />);
+    await waitFor(() => expect(screen.getByText(/127\.0\.0\.1:8787/)).toBeInTheDocument());
+    const user = userEvent.setup();
+    await user.selectOptions(screen.getByLabelText("Gaya caption"), "neon");
+    expect(api.setStyle).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Mulai" }));
+    await screen.findByRole("button", { name: "Berhenti" });
+    expect(api.start).toHaveBeenCalledWith(expect.objectContaining({ style: "neon" }));
+    const picker = screen.getByLabelText("Gaya caption");
+    expect(picker).toBeEnabled();
+    await user.selectOptions(picker, "card");
+    expect(api.setStyle).toHaveBeenCalledWith("card");
+    expect(screen.getByText(/bisa diganti selama sesi berjalan/)).toBeInTheDocument();
+  });
+
+  it("moves the overlay and changes its layer at once, and remembers the choice", async () => {
+    const { api } = fakeApi();
+    const first = render(<ControlPanel api={api} />);
+    await waitFor(() => expect(api.setOverlay).toHaveBeenCalledWith({ position: "bottom", topmost: true, hideFromCapture: true }));
+    const user = userEvent.setup();
+    expect(screen.getByRole("radio", { name: "Tengah bawah" })).toBeChecked();
+    await user.click(screen.getByRole("radio", { name: "Kanan atas" }));
+    expect(api.setOverlay).toHaveBeenLastCalledWith({ position: "top-right", topmost: true, hideFromCapture: true });
+    expect(screen.getByText(/^Kanan atas\./)).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText("Lapisan overlay"), "normal");
+    expect(api.setOverlay).toHaveBeenLastCalledWith({ position: "top-right", topmost: false, hideFromCapture: true });
+    // Still adjustable while a session runs.
+    await user.click(screen.getByRole("button", { name: "Mulai" }));
+    await screen.findByRole("button", { name: "Berhenti" });
+    expect(screen.getByLabelText("Overlay di tangkapan layar")).toBeEnabled();
+    await user.click(screen.getByRole("radio", { name: "Tengah layar" }));
+    expect(api.setOverlay).toHaveBeenLastCalledWith({ position: "center", topmost: false, hideFromCapture: true });
+    first.unmount();
+    // The next launch starts where the user left off.
+    render(<ControlPanel api={fakeApi().api} />);
+    expect(screen.getByRole("radio", { name: "Tengah layar" })).toBeChecked();
+    expect(screen.getByLabelText("Lapisan overlay")).toHaveValue("normal");
+  });
+
   it("starts with the chosen source and engine, then offers to stop", async () => {
     const { api, push } = fakeApi();
     render(<ControlPanel api={api} />);

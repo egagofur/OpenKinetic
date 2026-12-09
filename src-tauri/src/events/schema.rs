@@ -31,6 +31,14 @@ pub enum SubtitlePayload {
         #[ts(optional)]
         obs_config: Option<RenderConfig>,
     },
+    /// The panel picked another caption style while the session runs. Clients redraw the words they already
+    /// show in the new look instead of starting over. Same fields as `session_started`.
+    StyleChanged {
+        config: RenderConfig,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        obs_config: Option<RenderConfig>,
+    },
     Word(WordPayload),
     Snapshot { words: Vec<SnapshotWord> },
     SessionStopped { reason: StopReason },

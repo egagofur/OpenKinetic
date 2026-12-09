@@ -194,6 +194,13 @@ export class AnimationEngine {
     this.reset();
   }
 
+  /** Switches to another look mid-session: keeps every word and its timing, lays them out again in the new style. */
+  restyle(config: RenderConfig): void {
+    this.config = config;
+    this.layoutCache = null;
+    this.scrollY = 0;
+  }
+
   /** Lays the words out again with fresh measurements (after a font loads); keeps every word and its state. */
   remeasure(): void {
     this.layoutCache = null;

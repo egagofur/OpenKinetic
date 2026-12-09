@@ -66,6 +66,13 @@ export function CaptionStage({ source, onError, target = "overlay" }: { source: 
           setLiveSince(performance.now() - env.t_ms);
           break;
         }
+        case "style_changed": {
+          // The panel picked another style mid-session: same words, new look.
+          const look = target === "obs" && env.obs_config ? env.obs_config : env.config;
+          engine.restyle(look);
+          setConfig(look);
+          break;
+        }
         case "snapshot":
           engine.applySnapshot(env.words);
           // A client that joins mid-session gets the original session_started (t 0); the snapshot says how

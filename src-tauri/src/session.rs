@@ -153,6 +153,22 @@ impl SessionManager {
         Ok((session_id, url))
     }
 
+    /// Switches the running session to another caption style: the overlay and OBS redraw their words in the new
+    /// look, and the overlay window is resized to fit it. Returns false when no session runs.
+    pub fn change_style(&self, config: crate::events::schema::RenderConfig, cli: &CliArgs) -> bool {
+        if !self.is_running() {
+            return false;
+        }
+        let (w, h) = crate::overlay::window::overlay_stage_size(&config);
+        if self.hub.change_style(config).is_none() {
+            return false;
+        }
+        if cli.wants_overlay() {
+            self.overlay.resize(w, h);
+        }
+        true
+    }
+
     /// The page Chrome must load, while a Web Speech session runs.
     pub fn speech_url(&self) -> Option<String> {
         self.lock().as_ref().and_then(|r| r.speech_url.clone())
@@ -193,6 +209,7 @@ mod tests {
         shown: AtomicUsize,
         closed: AtomicUsize,
         fail_show: std::sync::atomic::AtomicBool,
+        resized: std::sync::Mutex<Vec<(u32, u32)>>,
     }
     struct Rec(Arc<Calls>);
     impl Overlay for Rec {
@@ -205,6 +222,9 @@ mod tests {
         }
         fn close(&self) {
             self.0.closed.fetch_add(1, Ordering::SeqCst);
+        }
+        fn resize(&self, w: u32, h: u32) {
+            self.0.resized.lock().unwrap().push((w, h));
         }
     }
 
@@ -225,6 +245,27 @@ mod tests {
         m.start(opts(&SourceHandle::default()), &cli).unwrap();
         assert!(m.is_running());
         assert_eq!(calls.shown.load(Ordering::SeqCst), 0, "11.5");
+        m.stop();
+    }
+
+    #[test]
+    fn style_change_mid_session_restyles_and_resizes_the_overlay() {
+        use crate::events::schema::RenderConfig;
+        let (m, calls) = manager();
+        let neon = RenderConfig::preset("neon").unwrap();
+        assert!(!m.change_style(neon.clone(), &CliArgs::default()), "nothing runs yet");
+        let mut sub = m.hub.subscribe();
+        m.start(opts(&SourceHandle::default()), &CliArgs::default()).unwrap();
+        assert!(m.change_style(neon.clone(), &CliArgs::default()));
+        assert_eq!(*calls.resized.lock().unwrap(), vec![crate::overlay::window::overlay_stage_size(&neon)]);
+        let mut saw = false;
+        while let Some(e) = sub.try_recv() {
+            saw |= matches!(e.payload, SubtitlePayload::StyleChanged { ref config, .. } if config.style == "neon");
+        }
+        assert!(saw, "clients hear about the new look");
+        // Without an overlay only the clients change.
+        assert!(m.change_style(RenderConfig::preset("card").unwrap(), &CliArgs { no_overlay: true, ..CliArgs::default() }));
+        assert_eq!(calls.resized.lock().unwrap().len(), 1);
         m.stop();
     }
 

@@ -111,6 +111,18 @@ body {
   outline: none;
 }
 
+/* PositionPicker: the radio is visually hidden, so the spot carries the focus ring. */
+.ok-spot:has(input:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ok-spot:hover {
+    background: var(--border-subtle);
+  }
+}
+
 /* IconTile: corner radius and glyph scale are proportional to the tile (DESIGN.md: size * 0.27, glyph 0.66). */
 .ok-tile {
   display: inline-flex;

@@ -10,4 +10,4 @@ export type SubtitleEnvelope = { v: number, seq: number, session_id: string, t_m
  * The look for OBS Browser Sources when it differs from the overlay's (the panel's "OBS style").
  * Absent means OBS draws `config` like the overlay.
  */
-obs_config?: RenderConfig, } | { "type": "word" } & WordPayload | { "type": "snapshot", words: Array<SnapshotWord>, } | { "type": "session_stopped", reason: StopReason, } | { "type": "error" } & ErrorPayload);
+obs_config?: RenderConfig, } | { "type": "style_changed", config: RenderConfig, obs_config?: RenderConfig, } | { "type": "word" } & WordPayload | { "type": "snapshot", words: Array<SnapshotWord>, } | { "type": "session_stopped", reason: StopReason, } | { "type": "error" } & ErrorPayload);

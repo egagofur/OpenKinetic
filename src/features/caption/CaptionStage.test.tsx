@@ -5,6 +5,7 @@ import type { SubtitleSource } from "@/renderer/sources/types";
 import type { SubtitleEnvelope } from "@/types/subtitle-event";
 import pop from "../../../presets/pop.json";
 import aelRun from "../../../presets/ael-run.json";
+import neon from "../../../presets/neon.json";
 import { CaptionStage } from "./CaptionStage";
 
 /** A source the test drives by hand. */
@@ -50,5 +51,17 @@ describe("CaptionStage", () => {
     const { container } = render(<CaptionStage source={obs.source} target="obs" />);
     obs.emit(started(false));
     expect(styleOf(container)).toBe("pop");
+  });
+
+  it("a style change mid-session redraws the same words in the new look", () => {
+    const overlay = manualSource();
+    const { container } = render(<CaptionStage source={overlay.source} />);
+    overlay.emit(started(false));
+    overlay.emit({ v: 1, seq: 2, session_id: "s", t_ms: 10, type: "word", op: "add", segment_id: 1, index: 0, text: "halo", start_ms: 0, end_ms: 100, revision: 0, timestamp_quality: "word" });
+    const before = container.textContent;
+    expect(before).toContain("halo");
+    overlay.emit({ v: 1, seq: 3, session_id: "s", t_ms: 20, type: "style_changed", config: parsePreset(neon) });
+    expect(styleOf(container)).toBe("neon");
+    expect(container.textContent).toContain("halo");
   });
 });

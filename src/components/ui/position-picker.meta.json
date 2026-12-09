@@ -1,0 +1,18 @@
+{
+  "component": "PositionPicker",
+  "aliases": ["overlay position", "screen position", "anchor picker", "nine-spot grid"],
+  "replaces": ["<input type=\"radio\">"],
+  "whenToUse": [
+    "Choosing where the overlay sits on the screen, with a miniature that shows the chosen spot"
+  ],
+  "whenNotToUse": [
+    "A choice that is not a place on the screen: use <TokenPill /> inside the sentence",
+    "Free dragging to any pixel: the picker offers nine spots only"
+  ],
+  "limits": {
+    "options": 9,
+    "maxLabelChars": 24,
+    "cornerRadius": "--radius-token (9px)"
+  },
+  "example": "<PositionPicker label=\"Posisi overlay\" value=\"bottom\" options={POSITIONS} onChange={setPosition} />"
+}

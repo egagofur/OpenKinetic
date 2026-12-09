@@ -150,6 +150,41 @@ pub fn open_webspeech_page(state: State<'_, AppState>) -> Result<(), ErrorPayloa
     crate::webspeech::open_in_chrome(&url).map_err(|e| to_payload(&e))
 }
 
+/// Changes the caption style of the running session. Before a session starts the panel just keeps the choice.
+#[tauri::command]
+pub fn set_style(style: String, state: State<'_, AppState>) -> Result<bool, ErrorPayload> {
+    let config = render_config_for(Some(&style)).map_err(invalid_options)?;
+    Ok(state.manager.change_style(config, &state.cli))
+}
+
+/// Overlay window settings. Each one applies at once to an open overlay and to the next session.
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OverlayOptions {
+    /// One of nine spots: "top-left", "top", "top-right", "left", "center", "right", "bottom-left", "bottom",
+    /// "bottom-right".
+    pub position: Option<String>,
+    /// Above every window, full-screen apps included (true), or above normal windows only (false).
+    pub topmost: Option<bool>,
+    pub hide_from_capture: Option<bool>,
+}
+
+#[tauri::command]
+pub fn set_overlay_options(app: tauri::AppHandle, options: OverlayOptions) -> Result<(), ErrorPayload> {
+    use crate::overlay::window as w;
+    if let Some(name) = options.position.as_deref() {
+        let p = w::Placement::parse(name).ok_or_else(|| invalid_options(format!("posisi overlay tidak dikenal: {name}")))?;
+        w::set_placement(&app, p);
+    }
+    if let Some(on) = options.topmost {
+        w::set_topmost(&app, on);
+    }
+    if let Some(hidden) = options.hide_from_capture {
+        w::set_hidden_from_capture(&app, hidden);
+    }
+    Ok(())
+}
+
 #[tauri::command]
 pub fn stop_session(state: State<'_, AppState>) {
     state.manager.stop();

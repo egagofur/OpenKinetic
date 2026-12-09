@@ -1,9 +1,10 @@
-import { AudioLines, Globe, Info, MonitorPlay, TriangleAlert } from "lucide-react";
+import { AppWindow, AudioLines, Globe, Info, MonitorPlay, TriangleAlert } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { IconTile } from "@/components/ui/icon-tile";
 import { LevelMeter } from "@/components/ui/level-meter";
+import { PositionPicker } from "@/components/ui/position-picker";
 import { StatusPill, type PillTone } from "@/components/ui/status-pill";
 import { TokenPill } from "@/components/ui/token-pill";
 import { GROUP_LABELS, TEMPLATES } from "@/renderer/templates";
@@ -31,6 +32,49 @@ const OVERLAY_CAPTURE = [
   { value: "show", label: "ikut terekam" },
 ];
 
+/** How high the overlay floats: above everything (full-screen apps and presentations too) or above normal windows. */
+const OVERLAY_LEVEL = [
+  { value: "top", label: "selalu paling atas" },
+  { value: "normal", label: "di atas jendela biasa" },
+];
+/** Nine spots in reading order; the backend knows the same names. */
+const POSITIONS = [
+  { value: "top-left", label: "Kiri atas" },
+  { value: "top", label: "Tengah atas" },
+  { value: "top-right", label: "Kanan atas" },
+  { value: "left", label: "Kiri tengah" },
+  { value: "center", label: "Tengah layar" },
+  { value: "right", label: "Kanan tengah" },
+  { value: "bottom-left", label: "Kiri bawah" },
+  { value: "bottom", label: "Tengah bawah" },
+  { value: "bottom-right", label: "Kanan bawah" },
+];
+
+/** Panel choices kept between launches. Settings only: never speech. */
+const PREFS_KEY = "openkinetic.panel";
+interface Prefs {
+  style: string;
+  overlayCapture: string;
+  overlayLevel: string;
+  position: string;
+}
+const DEFAULT_PREFS: Prefs = { style: "pop", overlayCapture: "hide", overlayLevel: "top", position: "bottom" };
+
+function loadPrefs(): Prefs {
+  try {
+    const raw = JSON.parse(globalThis.localStorage?.getItem(PREFS_KEY) ?? "{}") as Partial<Prefs>;
+    const pick = (v: unknown, allowed: { value: string }[], fallback: string) => (typeof v === "string" && allowed.some((o) => o.value === v) ? v : fallback);
+    return {
+      style: pick(raw.style, STYLES, DEFAULT_PREFS.style),
+      overlayCapture: pick(raw.overlayCapture, OVERLAY_CAPTURE, DEFAULT_PREFS.overlayCapture),
+      overlayLevel: pick(raw.overlayLevel, OVERLAY_LEVEL, DEFAULT_PREFS.overlayLevel),
+      position: pick(raw.position, POSITIONS, DEFAULT_PREFS.position),
+    };
+  } catch {
+    return DEFAULT_PREFS;
+  }
+}
+
 /** Speech sits around -40 dBFS on a healthy microphone; below this the signal is probably not reaching us. */
 const QUIET_DBFS = -60;
 const COPIED_MS = 1500;
@@ -50,8 +94,11 @@ export function ControlPanel({ api = tauriSessionApi }: { api?: SessionApi }) {
   const [engine, setEngine] = useState<StartOptions["engine"]>("webspeech");
   const [mics, setMics] = useState<DeviceInfo[]>([]);
   const [mic, setMic] = useState("");
-  const [style, setStyle] = useState<string>("pop");
-  const [overlayCapture, setOverlayCapture] = useState<string>("hide");
+  const [prefs] = useState(loadPrefs);
+  const [style, setStyle] = useState<string>(prefs.style);
+  const [overlayCapture, setOverlayCapture] = useState<string>(prefs.overlayCapture);
+  const [overlayLevel, setOverlayLevel] = useState<string>(prefs.overlayLevel);
+  const [position, setPosition] = useState<string>(prefs.position);
   const [speechUrl, setSpeechUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -101,6 +148,24 @@ export function ControlPanel({ api = tauriSessionApi }: { api?: SessionApi }) {
     };
   }, [api, running, online]);
 
+  // Overlay settings apply at once, to an open overlay too, and are kept for the next launch.
+  useEffect(() => {
+    void api.setOverlay({ position, topmost: overlayLevel === "top", hideFromCapture: overlayCapture === "hide" }).catch(() => {});
+  }, [api, position, overlayLevel, overlayCapture]);
+  useEffect(() => {
+    try {
+      globalThis.localStorage?.setItem(PREFS_KEY, JSON.stringify({ style, overlayCapture, overlayLevel, position } satisfies Prefs));
+    } catch {
+      // Private mode or a full disk: the choices just are not remembered.
+    }
+  }, [style, overlayCapture, overlayLevel, position]);
+
+  // A running session changes style at once; before a session the choice is kept for Mulai.
+  const pickStyle = (next: string) => {
+    setStyle(next);
+    if (running) void api.setStyle(next).catch(() => {});
+  };
+
   const quiet = level !== null && level < QUIET_DBFS;
   const micOptions = [{ value: "", label: "Default sistem" }, ...mics.map((d) => ({ value: d.name, label: d.is_default ? `${d.name} (default)` : d.name }))];
   const obsUrl = info ? `http://127.0.0.1:${info.port}/` : null;
@@ -117,7 +182,7 @@ export function ControlPanel({ api = tauriSessionApi }: { api?: SessionApi }) {
       .catch(() => {});
   };
 
-  const styleToken = <TokenPill label="Gaya caption" value={style} options={STYLES} disabled={locked} onChange={setStyle} />;
+  const styleToken = <TokenPill label="Gaya caption" value={style} options={STYLES} disabled={busy} onChange={pickStyle} />;
   const engineToken = <TokenPill label="Mesin pengenal ucapan" value={engine} options={ENGINES} disabled={locked} onChange={(v) => setEngine(v as StartOptions["engine"])} />;
 
   return (
@@ -156,6 +221,7 @@ export function ControlPanel({ api = tauriSessionApi }: { api?: SessionApi }) {
             bekerja sepenuhnya di perangkat ini.
           </p>
         )}
+        {running && <p className="text-small text-ink2">Gaya caption bisa diganti selama sesi berjalan; kata yang sedang tampil ikut berganti.</p>}
         {running ? (
           <Button variant="quiet" onClick={() => void stop()} disabled={busy}>
             Berhenti
@@ -227,8 +293,25 @@ export function ControlPanel({ api = tauriSessionApi }: { api?: SessionApi }) {
         </Card>
       )}
 
-      {obsUrl && (
+      {info?.overlay !== false && (
         <Card enter={3} className="gap-3">
+          <div className="flex items-center gap-3">
+            <IconTile icon={AppWindow} tint="orange" />
+            <p className="text-label">Overlay di layar</p>
+          </div>
+          <p className="text-action leading-9">
+            Overlay <TokenPill label="Overlay di tangkapan layar" value={overlayCapture} options={OVERLAY_CAPTURE} onChange={setOverlayCapture} /> dan{" "}
+            <TokenPill label="Lapisan overlay" value={overlayLevel} options={OVERLAY_LEVEL} onChange={setOverlayLevel} />.
+          </p>
+          <PositionPicker label="Posisi overlay" value={position} options={POSITIONS} onChange={setPosition} />
+          <p className="text-small text-ink2">
+            {POSITIONS.find((p) => p.value === position)?.label}. Pilih titik lain untuk memindahkan overlay; berlaku langsung, juga saat sesi berjalan.
+          </p>
+        </Card>
+      )}
+
+      {obsUrl && (
+        <Card enter={4} className="gap-3">
           <div className="flex items-center gap-3">
             <IconTile icon={MonitorPlay} tint="purple" />
             <div className="flex min-w-0 flex-1 flex-col">
@@ -239,10 +322,6 @@ export function ControlPanel({ api = tauriSessionApi }: { api?: SessionApi }) {
               {copied ? "Disalin" : "Salin"}
             </Button>
           </div>
-          <p className="text-action leading-9">
-            Overlay di layar{" "}
-            <TokenPill label="Overlay di tangkapan layar" value={overlayCapture} options={OVERLAY_CAPTURE} disabled={locked} onChange={setOverlayCapture} />.
-          </p>
         </Card>
       )}
     </main>

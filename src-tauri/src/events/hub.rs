@@ -71,6 +71,26 @@ impl EventHub {
         env
     }
 
+    /// Switches the running session to another caption style and publishes `style_changed`. The OBS look
+    /// follows only when OBS draws the overlay's style. Later subscribers get the new look in their
+    /// `session_started`. Returns `None` when no session is active.
+    pub fn change_style(&self, config: RenderConfig) -> Option<SubtitleEnvelope> {
+        let now = self.clock.now_ms();
+        let mut guard = self.lock();
+        let s = guard.as_mut()?;
+        let obs_config = match &mut s.started.payload {
+            SubtitlePayload::SessionStarted { config: c, obs_config } => {
+                *c = config.clone();
+                obs_config.clone()
+            }
+            _ => None,
+        };
+        s.seq += 1;
+        let env = Self::envelope(s, now, s.seq, SubtitlePayload::StyleChanged { config, obs_config });
+        let _ = self.tx.send(Arc::new(env.clone()));
+        Some(env)
+    }
+
     /// Publishes a payload with the next sequence number. Returns `None` when no session is active.
     pub fn publish(&self, payload: SubtitlePayload) -> Option<SubtitleEnvelope> {
         let now = self.clock.now_ms();
@@ -327,6 +347,25 @@ mod tests {
         h.set_obs_config(None);
         let plain = serde_json::to_value(h.begin_session("t".into(), cfg())).unwrap();
         assert!(plain.get("obs_config").is_none());
+    }
+
+    #[test]
+    fn style_change_reaches_live_and_late_clients_without_a_new_session() {
+        let (h, _) = hub(8);
+        assert!(h.change_style(cfg()).is_none(), "no session, nothing to change");
+        h.begin_session("s".into(), cfg());
+        let mut early = h.subscribe();
+        drain(&mut early);
+        let neon = RenderConfig { style: "neon".into(), ..cfg() };
+        let env = h.change_style(neon.clone()).unwrap();
+        assert_eq!((env.seq, env.session_id.as_str()), (2, "s"), "same session, next seq");
+        let got = drain(&mut early);
+        assert!(matches!(got.as_slice(), [e] if matches!(&e.payload, SubtitlePayload::StyleChanged { config, obs_config: None } if config == &neon)));
+        // A client that joins later starts with the new look.
+        let mut late = h.subscribe();
+        let first = late.try_recv().unwrap();
+        assert!(matches!(first.payload, SubtitlePayload::SessionStarted { ref config, .. } if config == &neon));
+        assert_eq!(serde_json::to_value(&env).unwrap()["type"], "style_changed");
     }
 
     #[test]

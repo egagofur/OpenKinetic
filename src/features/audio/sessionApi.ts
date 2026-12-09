@@ -38,9 +38,21 @@ export interface AppInfo {
 }
 
 /** Everything the control panel needs from the backend. Faked in tests. */
+/** Overlay window settings; each applies at once to an open overlay and to the next session. */
+export interface OverlayOptions {
+  /** One of nine spots, "top-left" through "bottom-right". */
+  position?: string;
+  /** Above every window, full-screen apps included. */
+  topmost?: boolean;
+  hideFromCapture?: boolean;
+}
+
 export interface SessionApi {
   start(options: StartOptions): Promise<string>;
   stop(): Promise<void>;
+  /** Changes the caption style of the running session. Resolves false when no session runs. */
+  setStyle(style: string): Promise<boolean>;
+  setOverlay(options: OverlayOptions): Promise<void>;
   appInfo(): Promise<AppInfo>;
   listMics(): Promise<DeviceInfo[]>;
   /** Page Chrome must load during a Web Speech session. */
@@ -53,6 +65,8 @@ export interface SessionApi {
 export const tauriSessionApi: SessionApi = {
   start: (options) => invoke<string>("start_session", { options }),
   stop: () => invoke<void>("stop_session"),
+  setStyle: (style) => invoke<boolean>("set_style", { style }),
+  setOverlay: (options) => invoke<void>("set_overlay_options", { options }),
   appInfo: () => invoke<AppInfo>("app_info"),
   listMics: () => invoke<DeviceInfo[]>("list_input_devices"),
   webspeechUrl: () => invoke<string | null>("webspeech_url"),

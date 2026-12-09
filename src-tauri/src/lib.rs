@@ -56,6 +56,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::session::start_session,
             commands::session::stop_session,
+            commands::session::set_style,
+            commands::session::set_overlay_options,
             commands::session::latency_samples_ms,
             commands::session::app_info,
             commands::session::list_input_devices,
