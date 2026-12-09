@@ -64,7 +64,7 @@ Using OBS Virtual Camera for Google Meet or Zoom? The captions come along in the
 
 1. Download **[OpenKinetic-macos-arm64.dmg](https://github.com/egagofur/OpenKinetic/releases/latest/download/OpenKinetic-macos-arm64.dmg)** from the latest release (Apple silicon, macOS 13 or later). A `.zip` of the app is there too.
 2. Open the DMG and drag **OpenKinetic** to Applications.
-3. The app is not notarized yet, so macOS blocks the first launch. Right-click the app, choose **Open**, then **Open** again. Or run:
+3. The app is not notarized yet, so on first launch macOS says it can't verify it. Click **Done**, open **System Settings > Privacy & Security**, scroll down and click **Open Anyway**. Or run:
    ```bash
    xattr -dr com.apple.quarantine /Applications/OpenKinetic.app
    ```
