@@ -1,6 +1,9 @@
 import type { RenderConfig } from "@/types/subtitle-event";
 
-type Rule = { key: keyof RenderConfig; kind: "int" | "ratio" | "number" | "string"; min?: number; max?: number };
+type Rule = { key: keyof RenderConfig; kind: "int" | "ratio" | "number" | "string" | "style"; min?: number; max?: number };
+
+/** Caption styles the renderer knows. Keep in step with `RenderConfig::preset` in Rust. */
+export const CAPTION_STYLES = ["card", "pop"] as const;
 
 const RULES: Rule[] = [
   { key: "enter_ms", kind: "int", min: 1, max: 5000 },
@@ -15,17 +18,23 @@ const RULES: Rule[] = [
   { key: "font_family", kind: "string" },
   { key: "font_size_px", kind: "int", min: 8, max: 400 },
   { key: "line_height", kind: "number", min: 0.8, max: 3 },
+  { key: "style", kind: "style" },
 ];
 
 /** Validates a preset JSON value and returns it as a `RenderConfig`. Throws a message naming the bad field. */
 export function parsePreset(json: unknown): RenderConfig {
   if (typeof json !== "object" || json === null || Array.isArray(json)) throw new Error("preset must be a JSON object");
-  const obj = json as Record<string, unknown>;
+  // Presets written before styles existed are cards.
+  const obj: Record<string, unknown> = { style: "card", ...(json as Record<string, unknown>) };
   for (const r of RULES) {
     const v = obj[r.key];
     const fail = (why: string): never => {
       throw new Error(`preset field "${r.key}" ${why}`);
     };
+    if (r.kind === "style") {
+      if (!CAPTION_STYLES.includes(v as (typeof CAPTION_STYLES)[number])) fail(`must be one of ${CAPTION_STYLES.join(", ")}`);
+      continue;
+    }
     if (r.kind === "string") {
       if (typeof v !== "string" || v.trim() === "") fail("must be a non-empty string");
       continue;

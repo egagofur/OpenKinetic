@@ -9,6 +9,8 @@ export interface StartOptions {
   engine: "whisper" | "sherpa" | "webspeech";
   /** Input device name. Empty or absent means the system default. */
   mic?: string;
+  /** Caption style: "card" (dark card) or "pop" (orange pill on the newest word). */
+  style?: "card" | "pop";
 }
 
 export interface DeviceInfo {

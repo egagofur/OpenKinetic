@@ -133,7 +133,7 @@ impl SessionManager {
 
     /// Starts a session fed by Chrome's Web Speech API (Requirement 18). Returns the session id and the page URL
     /// Chrome must open. No audio is captured by this app in this mode.
-    pub fn start_webspeech(&self, cli: &CliArgs, language: &str) -> Result<(String, String), AppError> {
+    pub fn start_webspeech(&self, cli: &CliArgs, language: &str, config: crate::events::schema::RenderConfig) -> Result<(String, String), AppError> {
         let mut cur = self.lock();
         if let Some(old) = cur.take() {
             old.handle.stop();
@@ -145,7 +145,6 @@ impl SessionManager {
         let token = uuid::Uuid::new_v4().simple().to_string();
         let url = format!("http://127.0.0.1:{port}/speech.html?token={token}&lang={}", crate::webspeech::chrome_language(language));
         let rx = self.inlet.attach(token);
-        let config = crate::events::schema::RenderConfig::default_preset();
         let (w, h) = (config.max_width_px, config.max_height_px);
         let session_id = uuid::Uuid::new_v4().to_string();
         let handle = crate::webspeech::WebSpeechSession::start(session_id.clone(), rx, self.inlet.clone(), self.hub.clone(), config);
@@ -323,7 +322,7 @@ mod tests {
     fn web_speech_session_gives_a_tokenised_url_and_stops_cleanly() {
         let (m, calls) = manager();
         let mut sub = m.hub.subscribe();
-        let (id, url) = m.start_webspeech(&CliArgs::default(), "id").unwrap();
+        let (id, url) = m.start_webspeech(&CliArgs::default(), "id", crate::events::schema::RenderConfig::default_preset()).unwrap();
         assert!(url.starts_with("http://127.0.0.1:8787/speech.html?token=") && url.ends_with("&lang=id-ID"), "{url}");
         let token = url.split("token=").nth(1).unwrap().split('&').next().unwrap();
         assert!(token.len() >= 32, "an unguessable token");
@@ -340,7 +339,7 @@ mod tests {
         }
         assert!(matches!(last.unwrap().payload, SubtitlePayload::SessionStopped { .. }));
         // A second start replaces the token, so a tab from the first session cannot feed the second.
-        let (_, url2) = m.start_webspeech(&CliArgs::default(), "id").unwrap();
+        let (_, url2) = m.start_webspeech(&CliArgs::default(), "id", crate::events::schema::RenderConfig::default_preset()).unwrap();
         assert_ne!(url, url2);
         m.stop();
     }

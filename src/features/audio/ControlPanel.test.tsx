@@ -52,7 +52,7 @@ describe("ControlPanel", () => {
     await user.selectOptions(screen.getByLabelText("Sumber suara"), "system");
     await user.selectOptions(screen.getByLabelText("Mesin pengenal ucapan"), "sherpa");
     await user.click(screen.getByRole("button", { name: "Mulai" }));
-    expect(api.start).toHaveBeenCalledWith({ source: "system", engine: "sherpa", mic: "" });
+    expect(api.start).toHaveBeenCalledWith({ source: "system", engine: "sherpa", mic: "", style: "card" });
     await screen.findByRole("button", { name: "Berhenti" });
     expect(screen.getByRole("status")).toHaveTextContent("Berjalan");
     expect(screen.getByLabelText("Sumber suara")).toBeDisabled();
@@ -117,7 +117,7 @@ describe("ControlPanel", () => {
     expect([...select.querySelectorAll("option")].map((o) => o.textContent)).toEqual(["Default sistem", "Wireless microphone (default)", "MacBook Pro Microphone"]);
     await user.selectOptions(select, "MacBook Pro Microphone");
     await user.click(screen.getByRole("button", { name: "Mulai" }));
-    expect(api.start).toHaveBeenCalledWith({ source: "mic", engine: "whisper", mic: "MacBook Pro Microphone" });
+    expect(api.start).toHaveBeenCalledWith({ source: "mic", engine: "whisper", mic: "MacBook Pro Microphone", style: "card" });
   });
 
   it("hides the microphone picker for system audio", async () => {
@@ -165,7 +165,7 @@ describe("ControlPanel", () => {
     expect(screen.queryByLabelText("Sumber suara")).toBeNull();
     expect(screen.queryByLabelText("Mikrofon")).toBeNull();
     await user.click(screen.getByRole("button", { name: "Mulai" }));
-    expect(api.start).toHaveBeenCalledWith({ source: "mic", engine: "webspeech", mic: "" });
+    expect(api.start).toHaveBeenCalledWith({ source: "mic", engine: "webspeech", mic: "", style: "card" });
     expect(await screen.findByText(/speech\.html\?token=abc/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Buka di Chrome" }));
     expect(api.openWebspeech).toHaveBeenCalled();
@@ -176,7 +176,16 @@ describe("ControlPanel", () => {
     render(<ControlPanel api={api} />);
     await waitFor(() => expect(screen.getByRole("option", { name: "Wireless microphone (default)" })).toBeInTheDocument());
     const sentence = screen.getByLabelText("Sumber suara").closest("p")!;
-    expect(sentence.textContent).toMatch(/^Dengarkan Mikrofon.* lewat Default sistem.*, lalu kenali dengan Whisper\.cpp.*\.$/);
+    expect(sentence.textContent).toMatch(/^Dengarkan Mikrofon.* lewat Default sistem.*, kenali dengan Whisper\.cpp.*, tampilkan sebagai kartu gelap.*\.$/);
+  });
+
+  it("starts with the chosen caption style", async () => {
+    const { api } = fakeApi();
+    render(<ControlPanel api={api} />);
+    const user = userEvent.setup();
+    await user.selectOptions(await screen.findByLabelText("Gaya caption"), "pop");
+    await user.click(screen.getByRole("button", { name: "Mulai" }));
+    expect(api.start).toHaveBeenCalledWith({ source: "mic", engine: "whisper", mic: "", style: "pop" });
   });
 
   it("copies the OBS address", async () => {
@@ -212,6 +221,8 @@ describe("ControlPanel", () => {
     expect(document.activeElement).toBe(screen.getByLabelText("Mikrofon"));
     await user.tab();
     expect(document.activeElement).toBe(screen.getByLabelText("Mesin pengenal ucapan"));
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByLabelText("Gaya caption"));
     expect(css).toMatch(/\.ok-token:has\(select:focus-visible\)\s*\{[^}]*outline:\s*2px solid var\(--focus-ring\)/);
   });
 });

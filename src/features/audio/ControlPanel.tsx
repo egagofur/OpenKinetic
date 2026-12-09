@@ -21,6 +21,11 @@ const ENGINES = [
   { value: "webspeech", label: "Google (online)" },
 ];
 
+const STYLES = [
+  { value: "card", label: "kartu gelap" },
+  { value: "pop", label: "sorotan oranye" },
+];
+
 /** Speech sits around -40 dBFS on a healthy microphone; below this the signal is probably not reaching us. */
 const QUIET_DBFS = -60;
 const COPIED_MS = 1500;
@@ -40,6 +45,7 @@ export function ControlPanel({ api = tauriSessionApi }: { api?: SessionApi }) {
   const [engine, setEngine] = useState<StartOptions["engine"]>("whisper");
   const [mics, setMics] = useState<DeviceInfo[]>([]);
   const [mic, setMic] = useState("");
+  const [style, setStyle] = useState<NonNullable<StartOptions["style"]>>("card");
   const [speechUrl, setSpeechUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -104,6 +110,7 @@ export function ControlPanel({ api = tauriSessionApi }: { api?: SessionApi }) {
       .catch(() => {});
   };
 
+  const styleToken = <TokenPill label="Gaya caption" value={style} options={STYLES} disabled={locked} onChange={(v) => setStyle(v as NonNullable<StartOptions["style"]>)} />;
   const engineToken = <TokenPill label="Mesin pengenal ucapan" value={engine} options={ENGINES} disabled={locked} onChange={(v) => setEngine(v as StartOptions["engine"])} />;
 
   return (
@@ -119,7 +126,9 @@ export function ControlPanel({ api = tauriSessionApi }: { api?: SessionApi }) {
       <Card enter={1} className="gap-4">
         <p className="text-action leading-9">
           {online ? (
-            <>Kenali suara dengan {engineToken}.</>
+            <>
+              Kenali suara dengan {engineToken}, tampilkan sebagai {styleToken}.
+            </>
           ) : (
             <>
               Dengarkan{" "}
@@ -130,7 +139,7 @@ export function ControlPanel({ api = tauriSessionApi }: { api?: SessionApi }) {
                   lewat <TokenPill label="Mikrofon" value={mic} options={micOptions} disabled={locked} onChange={setMic} />
                 </>
               )}
-              , lalu kenali dengan {engineToken}.
+              , kenali dengan {engineToken}, tampilkan sebagai {styleToken}.
             </>
           )}
         </p>
@@ -145,7 +154,7 @@ export function ControlPanel({ api = tauriSessionApi }: { api?: SessionApi }) {
             Berhenti
           </Button>
         ) : (
-          <Button variant="primary" onClick={() => void start(online ? { source: "mic", engine, mic: "" } : { source, engine, mic: source === "mic" ? mic : "" })} disabled={busy}>
+          <Button variant="primary" onClick={() => void start(online ? { source: "mic", engine, mic: "", style } : { source, engine, mic: source === "mic" ? mic : "", style })} disabled={busy}>
             Mulai
           </Button>
         )}

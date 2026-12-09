@@ -236,9 +236,10 @@ mod tests {
             max_words: 200,
             max_width_px: 1200,
             max_height_px: 240,
-            font_family: "Geist".into(),
+            font_family: "system-ui".into(),
             font_size_px: 48,
             line_height: 1.25,
+            style: "card".into(),
         }
     }
 

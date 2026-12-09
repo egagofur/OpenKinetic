@@ -8,7 +8,7 @@ use crate::audio::microphone::{CpalEnumerator, MicrophoneSource};
 use crate::audio::{AudioError, AudioSource};
 use crate::cli::{CliArgs, SourceChoice};
 use crate::error::{to_payload, AppError};
-use crate::events::schema::ErrorPayload;
+use crate::events::schema::{ErrorPayload, RenderConfig};
 use crate::pipeline::PipelineOpts;
 use crate::speech::{create_engine, EngineConfig, EngineKind};
 use crate::vad::SileroModel;
@@ -28,6 +28,14 @@ pub struct StartOptions {
     pub engine: Option<String>,
     pub model: Option<String>,
     pub mic: Option<String>,
+    /// Caption style: "card" or "pop". Absent means "card".
+    pub style: Option<String>,
+}
+
+/// The render preset for the chosen caption style.
+pub fn render_config_for(style: Option<&str>) -> Result<RenderConfig, String> {
+    let style = style.unwrap_or(crate::events::schema::STYLE_CARD);
+    RenderConfig::preset(style).ok_or_else(|| format!("gaya caption tidak dikenal: {style}"))
 }
 
 fn effective(cli: &CliArgs, o: &StartOptions) -> Result<CliArgs, String> {
@@ -78,11 +86,12 @@ pub fn build_opts(args: &CliArgs, models_dir: &std::path::Path) -> Result<Pipeli
 #[tauri::command]
 pub async fn start_session(app: tauri::AppHandle, options: Option<StartOptions>, state: State<'_, AppState>) -> Result<String, ErrorPayload> {
     let mut options = options.unwrap_or_default();
+    let render_config = render_config_for(options.style.as_deref()).map_err(invalid_options)?;
     if options.engine.as_deref() == Some(WEB_SPEECH) {
         // Requirement 18: Chrome does the recognition; this app captures no audio.
         options.engine = None;
         let args = effective(&state.cli, &options).map_err(invalid_options)?;
-        let (id, url) = state.manager.start_webspeech(&args, "id").map_err(|e| to_payload(&e))?;
+        let (id, url) = state.manager.start_webspeech(&args, "id", render_config).map_err(|e| to_payload(&e))?;
         if let Err(e) = crate::webspeech::open_in_chrome(&url) {
             state.manager.hub.publish(crate::events::schema::SubtitlePayload::Error(to_payload(&e)));
         }
@@ -99,6 +108,7 @@ pub async fn start_session(app: tauri::AppHandle, options: Option<StartOptions>,
     .map_err(|e| to_payload(&AppError::InferenceFailed { segment_id: 0 }).with_message(e.to_string()))?
     .map_err(|e| to_payload(&e))?;
     let mut built = built;
+    built.render_config = render_config;
     // The panel listens for this event. Levels are numbers only and go to this app's own windows.
     built.on_level = Some(std::sync::Arc::new(move |db| {
         let _ = tauri::Emitter::emit(&app, "audio-level", db);
@@ -177,7 +187,7 @@ mod tests {
     #[test]
     fn options_override_flags_and_reject_unknown_values() {
         let cli = CliArgs::default();
-        let a = effective(&cli, &StartOptions { source: Some("system".into()), engine: Some("sherpa".into()), model: Some("m".into()), mic: Some("Hollyland".into()) }).unwrap();
+        let a = effective(&cli, &StartOptions { source: Some("system".into()), engine: Some("sherpa".into()), model: Some("m".into()), mic: Some("Hollyland".into()), style: None }).unwrap();
         assert_eq!((a.source, a.engine), (SourceChoice::System, EngineKind::Sherpa));
         assert_eq!(a.model.as_deref(), Some(std::path::Path::new("m")));
         assert_eq!(a.mic.as_deref(), Some("Hollyland"));
@@ -185,6 +195,13 @@ mod tests {
         assert_eq!(reset.mic, None, "an empty name goes back to the system default");
         assert_eq!(effective(&cli, &StartOptions::default()).unwrap(), cli);
         assert!(effective(&cli, &StartOptions { source: Some("radio".into()), ..Default::default() }).is_err());
+    }
+
+    #[test]
+    fn caption_style_picks_its_preset() {
+        assert_eq!(render_config_for(None).unwrap().style, "card");
+        assert_eq!(render_config_for(Some("pop")).unwrap().style, "pop");
+        assert!(render_config_for(Some("neon")).is_err());
     }
 
     #[test]

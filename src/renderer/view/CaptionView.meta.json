@@ -8,7 +8,7 @@
   "whenNotToUse": [
     "Showing transcript text in the control panel: it needs a scrollable list, not animated words",
     "Handling events or time: feed a CaptionStage, which owns the AnimationEngine and its clock",
-    "Changing the font weight in CSS only: change CAPTION_FONT_WEIGHT so the engine measures what is drawn"
+    "Changing the font weight in CSS only: change captionFontWeight() so the engine measures what is drawn"
   ],
   "limits": {
     "maxActiveWords": 200,

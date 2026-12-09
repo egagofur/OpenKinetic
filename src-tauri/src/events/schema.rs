@@ -116,12 +116,32 @@ pub struct RenderConfig {
     pub font_family: String,
     pub font_size_px: u32,
     pub line_height: f32,
+    /// How the caption looks: "card" (dark card, words scroll) or "pop" (pages of two centred lines, the newest
+    /// word on an orange pill). Older presets without the field get "card".
+    #[serde(default = "default_style")]
+    pub style: String,
 }
+
+fn default_style() -> String {
+    STYLE_CARD.into()
+}
+
+pub const STYLE_CARD: &str = "card";
+pub const STYLE_POP: &str = "pop";
 
 impl RenderConfig {
     /// The built-in preset (`presets/default.json`).
     pub fn default_preset() -> Self {
         serde_json::from_str(include_str!("../../../presets/default.json")).expect("presets/default.json is valid")
+    }
+
+    /// The built-in preset for a caption style, or `None` for an unknown style.
+    pub fn preset(style: &str) -> Option<Self> {
+        match style {
+            STYLE_CARD => Some(Self::default_preset()),
+            STYLE_POP => Some(serde_json::from_str(include_str!("../../../presets/pop.json")).expect("presets/pop.json is valid")),
+            _ => None,
+        }
     }
 }
 
@@ -165,6 +185,19 @@ mod tests {
             (150, 100, 300, 6000, 200)
         );
         assert_eq!((cfg.tentative_opacity, cfg.committed_opacity), (0.7, 1.0));
+    }
+
+    #[test]
+    fn every_style_has_a_preset_with_the_same_timing() {
+        let card = RenderConfig::preset(STYLE_CARD).unwrap();
+        let pop = RenderConfig::preset(STYLE_POP).unwrap();
+        assert_eq!((card.style.as_str(), pop.style.as_str()), (STYLE_CARD, STYLE_POP));
+        assert_eq!((pop.enter_ms, pop.crossfade_ms, pop.exit_ms, pop.display_ms), (card.enter_ms, card.crossfade_ms, card.exit_ms, card.display_ms));
+        // Two lines of pop captions fit the stage.
+        assert_eq!((pop.max_height_px as f32 / (pop.font_size_px as f32 * pop.line_height)).floor(), 2.0);
+        assert!(RenderConfig::preset("neon").is_none());
+        let old: RenderConfig = serde_json::from_str(&include_str!("../../../presets/default.json").replace(",\n  \"style\": \"card\"", "")).unwrap();
+        assert_eq!(old.style, STYLE_CARD);
     }
 
     fn arb_payload() -> impl Strategy<Value = SubtitlePayload> {

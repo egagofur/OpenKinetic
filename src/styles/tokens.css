@@ -39,6 +39,11 @@
   --black-15: #00000026;
   --clear: #00000000;
   --gray-900-94: #1c1c1ff0;
+  --white-100: #ffffff;
+  --orange-pop: #e89446;
+  --orange-pop-50: #e8944680;
+  --ink-pop: #0e0a0b;
+  --black-45: #00000073;
   /* Category hues (IconTile) */
   --hue-blue: #2f7cf6;
   --hue-green: #28b14a;
@@ -165,6 +170,13 @@
   --caption-pad-x: var(--space-6);
   --caption-pad-y: var(--space-5);
   --caption-font: var(--font-system);
+  /* Pop style: sampled from the reference video (camera white balance corrected). */
+  --pop-text: var(--white-100);
+  --pop-pill: var(--orange-pop);
+  --pop-pill-text: var(--ink-pop);
+  --pop-glow: var(--orange-pop-50);
+  --pop-shadow: var(--black-45);
+  --pop-pad: var(--space-4);
 
   /* Motion tokens. Caption durations mirror RenderConfig (presets/default.json). */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);

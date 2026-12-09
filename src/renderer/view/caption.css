@@ -93,9 +93,64 @@ body,
   opacity: var(--ok-old-opacity, 0);
 }
 
+/* Pop style: no card. White heavy words in pages of two centred lines; the newest word sits on an orange
+   pill with a soft glow. The pill moves to a new word at once; the new word rises in from below. */
+.ok-card[data-style="pop"] {
+  padding: var(--pop-pad);
+}
+
+.ok-card[data-style="pop"]::before {
+  display: none;
+}
+
+.ok-card[data-style="pop"] .ok-stage {
+  color: var(--pop-text);
+  text-shadow: 0 0.04em 0.25em var(--pop-shadow);
+}
+
+.ok-card[data-style="pop"] .ok-word::before {
+  inset: 0.12em -0.34em;
+  border-radius: 0.22em;
+  background: var(--pop-pill);
+  box-shadow: 0 0.3em 1.2em var(--pop-glow);
+  transition: none;
+}
+
+.ok-card[data-style="pop"] .ok-glyphs {
+  transform: none;
+  animation: ok-pop-in var(--dur-enter) var(--ease-out);
+}
+
+.ok-card[data-style="pop"] .ok-word[data-active="true"] .ok-glyphs {
+  color: var(--pop-pill-text);
+  text-shadow: none;
+}
+
+.ok-card[data-style="pop"] .ok-word[data-active="true"]::before {
+  animation: ok-pop-in var(--dur-enter) var(--ease-out);
+}
+
+@keyframes ok-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.35em) scale(0.8);
+  }
+}
+
+@keyframes ok-pop-fade {
+  from {
+    opacity: 0;
+  }
+}
+
 /* Reduced motion: opacity still fades, but nothing scales or travels. Words jump to their place. */
 @media (prefers-reduced-motion: reduce) {
   .ok-glyphs {
     transform: none;
+  }
+
+  .ok-card[data-style="pop"] .ok-glyphs,
+  .ok-card[data-style="pop"] .ok-word[data-active="true"]::before {
+    animation-name: ok-pop-fade;
   }
 }

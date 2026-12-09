@@ -7,7 +7,7 @@ import { CaptionStage } from "@/features/caption/CaptionStage";
 import type { RenderConfig, SubtitleEnvelope } from "@/types/subtitle-event";
 import { AnimationDriver, type Scheduler } from "../driver";
 import { ManualClock } from "../engine/clock";
-import { CAPTION_FONT_WEIGHT } from "../engine/font";
+import { captionFontWeight } from "../engine/font";
 import { AnimationEngine } from "../engine/engine";
 import type { RenderFrame } from "../engine/types";
 import type { SubtitleSource } from "../sources/types";
@@ -67,14 +67,13 @@ describe("CaptionView", () => {
     expect(document.querySelector(".ok-card")).toHaveAttribute("data-empty", "true");
     const css = readFileSync(path.resolve(import.meta.dirname, "caption.css"), "utf8");
     expect(css).toMatch(/\.ok-card\[data-empty="true"\]::before\s*\{[^}]*opacity:\s*0/);
-    expect(css).not.toContain("text-shadow");
   });
 
   it("measures and draws with the same font weight", () => {
     render(<CaptionView frame={frame()} config={config} />);
-    expect(screen.getByTestId("caption-stage").style.fontWeight).toBe(String(CAPTION_FONT_WEIGHT));
+    expect(screen.getByTestId("caption-stage").style.fontWeight).toBe(String(captionFontWeight(config.style)));
     const engine = readFileSync(path.resolve(import.meta.dirname, "../engine/engine.ts"), "utf8");
-    expect(engine).toContain("`${CAPTION_FONT_WEIGHT} ${this.config.font_size_px}px ${this.config.font_family}`");
+    expect(engine).toContain("`${captionFontWeight(this.config.style)} ${this.config.font_size_px}px ${this.config.font_family}`");
   });
 
   it("body_background_is_transparent", () => {

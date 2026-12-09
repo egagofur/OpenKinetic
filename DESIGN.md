@@ -69,7 +69,23 @@ Reduced motion keeps the fade and drops the movement.
   so word wrap matches what is shown. No letter spacing on caption words, because the canvas measure ignores it.
 - Word timing (150 / 100 / 300 ms) comes from Requirement 10 and is exempt from the frequency gate (D16).
 
-## 6. Not adopted from OpenShortcuts
+## 6. Caption style "pop" (orange highlight)
+
+Picked in the panel ("tampilkan sebagai [sorotan oranye]"), preset `presets/pop.json`. Measured from the
+reference video `ref/WhatsApp Video 2026-12-09 at 13.43.47.mp4` (filmed screen, colors corrected for the
+camera's white point):
+
+| Property | Value |
+|---|---|
+| Text | white, system font 700, 58 px, line pitch 1.78, word gap 0.86 em, no card |
+| Lines | at most two, each centred; the word that would open a third line starts a new page and the old page leaves at once |
+| Highlight | the newest word: pill `--pop-pill` (#E89446), text `--pop-pill-text` (#0E0A0B), radius 0.22 em, padding 0.34 em, glow below |
+| Motion | the new word rises in (translateY 0.35 em, scale 0.8 → rest, 150 ms ease-out); the pill moves to it instantly; lines re-centre with a 200 ms spring |
+| End | the whole page fades (300 ms) 6 s after its last word was committed |
+
+A faint dark text shadow is added for legibility on bright video; it is invisible on a dark background.
+
+## 7. Not adopted from OpenShortcuts
 
 - The 76 px side Rail and the TabBar: the panel is a single 440 px window with one screen.
 - Haptics and spring navigation: desktop web has neither.

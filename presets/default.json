@@ -10,5 +10,6 @@
   "max_height_px": 120,
   "font_family": "system-ui",
   "font_size_px": 48,
-  "line_height": 1.25
+  "line_height": 1.25,
+  "style": "card"
 }

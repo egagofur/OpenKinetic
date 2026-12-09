@@ -1,7 +1,7 @@
 import type { RenderConfig, SnapshotWord, WordPayload } from "@/types/subtitle-event";
 import { clamp01, easeOut, lerp } from "./easing";
-import { CAPTION_FONT_WEIGHT } from "./font";
-import { layoutWords } from "./layout";
+import { captionFontWeight, POP_GAP_EM } from "./font";
+import { layoutPages, layoutWords } from "./layout";
 import type { EngineOptions, RenderFrame, RenderWord, TickResult, WordPhase } from "./types";
 
 /** One 60 fps frame, rounded up (Requirement 10.6). */
@@ -47,7 +47,12 @@ export class AnimationEngine {
   }
 
   private font(): string {
-    return `${CAPTION_FONT_WEIGHT} ${this.config.font_size_px}px ${this.config.font_family}`;
+    return `${captionFontWeight(this.config.style)} ${this.config.font_size_px}px ${this.config.font_family}`;
+  }
+
+  /** The "pop" style shows pages of the newest words instead of a scrolling block. */
+  private get pop(): boolean {
+    return this.config.style === "pop";
   }
 
   private ordered(): WordState[] {
@@ -97,6 +102,12 @@ export class AnimationEngine {
       }
       case "remove": {
         if (!existing) return this.unknown("remove", id);
+        if (this.pop) {
+          // Pop pages cut, they do not fade: a word the recognizer took back simply goes.
+          this.words.delete(id);
+          this.layoutCache = null;
+          return;
+        }
         if (existing.exitStart === undefined) {
           existing.opacityAtExit = this.opacityOf(existing, now);
           existing.exitStart = now;
@@ -190,8 +201,9 @@ export class AnimationEngine {
   /** Starts the exit of committed words whose display time is over, and removes finished exits. */
   private advanceLifecycle(now: number): void {
     const c = this.config;
+    if (this.pop) this.expirePage(now);
     for (const [id, w] of this.words) {
-      if (w.exitStart === undefined && w.committedAt !== undefined && now - w.committedAt >= c.display_ms) {
+      if (!this.pop && w.exitStart === undefined && w.committedAt !== undefined && now - w.committedAt >= c.display_ms) {
         w.exitStart = w.committedAt + c.display_ms;
         w.opacityAtExit = c.committed_opacity;
       }
@@ -202,10 +214,49 @@ export class AnimationEngine {
     }
   }
 
+  /** Time the page has been complete, or null while a word is still tentative. */
+  private pageDoneAt(): number | null {
+    let latest = -Infinity;
+    for (const w of this.words.values()) {
+      if (w.exitStart !== undefined) continue;
+      if (w.committedAt === undefined) return null;
+      latest = Math.max(latest, w.committedAt);
+    }
+    return Number.isFinite(latest) ? latest : null;
+  }
+
+  /** Pop: the whole page fades together `display_ms` after its last word was committed. */
+  private expirePage(now: number): void {
+    const done = this.pageDoneAt();
+    if (done === null || now - done < this.config.display_ms) return;
+    for (const w of this.words.values()) {
+      if (w.exitStart !== undefined) continue;
+      w.exitStart = done + this.config.display_ms;
+      w.opacityAtExit = this.config.committed_opacity;
+    }
+  }
+
   private layout(): Map<string, { x: number; y: number }> {
     if (!this.layoutCache) {
       const c = this.config;
       const ordered = this.ordered();
+      if (this.pop) {
+        const lineHeight = c.font_size_px * c.line_height;
+        const page = layoutPages(
+          ordered.map((w) => ({ id: idOf(w.segment, w.index), text: w.text })),
+          this.o.measurer,
+          this.font(),
+          c.max_width_px,
+          lineHeight,
+          Math.floor(c.max_height_px / lineHeight),
+          c.font_size_px * POP_GAP_EM,
+        );
+        // Committed words of earlier pages are done; tentative ones stay so later events still find them.
+        for (const w of ordered.slice(0, page.pageStart)) if (w.committedAt !== undefined) this.words.delete(idOf(w.segment, w.index));
+        this.layoutCache = page.positions;
+        this.scrollY = 0;
+        return this.layoutCache;
+      }
       const result = layoutWords(
         ordered.map((w) => ({ id: idOf(w.segment, w.index), text: w.text })),
         this.o.measurer,
@@ -232,13 +283,15 @@ export class AnimationEngine {
     const words: RenderWord[] = [];
     for (const w of this.ordered()) {
       const id = idOf(w.segment, w.index);
-      const pos = positions.get(id) ?? { x: 0, y: 0 };
+      const placed = positions.get(id);
+      if (!placed && this.pop) continue; // on an earlier page
+      const pos = placed ?? { x: 0, y: 0 };
       const entering = now - w.addedAt < c.enter_ms;
       const committing = w.committedAt !== undefined && now - w.committedAt < c.crossfade_ms;
       const crossfading = w.replacedAt !== undefined && now - w.replacedAt < c.crossfade_ms;
       const exiting = w.exitStart !== undefined;
       if (entering || committing || crossfading || exiting) animating = true;
-      if (!exiting && w.committedAt !== undefined) nextExpiry = Math.min(nextExpiry, w.committedAt + c.display_ms - now);
+      if (!this.pop && !exiting && w.committedAt !== undefined) nextExpiry = Math.min(nextExpiry, w.committedAt + c.display_ms - now);
 
       const phase: WordPhase = exiting ? "exiting" : entering ? "entering" : w.committedAt !== undefined ? "committed" : "tentative";
       const word: RenderWord = {
@@ -256,6 +309,10 @@ export class AnimationEngine {
       words.push(word);
     }
 
+    if (this.pop) {
+      const done = this.pageDoneAt();
+      if (done !== null) nextExpiry = Math.min(nextExpiry, done + c.display_ms - now);
+    }
     const frame: RenderFrame = { t: now, words, scrollY: this.scrollY };
     const nextWakeMs = animating ? FRAME_MS : Number.isFinite(nextExpiry) ? Math.max(1, Math.ceil(nextExpiry)) : null;
     return { frame, nextWakeMs };
