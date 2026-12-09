@@ -21,7 +21,13 @@ const ENGINES = [
   { value: "whisper", label: "Whisper.cpp (offline)" },
 ];
 
-const STYLES = TEMPLATES.map((t) => ({ value: t.id, label: t.label, group: GROUP_LABELS[t.group] }));
+/** Overlay styles: every template but the live-stream ones, which belong to OBS. */
+const STYLES = TEMPLATES.filter((t) => t.group !== "live").map((t) => ({ value: t.id, label: t.label, group: GROUP_LABELS[t.group] }));
+/** OBS styles: the AEL live-stream templates, or the overlay's own style. */
+const OBS_STYLES = [
+  ...TEMPLATES.filter((t) => t.group === "live").map((t) => ({ value: t.id, label: t.label })),
+  { value: "same", label: "sama seperti overlay" },
+];
 
 /** Speech sits around -40 dBFS on a healthy microphone; below this the signal is probably not reaching us. */
 const QUIET_DBFS = -60;
@@ -43,6 +49,7 @@ export function ControlPanel({ api = tauriSessionApi }: { api?: SessionApi }) {
   const [mics, setMics] = useState<DeviceInfo[]>([]);
   const [mic, setMic] = useState("");
   const [style, setStyle] = useState<string>("pop");
+  const [obsStyle, setObsStyle] = useState<string>("ael-run");
   const [speechUrl, setSpeechUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -143,7 +150,7 @@ export function ControlPanel({ api = tauriSessionApi }: { api?: SessionApi }) {
         {online && (
           <p className="text-small text-ink2">
             Mode online: Google Chrome yang mendengarkan dan mengirim suara ke layanan Google untuk dikenali. Butuh internet, dan mikrofon dipilih di Chrome. Whisper
-            dan Sherpa bekerja sepenuhnya di perangkat ini.
+            bekerja sepenuhnya di perangkat ini.
           </p>
         )}
         {running ? (
@@ -151,7 +158,7 @@ export function ControlPanel({ api = tauriSessionApi }: { api?: SessionApi }) {
             Berhenti
           </Button>
         ) : (
-          <Button variant="primary" onClick={() => void start(online ? { source: "mic", engine, mic: "", style } : { source, engine, mic: source === "mic" ? mic : "", style })} disabled={busy}>
+          <Button variant="primary" onClick={() => void start(online ? { source: "mic", engine, mic: "", style, obsStyle } : { source, engine, mic: source === "mic" ? mic : "", style, obsStyle })} disabled={busy}>
             Mulai
           </Button>
         )}
@@ -218,15 +225,20 @@ export function ControlPanel({ api = tauriSessionApi }: { api?: SessionApi }) {
       )}
 
       {obsUrl && (
-        <Card enter={3} className="flex-row items-center">
-          <IconTile icon={MonitorPlay} tint="purple" />
-          <div className="flex min-w-0 flex-1 flex-col">
-            <p className="text-label">Browser Source OBS</p>
-            <code className="font-mono text-small break-all text-ink2">{obsUrl}</code>
+        <Card enter={3} className="gap-3">
+          <div className="flex items-center gap-3">
+            <IconTile icon={MonitorPlay} tint="purple" />
+            <div className="flex min-w-0 flex-1 flex-col">
+              <p className="text-label">Browser Source OBS</p>
+              <code className="font-mono text-small break-all text-ink2">{obsUrl}</code>
+            </div>
+            <Button variant="quiet" size="sm" onClick={copyObs}>
+              {copied ? "Disalin" : "Salin"}
+            </Button>
           </div>
-          <Button variant="quiet" size="sm" onClick={copyObs}>
-            {copied ? "Disalin" : "Salin"}
-          </Button>
+          <p className="text-action leading-9">
+            Di OBS tampil sebagai <TokenPill label="Gaya caption OBS" value={obsStyle} options={OBS_STYLES} disabled={locked} onChange={setObsStyle} />.
+          </p>
         </Card>
       )}
     </main>

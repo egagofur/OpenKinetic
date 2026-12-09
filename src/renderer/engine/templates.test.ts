@@ -35,7 +35,7 @@ describe("caption templates", () => {
     const ids = TEMPLATES.map((t) => t.id);
     expect(new Set(ids).size).toBe(ids.length);
     const rust = readFileSync(path.join(root, "src-tauri/src/events/schema.rs"), "utf8");
-    for (const id of ids.filter((i) => i !== "card" && i !== "pop")) expect(rust, id).toContain(`("${id}", include_str!("../../../presets/${id}.json"))`);
+    for (const id of ids.filter((i) => i !== "card")) expect(rust, id).toContain(`include_str!("../../../presets/${id}.json"))`);
   });
 
   it("unknown styles fall back to the card", () => {

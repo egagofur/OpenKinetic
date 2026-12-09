@@ -1,5 +1,23 @@
 /* Overlay and OBS entries import this file instead of index.css, so nothing paints behind the card
    (Requirement 12.4). Every color, font and duration comes from tokens.css. */
+/* DM Mono (SIL OFL 1.1, src/assets/fonts/OFL.txt), bundled so the AEL templates look right offline. "block"
+   keeps the fallback from flashing; CaptionStage measures again once the font is in. */
+@font-face {
+  font-family: "DM Mono";
+  src: url("../../assets/fonts/dm-mono-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "DM Mono";
+  src: url("../../assets/fonts/dm-mono-500.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: block;
+}
+
 html,
 body,
 #root {
@@ -10,8 +28,14 @@ body,
 /* The card sits centred at the bottom of the window or Browser Source. */
 #root {
   display: grid;
+  box-sizing: border-box;
   min-height: 100vh;
   place-items: end center;
+}
+
+/* OBS: keep the caption inside the bottom title-safe area (about 5 % of the frame) of a full-canvas source. */
+html[data-target="obs"] #root {
+  padding-bottom: 5vh;
 }
 
 /* The caption card: a dark rounded surface that keeps the words readable on any video,
@@ -454,10 +478,183 @@ body,
   animation: ok-swipe var(--dur-ui-enter) var(--ease-out);
 }
 
+/* AEL live-stream templates (after ael.egagofur.studio): DM Mono, ink, off-white and one orange, square corners.
+   A header ("LIVE · 01 / CAPTION" and a session timer) rides above the page in the chrome layer, which only
+   moves, so its labels never stretch. The stage keeps the shared 2.3 em of vertical room, shifted up to make
+   space for the header. */
+.ok-card[data-style^="ael-"] .ok-stage {
+  margin: 1.5em 1.8em 0.8em;
+}
+
+.ok-card[data-style^="ael-"] .ok-glyphs {
+  animation: ok-ael-in var(--dur-ael-in) var(--ease-ael);
+}
+
+.ok-chrome {
+  position: absolute;
+  pointer-events: none;
+  font-family: var(--font-ael);
+  font-size: 0.36em;
+  font-weight: 500;
+  font-style: normal;
+  line-height: 1.4;
+  letter-spacing: 0.08em;
+  margin-top: -2.7em;
+  text-shadow: none;
+}
+
+/* A page of one short word is narrower than the header; the panel and the header then keep a minimum width
+   (8 caption em, the header's own width at 0.36 em) so the timer never spills out of the panel. */
+.ok-card[data-style="ael-run"] .ok-plate,
+.ok-card[data-style="ael-receipt"] .ok-plate {
+  min-width: 8em;
+}
+
+.ok-card[data-style="ael-run"] .ok-chrome,
+.ok-card[data-style="ael-receipt"] .ok-chrome {
+  min-width: calc(8em / 0.36);
+}
+
+.ok-chrome-bar {
+  display: flex;
+  justify-content: space-between;
+  gap: 1em;
+  white-space: nowrap;
+  color: var(--ael-label);
+}
+
+.ok-chrome-dot {
+  display: inline-block;
+  width: 0.6em;
+  height: 0.6em;
+  border-radius: 50%;
+  background: var(--ael-accent);
+  vertical-align: 0.05em;
+  animation: ok-live-dot 1.6s var(--ease-ael-in-out) infinite;
+}
+
+.ok-chrome-time {
+  font-variant-numeric: tabular-nums;
+}
+
+.ok-chrome-slash {
+  color: var(--ael-accent);
+}
+
+/* Live run: the Workflow Studio panel. Ink panel, a hard orange block offset behind it, off-white words, the
+   newest word orange with a block caret. The panel does not re-animate per page; only words enter. */
+.ok-card[data-style="ael-run"] .ok-stage {
+  color: var(--ael-panel-text);
+  text-shadow: none;
+}
+
+.ok-card[data-style="ael-run"] .ok-plate {
+  margin: -1.3em -0.7em -0.45em;
+  padding: 1.3em 0.7em 0.45em;
+}
+
+.ok-card[data-style="ael-run"] .ok-plate-in {
+  background: var(--ael-panel);
+  box-shadow: 0.22em 0.22em 0 var(--ael-accent);
+}
+
+.ok-card[data-style="ael-run"] .ok-word[data-active="true"] .ok-glyphs {
+  color: var(--ael-accent);
+}
+
+.ok-card[data-style="ael-run"] .ok-word[data-active="true"] > .ok-glyphs:first-child::after {
+  content: "";
+  position: absolute;
+  left: 100%;
+  top: 0.22em;
+  bottom: 0.22em;
+  width: 0.5em;
+  margin-left: 0.14em;
+  background: var(--ael-accent);
+  animation: ok-caret 1s steps(1, end) infinite;
+}
+
+/* Receipt: the run receipt. Off-white paper with an ink border, a dashed rule under the header, ink words, the
+   newest word in the darker orange that reads on paper. */
+.ok-card[data-style="ael-receipt"] .ok-stage {
+  color: var(--ael-paper-text);
+  text-shadow: none;
+}
+
+.ok-card[data-style="ael-receipt"] .ok-plate {
+  margin: -1.55em -0.75em -0.5em;
+  padding: 1.55em 0.75em 0.5em;
+}
+
+.ok-card[data-style="ael-receipt"] .ok-plate-in {
+  background: var(--ael-paper);
+  border: 0.03em solid var(--ael-paper-text);
+}
+
+.ok-card[data-style="ael-receipt"] .ok-chrome {
+  margin-top: -3.3em;
+}
+
+.ok-card[data-style="ael-receipt"] .ok-chrome-bar {
+  color: var(--ael-paper-label);
+  border-bottom: max(1px, 0.1em) dashed var(--ael-rule);
+  padding-bottom: 0.6em;
+}
+
+.ok-card[data-style="ael-receipt"] .ok-word[data-active="true"] .ok-glyphs {
+  color: var(--ael-accent-on-paper);
+}
+
+/* Headline: the hero line ("trusted code."). No panel, large mono with tight tracking, the newest word orange,
+   and a small "/ LIVE" mark above the page. */
+.ok-card[data-style="ael-headline"] .ok-stage {
+  color: var(--ael-panel-text);
+  text-shadow: 0 0.03em 0.2em var(--tpl-shadow);
+}
+
+.ok-card[data-style="ael-headline"] .ok-chrome {
+  font-size: 0.28em;
+  margin-top: -2.2em;
+}
+
+.ok-card[data-style="ael-headline"] .ok-chrome-bar {
+  color: var(--ael-panel-text);
+  text-shadow: 0 0.06em 0.4em var(--tpl-shadow);
+}
+
+.ok-card[data-style="ael-headline"] .ok-glyphs {
+  animation-name: ok-ael-rise;
+  animation-duration: var(--dur-tpl-slow);
+}
+
+.ok-card[data-style="ael-headline"] .ok-word[data-active="true"] .ok-glyphs {
+  color: var(--ael-accent);
+}
+
 @keyframes ok-pop-in {
   from {
     opacity: 0.7;
     transform: translateY(1.2em) scale(1.25, 0.55);
+  }
+}
+
+@keyframes ok-ael-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.3em);
+  }
+}
+
+@keyframes ok-ael-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.5em);
+  }
+}
+
+@keyframes ok-live-dot {
+  50% {
+    opacity: 0.35;
   }
 }
 
@@ -655,5 +852,9 @@ body,
 
   .ok-card[data-style="tumpuk"] .ok-glyphs {
     transition: none;
+  }
+
+  .ok-chrome-dot {
+    animation: none;
   }
 }

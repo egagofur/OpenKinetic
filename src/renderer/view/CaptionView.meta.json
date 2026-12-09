@@ -15,14 +15,15 @@
     "Showing transcript text in the control panel: it needs a scrollable list, not animated words",
     "Handling events or time: feed a CaptionStage, which owns the AnimationEngine and its clock",
     "Changing weight, slant, tracking or case in CSS only: change the template in src/renderer/templates.ts so the engine measures what is drawn",
-    "Adding a template with colours or motion outside src/styles/tokens.css, or one that Rust does not list in STYLES (src-tauri/src/events/schema.rs)"
+    "Adding a template with colours or motion outside src/styles/tokens.css, or one that Rust does not list in STYLES (src-tauri/src/events/schema.rs)",
+    "Picking the OBS look in the view: CaptionStage with target=\"obs\" chooses obs_config from session_started"
   ],
   "limits": {
     "maxActiveWords": 200,
     "maxHighlightedWords": 1,
     "maxLines": 3,
     "cardRadius": "--caption-radius (26px)",
-    "templates": 14
+    "templates": 17
   },
   "example": "<CaptionView frame={frame} config={config} />"
 }

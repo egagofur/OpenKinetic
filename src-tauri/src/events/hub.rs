@@ -24,6 +24,8 @@ struct Session {
 
 pub struct EventHub {
     session: Mutex<Option<Session>>,
+    /// The OBS look for the next session (see `set_obs_config`).
+    obs_config: Mutex<Option<RenderConfig>>,
     tx: broadcast::Sender<Arc<SubtitleEnvelope>>,
     clock: Arc<dyn MonoClock>,
 }
@@ -32,7 +34,7 @@ impl EventHub {
     /// `capacity` is how many envelopes a slow client may fall behind before it is resynchronised.
     pub fn new(clock: Arc<dyn MonoClock>, capacity: usize) -> Arc<Self> {
         let (tx, _) = broadcast::channel(capacity.max(1));
-        Arc::new(Self { session: Mutex::new(None), tx, clock })
+        Arc::new(Self { session: Mutex::new(None), obs_config: Mutex::new(None), tx, clock })
     }
 
     fn lock(&self) -> MutexGuard<'_, Option<Session>> {
@@ -43,8 +45,15 @@ impl EventHub {
         SubtitleEnvelope { v: SCHEMA_VERSION, seq, session_id: s.id.clone(), t_ms: now_ms.saturating_sub(s.started_ms), payload }
     }
 
+    /// The look OBS Browser Sources get from the next `session_started`; `None` means the overlay's look.
+    /// Set it before the session starts; a running session keeps the look it started with.
+    pub fn set_obs_config(&self, config: Option<RenderConfig>) {
+        *self.obs_config.lock().unwrap_or_else(|e| e.into_inner()) = config;
+    }
+
     /// Starts a session with no memory of the previous one (Requirement 14.3) and publishes `session_started`.
     pub fn begin_session(&self, session_id: String, config: RenderConfig) -> SubtitleEnvelope {
+        let obs_config = self.obs_config.lock().unwrap_or_else(|e| e.into_inner()).clone();
         let now = self.clock.now_ms();
         let mut guard = self.lock();
         let store = SnapshotStore::new(&config);
@@ -52,7 +61,7 @@ impl EventHub {
             id: session_id,
             started_ms: now,
             seq: 1,
-            started: SubtitleEnvelope { v: SCHEMA_VERSION, seq: 1, session_id: String::new(), t_ms: 0, payload: SubtitlePayload::SessionStarted { config: config.clone() } },
+            started: SubtitleEnvelope { v: SCHEMA_VERSION, seq: 1, session_id: String::new(), t_ms: 0, payload: SubtitlePayload::SessionStarted { config: config.clone(), obs_config } },
             store,
         };
         s.started.session_id = s.id.clone();
@@ -301,6 +310,23 @@ mod tests {
 
     fn drain(sub: &mut Subscription) -> Vec<SubtitleEnvelope> {
         std::iter::from_fn(|| sub.try_recv()).collect()
+    }
+
+    #[test]
+    fn session_started_carries_the_obs_look_to_early_and_late_clients() {
+        let (h, _) = hub(8);
+        let obs = RenderConfig { style: "ael-run".into(), ..cfg() };
+        h.set_obs_config(Some(obs.clone()));
+        let started = h.begin_session("s".into(), cfg());
+        let SubtitlePayload::SessionStarted { obs_config, .. } = started.payload else { panic!("expected session_started") };
+        assert_eq!(obs_config.as_ref(), Some(&obs));
+        let mut late = h.subscribe();
+        let first = late.try_recv().unwrap();
+        assert!(matches!(first.payload, SubtitlePayload::SessionStarted { obs_config: Some(ref o), .. } if o == &obs));
+        // Without an OBS look the field is left out of the JSON, so older pages read it unchanged.
+        h.set_obs_config(None);
+        let plain = serde_json::to_value(h.begin_session("t".into(), cfg())).unwrap();
+        assert!(plain.get("obs_config").is_none());
     }
 
     #[test]

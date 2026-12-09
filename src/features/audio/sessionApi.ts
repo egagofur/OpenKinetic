@@ -11,6 +11,8 @@ export interface StartOptions {
   mic?: string;
   /** Caption template id from src/renderer/templates.ts. "pop" (orange pill on the newest word) is the default. */
   style?: string;
+  /** Caption template for OBS Browser Sources: an AEL template ("ael-run" by default) or "same" for the overlay's. */
+  obsStyle?: string;
 }
 
 export interface DeviceInfo {

@@ -12,7 +12,7 @@ import { TEMPLATES } from "../templates";
 import { AnimationEngine } from "../engine/engine";
 import type { RenderFrame } from "../engine/types";
 import type { SubtitleSource } from "../sources/types";
-import { CaptionView } from "./CaptionView";
+import { CaptionView, formatElapsed } from "./CaptionView";
 
 const config = preset as RenderConfig;
 
@@ -88,6 +88,27 @@ describe("CaptionView", () => {
       expect(stage.style.letterSpacing, t.id).toBe(t.trackingEm ? `${t.trackingEm}em` : "");
       unmount();
     }
+  });
+
+  it("the AEL templates draw a LIVE header with the session timer, and nothing else does", () => {
+    const words = [{ id: "1:0", text: "halo", x: 0, y: 0, opacity: 1, scale: 1, phase: "committed" as const }];
+    const box = { x: 0, y: 0, width: 100, height: 40 };
+    for (const t of TEMPLATES) {
+      const { container, unmount } = render(<CaptionView frame={{ t: 0, words, scrollY: 0, box }} config={{ ...config, style: t.id }} liveSince={performance.now() - 65_000} />);
+      const chrome = container.querySelector(".ok-chrome");
+      expect(chrome !== null, t.id).toBe(t.chrome !== undefined);
+      if (t.chrome) expect(chrome?.textContent, t.id).toContain("LIVE");
+      if (t.chrome === "run" || t.chrome === "receipt") expect(container.querySelector(".ok-chrome-time")?.textContent, t.id).toBe("00:01:05");
+      unmount();
+    }
+    const { container } = render(<CaptionView frame={{ t: 0, words, scrollY: 0, box }} config={{ ...config, style: "ael-run" }} />);
+    expect(container.querySelector(".ok-chrome-time"), "no timer outside a session").toBeNull();
+  });
+
+  it("formats the live timer as hh:mm:ss", () => {
+    expect(formatElapsed(0)).toBe("00:00:00");
+    expect(formatElapsed(3_723_999)).toBe("01:02:03");
+    expect(formatElapsed(-5)).toBe("00:00:00");
   });
 
   it("templates draw upper case when they measure upper case, and a plate only when they have one", () => {

@@ -23,7 +23,14 @@ pub struct SubtitleEnvelope {
 #[serde(tag = "type", rename_all = "snake_case")]
 #[ts(export)]
 pub enum SubtitlePayload {
-    SessionStarted { config: RenderConfig },
+    SessionStarted {
+        config: RenderConfig,
+        /// The look for OBS Browser Sources when it differs from the overlay's (the panel's "OBS style").
+        /// Absent means OBS draws `config` like the overlay.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        obs_config: Option<RenderConfig>,
+    },
     Word(WordPayload),
     Snapshot { words: Vec<SnapshotWord> },
     SessionStopped { reason: StopReason },
@@ -128,9 +135,11 @@ fn default_style() -> String {
 
 pub const STYLE_CARD: &str = "card";
 pub const STYLE_POP: &str = "pop";
+/// The default look for OBS Browser Sources: the AEL live-run panel.
+pub const STYLE_AEL_RUN: &str = "ael-run";
 
 /// Every caption style and its built-in preset. Keep in step with TEMPLATES in src/renderer/templates.ts.
-pub const STYLES: [(&str, &str); 14] = [
+pub const STYLES: [(&str, &str); 17] = [
     (STYLE_POP, include_str!("../../../presets/pop.json")),
     (STYLE_CARD, include_str!("../../../presets/default.json")),
     ("streaming", include_str!("../../../presets/streaming.json")),
@@ -145,6 +154,9 @@ pub const STYLES: [(&str, &str); 14] = [
     ("tumpuk", include_str!("../../../presets/tumpuk.json")),
     ("glitch", include_str!("../../../presets/glitch.json")),
     ("stabilo", include_str!("../../../presets/stabilo.json")),
+    (STYLE_AEL_RUN, include_str!("../../../presets/ael-run.json")),
+    ("ael-receipt", include_str!("../../../presets/ael-receipt.json")),
+    ("ael-headline", include_str!("../../../presets/ael-headline.json")),
 ];
 
 impl RenderConfig {

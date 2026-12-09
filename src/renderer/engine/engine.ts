@@ -194,6 +194,11 @@ export class AnimationEngine {
     this.reset();
   }
 
+  /** Lays the words out again with fresh measurements (after a font loads); keeps every word and its state. */
+  remeasure(): void {
+    this.layoutCache = null;
+  }
+
   reset(): void {
     this.words.clear();
     this.layoutCache = null;

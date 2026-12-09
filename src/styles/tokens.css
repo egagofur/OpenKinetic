@@ -67,6 +67,14 @@
   --gray-stack: #9aa3ad;
   --glitch-red: #ff2a55;
   --glitch-cyan: #2af0ff;
+  /* AEL (ael.egagofur.studio), for the live-stream templates */
+  --ael-ground-50: #fdfdfb;
+  --ael-ink-900: #111111;
+  --ael-gray-500: #6a6a6a;
+  --ael-gray-400: #8a8a8a;
+  --ael-line-200: #d9d9d5;
+  --ael-orange-500: #fc6404;
+  --ael-orange-600: #e35700;
   /* Category hues (IconTile) */
   --hue-blue: #2f7cf6;
   --hue-green: #28b14a;
@@ -233,6 +241,16 @@
   --stabilo-text: var(--white-100);
   --stabilo-marker: var(--yellow-hype);
   --stabilo-ink: var(--ink-hype);
+  --ael-panel: var(--ael-ink-900);
+  --ael-panel-text: var(--ael-ground-50);
+  --ael-label: var(--ael-gray-400);
+  --ael-paper: var(--ael-ground-50);
+  --ael-paper-text: var(--ael-ink-900);
+  --ael-paper-label: var(--ael-gray-500);
+  --ael-rule: var(--ael-line-200);
+  --ael-accent: var(--ael-orange-500);
+  --ael-accent-on-paper: var(--ael-orange-600);
+  --font-ael: "DM Mono", ui-monospace, Menlo, monospace;
 
   /* Motion tokens. Caption durations mirror RenderConfig (presets/default.json). */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -246,6 +264,10 @@
   --dur-tpl-slow: 600ms;
   --dur-tpl-bounce: 320ms;
   --dur-type-char: 28ms;
+  /* AEL's own easing (a fast start that settles long) and its word entry. */
+  --ease-ael: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-ael-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --dur-ael-in: 320ms;
   --ease-pop-spring: linear(0, 0.22 4%, 0.45 8%, 0.63 12.5%, 0.77 16.5%, 1.05 25%, 1.2 33.5%, 1.23 42%, 1.2 50%, 1.14 58%, 1.07 66.5%, 1.01 75%, 0.98 83.5%, 0.99 92%, 1);
   --dur-press: 150ms;
   --dur-hover: 150ms;

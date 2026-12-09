@@ -8,19 +8,49 @@ import { CaptionView } from "@/renderer/view/CaptionView";
 import { useAnimationLoop } from "@/hooks/useAnimationLoop";
 import { isSupportedEnvelope, type RenderConfig } from "@/types/subtitle-event";
 import { parsePreset } from "@/features/presets/presetSchema";
+import { captionFont } from "@/renderer/engine/font";
+import { templateOf } from "@/renderer/templates";
 
 const prefersReducedMotion = (): boolean =>
   typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** Connects a source to one AnimationEngine and draws it. Shared by the overlay window and the OBS page. */
-export function CaptionStage({ source, onError }: { source: SubtitleSource; onError?: (message: string) => void }) {
+/**
+ * Connects a source to one AnimationEngine and draws it. Shared by the overlay window and the OBS page.
+ * `target` "obs" draws the session's OBS look (`obs_config`) when the panel chose one, else the overlay's.
+ */
+export function CaptionStage({ source, onError, target = "overlay" }: { source: SubtitleSource; onError?: (message: string) => void; target?: "overlay" | "obs" }) {
   const [config, setConfig] = useState<RenderConfig>(() => parsePreset(preset));
+  /** performance.now() at which the session started, for the live timer; null between sessions. */
+  const [liveSince, setLiveSince] = useState<number | null>(null);
+  const measurer = useMemo(() => canvasMeasurer(), []);
   const engine = useMemo(
-    () => new AnimationEngine({ clock: performanceClock(), measurer: canvasMeasurer(), config, reducedMotion: prefersReducedMotion() }),
+    () => new AnimationEngine({ clock: performanceClock(), measurer, config, reducedMotion: prefersReducedMotion() }),
     // One engine for the lifetime of the stage; a new session reconfigures it instead of replacing it.
     [],
   );
   const { frame, wake } = useAnimationLoop(engine);
+
+  // A web font (DM Mono for the AEL templates) may still be loading when the first words are measured. Once it
+  // is in, measure again so wraps match the drawn glyphs.
+  useEffect(() => {
+    const fonts = typeof document !== "undefined" ? document.fonts : undefined;
+    if (!fonts?.load) return;
+    let live = true;
+    // The AEL header uses the 500 weight; load it too so the header does not wait blank on its first frame.
+    const loads = [fonts.load(captionFont(config.style, config.font_size_px, config.font_family))];
+    if (templateOf(config.style).chrome) loads.push(fonts.load(`500 ${config.font_size_px}px ${config.font_family}`));
+    Promise.all(loads)
+      .then(() => {
+        if (!live) return;
+        measurer.clear();
+        engine.remeasure();
+        wake();
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [config, measurer, engine, wake]);
 
   useEffect(() => {
     const stop = source.subscribe((env) => {
@@ -29,12 +59,18 @@ export function CaptionStage({ source, onError }: { source: SubtitleSource; onEr
         return;
       }
       switch (env.type) {
-        case "session_started":
-          engine.configure(env.config);
-          setConfig(env.config);
+        case "session_started": {
+          const look = target === "obs" && env.obs_config ? env.obs_config : env.config;
+          engine.configure(look);
+          setConfig(look);
+          setLiveSince(performance.now() - env.t_ms);
           break;
+        }
         case "snapshot":
           engine.applySnapshot(env.words);
+          // A client that joins mid-session gets the original session_started (t 0); the snapshot says how
+          // long the session has really been running.
+          setLiveSince(performance.now() - env.t_ms);
           break;
         case "word":
           engine.apply(env);
@@ -42,6 +78,7 @@ export function CaptionStage({ source, onError }: { source: SubtitleSource; onEr
         case "session_stopped":
           // Requirement 11.4: the text disappears with the session.
           engine.reset();
+          setLiveSince(null);
           break;
         default:
           return; // errors and unknown types are not for the caption (protocol rule 3)
@@ -49,7 +86,7 @@ export function CaptionStage({ source, onError }: { source: SubtitleSource; onEr
       wake();
     });
     return stop;
-  }, [source, engine, wake, onError]);
+  }, [source, engine, wake, onError, target]);
 
-  return <CaptionView frame={frame} config={config} />;
+  return <CaptionView frame={frame} config={config} liveSince={liveSince} />;
 }

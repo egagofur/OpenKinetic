@@ -28,8 +28,19 @@ pub struct StartOptions {
     pub engine: Option<String>,
     pub model: Option<String>,
     pub mic: Option<String>,
-    /// Caption style: "card" or "pop". Absent means "pop".
+    /// Caption style for the overlay window: one of `STYLES`. Absent means "pop".
     pub style: Option<String>,
+    /// Caption style for OBS Browser Sources. Absent means "ael-run"; "same" means the overlay's style.
+    pub obs_style: Option<String>,
+}
+
+/// The OBS look: `None` when OBS should draw the overlay's style.
+pub fn obs_config_for(obs_style: Option<&str>, style: &RenderConfig) -> Result<Option<RenderConfig>, String> {
+    let obs = obs_style.unwrap_or(crate::events::schema::STYLE_AEL_RUN);
+    if obs == "same" || obs == style.style {
+        return Ok(None);
+    }
+    RenderConfig::preset(obs).map(Some).ok_or_else(|| format!("gaya OBS tidak dikenal: {obs}"))
 }
 
 /// The render preset for the chosen caption style.
@@ -86,6 +97,8 @@ pub fn build_opts(args: &CliArgs, models_dir: &std::path::Path) -> Result<Pipeli
 pub async fn start_session(app: tauri::AppHandle, options: Option<StartOptions>, state: State<'_, AppState>) -> Result<String, ErrorPayload> {
     let mut options = options.unwrap_or_default();
     let render_config = render_config_for(options.style.as_deref()).map_err(invalid_options)?;
+    let obs_config = obs_config_for(options.obs_style.as_deref(), &render_config).map_err(invalid_options)?;
+    state.manager.hub.set_obs_config(obs_config);
     if options.engine.as_deref() == Some(WEB_SPEECH) {
         // Requirement 18: Chrome does the recognition; this app captures no audio.
         options.engine = None;
@@ -187,7 +200,7 @@ mod tests {
     #[test]
     fn options_override_flags_and_reject_unknown_values() {
         let cli = CliArgs::default();
-        let a = effective(&cli, &StartOptions { source: Some("system".into()), engine: Some("whisper".into()), model: Some("m".into()), mic: Some("Hollyland".into()), style: None }).unwrap();
+        let a = effective(&cli, &StartOptions { source: Some("system".into()), engine: Some("whisper".into()), model: Some("m".into()), mic: Some("Hollyland".into()), style: None, obs_style: None }).unwrap();
         assert_eq!((a.source, a.engine), (SourceChoice::System, EngineKind::Whisper));
         assert_eq!(a.model.as_deref(), Some(std::path::Path::new("m")));
         assert_eq!(a.mic.as_deref(), Some("Hollyland"));
@@ -204,6 +217,16 @@ mod tests {
         assert_eq!(render_config_for(Some("pop")).unwrap().style, "pop");
         assert!(render_config_for(Some("disko")).is_err());
         assert_eq!(render_config_for(Some("neon")).unwrap().style, "neon");
+    }
+
+    #[test]
+    fn obs_gets_the_ael_panel_unless_told_otherwise() {
+        let pop = render_config_for(None).unwrap();
+        assert_eq!(obs_config_for(None, &pop).unwrap().unwrap().style, "ael-run");
+        assert_eq!(obs_config_for(Some("ael-headline"), &pop).unwrap().unwrap().style, "ael-headline");
+        assert_eq!(obs_config_for(Some("same"), &pop).unwrap(), None);
+        assert_eq!(obs_config_for(Some("pop"), &pop).unwrap(), None, "the same style needs no second look");
+        assert!(obs_config_for(Some("disko"), &pop).is_err());
     }
 
     #[test]

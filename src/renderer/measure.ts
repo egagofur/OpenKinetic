@@ -1,7 +1,7 @@
 import type { TextMeasurer } from "./engine/types";
 
 /** Measures text with a canvas so word wrap uses the real font (design decision D1). */
-export function canvasMeasurer(): TextMeasurer {
+export function canvasMeasurer(): TextMeasurer & { clear(): void } {
   const canvas = document.createElement("canvas");
   const ctx = canvas.getContext("2d");
   const cache = new Map<string, number>();
@@ -20,6 +20,10 @@ export function canvasMeasurer(): TextMeasurer {
       if (cache.size > 5000) cache.clear();
       cache.set(key, w);
       return w;
+    },
+    /** Forget every width, e.g. after a web font finished loading and the fallback widths are stale. */
+    clear() {
+      cache.clear();
     },
   };
 }

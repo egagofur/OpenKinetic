@@ -105,8 +105,15 @@ Every style is a template in `src/renderer/templates.ts`: layout (`scroll` card,
 | Wow | tumpuk | 3 words stacked, newest white, older grey and smaller | newest drops in tipped back in 3D |
 | Wow | glitch | heavy capitals | newest shakes, red and cyan copies split |
 | Wow | stabilo | yellow marker behind the newest word | marker swipes in |
+| Live (AEL) | ael-run | ink panel with a hard orange block offset behind it, "LIVE · 01 / CAPTION" header and session timer, newest word orange with a block caret | words rise in (AEL ease) |
+| Live (AEL) | ael-receipt | off-white paper card with an ink border, header over a dashed rule, ink words, newest in dark orange | words rise in |
+| Live (AEL) | ael-headline | no panel, large DM Mono with tight tracking, newest word orange, a "/ LIVE" mark above | words rise slowly |
 
 Reduced motion: every template fades only; the caret stays steady and letters appear whole.
+
+### OBS style (live stream)
+
+OBS Browser Sources can look different from the overlay window. The panel's "Di OBS tampil sebagai" pill picks an AEL template (`ael-run` by default) or "sama seperti overlay". The choice travels as `obs_config` in `session_started`; the OBS page draws it, the overlay ignores it. The AEL templates follow ael.egagofur.studio: DM Mono (bundled in `src/assets/fonts`, SIL OFL), ink `--ael-ink-900`, off-white `--ael-ground-50`, one orange `--ael-orange-500` (`-600` on paper), square corners, numbered mono labels. They are only offered for OBS, so each picker stays within the TokenPill limit.
 
 ## 8. Not adopted from OpenShortcuts
 

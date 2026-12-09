@@ -4,7 +4,7 @@
  * Every id needs a preset in `presets/<id>.json` and an entry in `RenderConfig::preset` (Rust).
  */
 
-export type TemplateGroup = "dasar" | "formal" | "gimmick" | "wow";
+export type TemplateGroup = "dasar" | "formal" | "gimmick" | "wow" | "live";
 
 export interface CaptionTemplate {
   id: string;
@@ -37,6 +37,11 @@ export interface CaptionTemplate {
   plate?: boolean;
   /** Reveal each word letter by letter (terminal). */
   perChar?: boolean;
+  /**
+   * Live-stream chrome drawn with the page (the AEL templates, after ael.egagofur.studio): "run" a dark panel
+   * with a LIVE header and a timer, "receipt" a paper card with the same header, "headline" a "/ LIVE" mark.
+   */
+  chrome?: "run" | "receipt" | "headline";
 }
 
 const BASE = { align: "center", maxLines: 2, gapEm: 0.3, weight: 600, highlight: "none" } as const;
@@ -56,11 +61,14 @@ export const TEMPLATES: readonly CaptionTemplate[] = [
   { ...BASE, id: "tumpuk", label: "tumpuk 3D", group: "wow", layout: "rolling", maxLines: 3, weight: 900, uppercase: true, gapEm: 0, highlight: "newest" },
   { ...BASE, id: "glitch", label: "glitch", group: "wow", layout: "pages", weight: 900, uppercase: true, gapEm: 0.3, highlight: "newest" },
   { ...BASE, id: "stabilo", label: "stabilo", group: "wow", layout: "pages", weight: 700, gapEm: 0.42, highlight: "newest" },
+  { ...BASE, id: "ael-run", label: "AEL live run", group: "live", layout: "pages", align: "left", weight: 400, trackingEm: -0.02, gapEm: 0.5, highlight: "newest", plate: true, chrome: "run" },
+  { ...BASE, id: "ael-receipt", label: "AEL receipt", group: "live", layout: "pages", align: "left", weight: 400, trackingEm: -0.02, gapEm: 0.5, highlight: "newest", plate: true, chrome: "receipt" },
+  { ...BASE, id: "ael-headline", label: "AEL headline", group: "live", layout: "pages", weight: 400, trackingEm: -0.05, gapEm: 0.42, highlight: "newest", plate: true, chrome: "headline" },
 ];
 
 export const TEMPLATE_IDS: readonly string[] = TEMPLATES.map((t) => t.id);
 
-export const GROUP_LABELS: Record<TemplateGroup, string> = { dasar: "Dasar", formal: "Formal", gimmick: "Gimmick", wow: "Wow" };
+export const GROUP_LABELS: Record<TemplateGroup, string> = { dasar: "Dasar", formal: "Formal", gimmick: "Gimmick", wow: "Wow", live: "Live (AEL)" };
 
 /** The template for a style id. Unknown ids fall back to the dark card, the oldest style. */
 export function templateOf(style: string): CaptionTemplate {

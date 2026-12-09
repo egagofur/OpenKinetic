@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>AEL Live · Thanks for watching</title>
+    <link rel="stylesheet" href="ael.css" />
+  </head>
+  <body>
+    <div class="stage" style="width: 1920px; height: 1080px">
+      <div class="ground"></div>
+      <div class="page">
+        <div style="position: absolute; left: 120px; top: 104px" class="eyebrow rise"><span class="slash">/</span> 06 / Delivered</div>
+        <h1 class="hero rise" style="position: absolute; left: 112px; top: 176px; animation-delay: 80ms">Thanks for<br /><em>watching.</em></h1>
+        <p class="lede rise" style="position: absolute; left: 120px; top: 560px; width: 900px; margin: 0; animation-delay: 160ms">
+          See you on the next run. Follow along for the next build.
+        </p>
+        <div class="receipt rise" style="position: absolute; right: 160px; top: 230px; width: 620px; animation-delay: 240ms">
+          <div class="eyebrow" style="font-size: 18px; padding-bottom: 14px">Run receipt</div>
+          <div class="row"><span class="k">topic</span><span id="topic" style="text-align: right"></span></div>
+          <div class="row"><span class="k">date</span><span id="date"></span></div>
+          <div class="row"><span class="k">host</span><span id="host"></span></div>
+          <div class="row"><span class="k">follow</span><span id="handle"></span></div>
+          <div class="row"><span class="k">site</span><span id="site"></span></div>
+          <div class="stamp">✓ DELIVERED</div>
+        </div>
+        <div class="ball-wrap" style="--size: 240px; right: 450px; top: 760px">
+          <div class="ball"><i class="eye l"></i><i class="eye r"></i></div>
+          <div class="ball-shadow"></div>
+        </div>
+      </div>
+    </div>
+    <script src="config.js"></script>
+    <script>
+      const C = window.AEL_CONFIG || {};
+      const set = (id, v) => (document.getElementById(id).textContent = v || "");
+      set("topic", C.topic);
+      set("host", C.host);
+      set("handle", C.handle);
+      set("site", C.site);
+      set("date", new Date().toISOString().slice(0, 10));
+    </script>
+  </body>
+</html>

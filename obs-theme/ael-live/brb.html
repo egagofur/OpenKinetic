@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>AEL Live · Be right back</title>
+    <link rel="stylesheet" href="ael.css" />
+    <style>
+      .dark {
+        position: absolute;
+        inset: 0;
+        background-color: var(--ink);
+        background-image:
+          linear-gradient(#1a1a1a 1px, transparent 1px),
+          linear-gradient(90deg, #1a1a1a 1px, transparent 1px);
+        background-size: 48px 48px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" style="width: 1920px; height: 1080px">
+      <div class="dark"></div>
+      <div class="page">
+        <div style="position: absolute; left: 120px; top: 104px; color: var(--dim)" class="eyebrow rise"><span class="slash">/</span> 05 / Standby</div>
+        <h1 class="hero rise" style="position: absolute; left: 112px; top: 176px; color: var(--ground); animation-delay: 80ms">Be right<br /><em>back.</em></h1>
+        <div class="panel term rise" style="position: absolute; left: 120px; top: 600px; width: 1020px; background: #181818; animation-delay: 200ms">
+          <div><span class="p">$</span> ael pause --run live</div>
+          <div class="ok">✓ state saved · stream still running</div>
+          <div class="dim" id="host"></div>
+          <div><span class="p">›</span> waiting for the host<span class="caret"></span></div>
+        </div>
+        <div class="ball-wrap" style="--size: 380px; right: 240px; top: 300px">
+          <div class="ball"><i class="eye l"></i><i class="eye r"></i></div>
+          <div class="ball-shadow" style="background: radial-gradient(closest-side, rgba(0, 0, 0, 0.6), transparent)"></div>
+        </div>
+      </div>
+    </div>
+    <script src="config.js"></script>
+    <script>
+      const C = window.AEL_CONFIG || {};
+      document.getElementById("host").textContent = "# " + [C.host, C.topic].filter(Boolean).join(" · ");
+    </script>
+  </body>
+</html>

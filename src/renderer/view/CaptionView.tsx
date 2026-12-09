@@ -1,5 +1,5 @@
 import { motion, useReducedMotion } from "motion/react";
-import type { CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import type { RenderConfig } from "@/types/subtitle-event";
 import { captionFontWeight } from "../engine/font";
 import { displayText, templateOf, type CaptionTemplate } from "../templates";
@@ -12,6 +12,46 @@ const INSTANT = { duration: 0 } as const;
 const FAST = { type: "spring", duration: 0.2, bounce: 0 } as const;
 
 type Vars = CSSProperties & Record<`--${string}`, string | number>;
+
+/** hh:mm:ss since `since` (a performance.now() time), ticking once a second. */
+export function formatElapsed(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${two(Math.floor(total / 3600))}:${two(Math.floor(total / 60) % 60)}:${two(total % 60)}`;
+}
+
+function LiveClock({ since }: { since: number }) {
+  const [now, setNow] = useState(() => performance.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(performance.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  return <span className="ok-chrome-time">{formatElapsed(now - since)}</span>;
+}
+
+/**
+ * The live-stream chrome of the AEL templates. Fixed English labels, as on ael.egagofur.studio; the timer runs
+ * from the start of the session and is absent outside one.
+ */
+function Chrome({ kind, liveSince }: { kind: NonNullable<CaptionTemplate["chrome"]>; liveSince: number | null }) {
+  if (kind === "headline") {
+    return (
+      <div className="ok-chrome-bar">
+        <span>
+          <span className="ok-chrome-slash">/</span> LIVE
+        </span>
+      </div>
+    );
+  }
+  return (
+    <div className="ok-chrome-bar">
+      <span>
+        <span className="ok-chrome-dot" /> LIVE <span className="ok-chrome-sep">·</span> {kind === "run" ? "01 / CAPTION" : "CAPTION"}
+      </span>
+      {liveSince !== null && <LiveClock since={liveSince} />}
+    </div>
+  );
+}
 
 /** Letters as spans with their index, so the terminal template can type them in one after another. */
 function Letters({ text }: { text: string }) {
@@ -83,7 +123,7 @@ export function activeWordId(words: RenderWord[], style = "card"): string | null
  * and the newest word highlighted when the template says so. Positions spring towards the
  * engine's layout; opacity and scale come straight from the frame. The card fades out when no word is left.
  */
-export function CaptionView({ frame, config }: { frame: RenderFrame; config: RenderConfig }) {
+export function CaptionView({ frame, config, liveSince = null }: { frame: RenderFrame; config: RenderConfig; liveSince?: number | null }) {
   const reduce = useReducedMotion() ?? false;
   const template = templateOf(config.style);
   const active = activeWordId(frame.words, config.style);
@@ -99,6 +139,8 @@ export function CaptionView({ frame, config }: { frame: RenderFrame; config: Ren
   };
   const box = template.plate ? frame.box : null;
   const plate: CSSProperties | undefined = box ? { left: box.x, top: box.y, width: box.width, height: box.height } : undefined;
+  // The chrome only moves (layout="position"), so its labels never stretch while the plate resizes.
+  const chrome: CSSProperties | undefined = box && template.chrome ? { left: box.x, top: box.y, width: box.width } : undefined;
   // A new page gets a new inner plate, so its entry animation plays once per page.
   const pageKey = frame.words[0]?.id ?? "";
   return (
@@ -108,6 +150,11 @@ export function CaptionView({ frame, config }: { frame: RenderFrame; config: Ren
           {plate && (
             <motion.div className="ok-plate" layout style={plate} transition={reduce ? INSTANT : FAST} aria-hidden="true">
               <div key={pageKey} className="ok-plate-in" />
+            </motion.div>
+          )}
+          {chrome && template.chrome && (
+            <motion.div className="ok-chrome" layout="position" style={chrome} transition={reduce ? INSTANT : FAST} aria-hidden="true">
+              <Chrome kind={template.chrome} liveSince={liveSince} />
             </motion.div>
           )}
           {frame.words.map((w) => (

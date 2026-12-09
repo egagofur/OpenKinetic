@@ -5,4 +5,9 @@ import type { SnapshotWord } from "./SnapshotWord";
 import type { StopReason } from "./StopReason";
 import type { WordPayload } from "./WordPayload";
 
-export type SubtitlePayload = { "type": "session_started", config: RenderConfig, } | { "type": "word" } & WordPayload | { "type": "snapshot", words: Array<SnapshotWord>, } | { "type": "session_stopped", reason: StopReason, } | { "type": "error" } & ErrorPayload;
+export type SubtitlePayload = { "type": "session_started", config: RenderConfig, 
+/**
+ * The look for OBS Browser Sources when it differs from the overlay's (the panel's "OBS style").
+ * Absent means OBS draws `config` like the overlay.
+ */
+obs_config?: RenderConfig, } | { "type": "word" } & WordPayload | { "type": "snapshot", words: Array<SnapshotWord>, } | { "type": "session_stopped", reason: StopReason, } | { "type": "error" } & ErrorPayload;
