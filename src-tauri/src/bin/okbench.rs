@@ -1,6 +1,6 @@
 //! `okbench`: compares the STT backends on a dataset (Requirement 8).
 //!
-//! okbench --dataset <dir> [--whisper <model.bin>] [--sherpa <model-dir>] [--lang id] [--no-trim] [--out <dir>]
+//! okbench --dataset <dir> [--whisper <model.bin>] [--sherpa <model-dir>] [--lang id] [--no-trim] [--beam N] [--prompt TEXT] [--context] [--out <dir>]
 
 use std::path::PathBuf;
 
@@ -17,6 +17,7 @@ fn main() {
     let (mut dataset, mut whisper, mut sherpa, mut out) = (None, None, None, PathBuf::from("."));
     let mut lang = "id".to_string();
     let mut no_trim = false;
+    let mut decode = openkinetic_lib::speech::whisper::DecodeOptions::default();
     while let Some(a) = args.next() {
         let mut next = || args.next().unwrap_or_else(|| usage());
         match a.as_str() {
@@ -25,6 +26,9 @@ fn main() {
             "--sherpa" => sherpa = Some(PathBuf::from(next())),
             "--lang" => lang = next(),
             "--no-trim" => no_trim = true,
+            "--beam" => decode.final_beam = next().parse().unwrap_or_else(|_| usage()),
+            "--prompt" => decode.base_prompt = next(),
+            "--context" => decode.carry_context = true,
             "--out" => out = PathBuf::from(next()),
             _ => usage(),
         }
@@ -40,7 +44,13 @@ fn main() {
             let mut cfg = EngineConfig::new(kind, model);
             cfg.language = lang.clone();
             cfg.trim_encoder = !no_trim;
-            specs.push(EngineSpec::from_config(name, &cfg));
+            if kind == EngineKind::Whisper {
+                let engine = openkinetic_lib::speech::whisper::new_backend_with(&cfg, decode.clone())
+                    .map(|e| Box::new(e) as Box<dyn openkinetic_lib::speech::SpeechEngine>);
+                specs.push(EngineSpec { name: name.into(), model: cfg.model_path.clone(), engine });
+            } else {
+                specs.push(EngineSpec::from_config(name, &cfg));
+            }
         }
     }
     let report = run_benchmark(&dataset, &lang, specs, &RealClock::new());

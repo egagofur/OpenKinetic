@@ -88,3 +88,18 @@ Kesimpulan sementara:
 - Untuk **Indonesia bercampur istilah Inggris** (pemakaian kita), fine-tune Common Voice justru memburuk (12,5% menjadi 36,7%) dan Omnilingual menuliskan istilah Inggris secara fonetis ("deploi", "plodaktion"). Whisper generik small tetap terbaik.
 - Fine-tune `Bagus` membuat partial sangat goyah, yang langsung merusak tampilan kata bergerak.
 - Semua ini diukur pada TTS. Putusan nyata menunggu rekaman suara asli dengan istilah teknis.
+
+## Rekaman nyata pertama: mic bawaan MacBook (2026-12-09)
+
+Satu rekaman 20 detik, suara pengguna, mic bawaan MacBook Pro di ruangan biasa. Rekaman diputar ulang lewat jalur live lengkap (`cargo run --release --example live_sim`) lalu **dihapus**; tidak ada audio yang disimpan di repo.
+
+Level: lantai noise sekitar −45 dBFS, ucapan −34 sampai −38 dBFS, jadi selisihnya hanya sekitar 10 dB. Mic Hollyland yang diukur sebelumnya memberi selisih sekitar 24 dB. Sebagian besar sisa kesalahan berasal dari sini: model terbesar yang tersedia (large-v3-turbo, satu kali decode) juga menulis "kelimat" untuk "kalimat".
+
+| Konfigurasi | Hasil akhir pada klip |
+|---|---|
+| Greedy, tanpa prompt (lama) | "des des des Hello? Caption tertinggal pada kelimat panjang hasil akhir baru muncul 13 detik setelah" |
+| **Greedy + prompt Indonesia + konteks (baru, default)** | "Tis, tis, tis. Halo? Caption tertinggal pada kelimat panjang. Hasil akhir baru muncul 13 sedetik setelah. Selesai." |
+| Beam 5 + prompt + konteks | "Tis-tis-tis. Halo? ... Asil akhir ..." (tidak lebih baik, lebih lambat) |
+| large-v3-turbo, sekali decode (pembanding, bukan live) | "Test test test Halo Caption tertinggal pada kelimat panjang Hasil akhir baru muncul 13 detik setelah selesai" |
+
+Default live sekarang `DecodeOptions::live`: greedy, prompt Bahasa Indonesia berisi istilah teknis, dan akhir kalimat sebelumnya sebagai konteks.

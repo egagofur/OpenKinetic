@@ -42,7 +42,11 @@ pub fn group_tokens(raw: &[RawToken]) -> Vec<Token> {
 
 /// Builds the Whisper engine selected by `EngineKind::Whisper`.
 pub fn new_backend(cfg: &EngineConfig) -> Result<ReinferenceBackend, SpeechError> {
-    let t = WhisperTranscriber::load(cfg)?;
+    new_backend_with(cfg, DecodeOptions::live(&cfg.language))
+}
+
+pub fn new_backend_with(cfg: &EngineConfig, decode: DecodeOptions) -> Result<ReinferenceBackend, SpeechError> {
+    let t = WhisperTranscriber::load(cfg)?.with_decode(decode);
     Ok(ReinferenceBackend::with_transcriber("whisper", Box::new(t), cfg.partial_interval_ms))
 }
 
@@ -98,6 +102,51 @@ pub struct WhisperTranscriber {
     language: String,
     threads: i32,
     trim_encoder: bool,
+    decode: DecodeOptions,
+    /// Text of the last final hypothesis, fed to the next decode as context. Memory only, never logged, and
+    /// dropped with the engine at the end of the session (Requirement 13.3).
+    previous: String,
+}
+
+/// Decoder settings that trade speed for accuracy. Chosen with `okbench` and the live replay; see
+/// `docs/benchmarks.md`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct DecodeOptions {
+    /// Beam width for the final decode of a segment. 1 is greedy. Partials are always greedy.
+    pub final_beam: i32,
+    /// Fixed text placed before every decode. Biases spelling towards Indonesian and the technical terms
+    /// people use in captions.
+    pub base_prompt: String,
+    /// Also prepend the end of the previous final so short segments ("tes tes") inherit the language.
+    pub carry_context: bool,
+}
+
+impl Default for DecodeOptions {
+    fn default() -> Self {
+        Self { final_beam: 1, base_prompt: String::new(), carry_context: false }
+    }
+}
+
+/// Fixed context for Indonesian captions with English technical terms.
+pub const INDONESIAN_PROMPT: &str = "Transkripsi percakapan dalam Bahasa Indonesia. Istilah teknis: caption, deploy, production, live, OBS, mic.";
+
+impl DecodeOptions {
+    /// What live sessions use. On a real 20 s recording from a built-in microphone this turned
+    /// "des des des Hello?" into "Tis, tis, tis. Halo?" and recovered "Hasil" and "Selesai"; on the TTS set it
+    /// kept WER at 7.1% and lowered revisions per word from 0.54 to 0.46. Beam search gave no gain on either.
+    pub fn live(language: &str) -> Self {
+        Self { final_beam: 1, base_prompt: if language == "id" { INDONESIAN_PROMPT.into() } else { String::new() }, carry_context: true }
+    }
+}
+
+/// Last `max_chars` characters of `text`, starting at a word boundary.
+pub fn tail_words(text: &str, max_chars: usize) -> &str {
+    if text.chars().count() <= max_chars {
+        return text;
+    }
+    let start = text.char_indices().rev().nth(max_chars - 1).map_or(0, |(i, _)| i);
+    let rest = &text[start..];
+    rest.find(' ').map_or(rest, |sp| &rest[sp + 1..])
 }
 
 /// Encoder frames for `samples` of 16 kHz audio: 50 per second, plus two seconds of slack, within whisper's
@@ -124,14 +173,33 @@ impl WhisperTranscriber {
         let trim_encoder = cfg.trim_encoder && trim_supported(ctx.model_n_audio_state());
         let state = ctx.create_state().map_err(|e| fail(e.to_string()))?;
         let threads = std::thread::available_parallelism().map_or(4, |n| n.get().min(8)) as i32;
-        Ok(Self { state, language: cfg.language.clone(), threads, trim_encoder })
+        Ok(Self { state, language: cfg.language.clone(), threads, trim_encoder, decode: DecodeOptions::default(), previous: String::new() })
     }
-}
 
-impl Transcriber for WhisperTranscriber {
-    fn transcribe(&mut self, audio: &[f32]) -> Result<Transcript, String> {
+    pub fn with_decode(mut self, decode: DecodeOptions) -> Self {
+        self.decode = decode;
+        self
+    }
+
+    fn prompt(&self) -> String {
+        let ctx = if self.decode.carry_context { tail_words(&self.previous, 160) } else { "" };
+        match (self.decode.base_prompt.is_empty(), ctx.is_empty()) {
+            (true, true) => String::new(),
+            (false, true) => self.decode.base_prompt.clone(),
+            (true, false) => ctx.to_string(),
+            (false, false) => format!("{} {ctx}", self.decode.base_prompt),
+        }
+    }
+
+    fn run(&mut self, audio: &[f32], beam: i32) -> Result<Transcript, String> {
         use whisper_rs::{FullParams, SamplingStrategy};
-        let mut params = FullParams::new(SamplingStrategy::Greedy { best_of: 1 });
+        let strategy = if beam > 1 { SamplingStrategy::BeamSearch { beam_size: beam, patience: -1.0 } } else { SamplingStrategy::Greedy { best_of: 1 } };
+        let prompt = self.prompt();
+        let mut params = FullParams::new(strategy);
+        if !prompt.is_empty() {
+            params.set_initial_prompt(&prompt);
+        }
+
         params.set_language(Some(&self.language));
         params.set_n_threads(self.threads);
         params.set_translate(false);
@@ -170,6 +238,21 @@ impl Transcriber for WhisperTranscriber {
     }
 }
 
+impl Transcriber for WhisperTranscriber {
+    fn transcribe(&mut self, audio: &[f32]) -> Result<Transcript, String> {
+        self.run(audio, 1)
+    }
+
+    fn transcribe_final(&mut self, audio: &[f32]) -> Result<Transcript, String> {
+        let t = self.run(audio, self.decode.final_beam)?;
+        if !t.tokens.is_empty() {
+            let text = t.tokens.iter().map(|w| w.text.expose().as_str()).collect::<Vec<_>>().join(" ");
+            self.previous = format!("{} {text}", tail_words(&self.previous, 200)).trim().to_string();
+        }
+        Ok(t)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -197,6 +280,22 @@ mod tests {
             got,
             vec![("production,".into(), 100, 410), ("ke".into(), 450, 600), ("Next.js".into(), 700, 950)]
         );
+    }
+
+    #[test]
+    fn live_decode_uses_the_indonesian_prompt_only_for_indonesian() {
+        assert_eq!(DecodeOptions::live("id").base_prompt, INDONESIAN_PROMPT);
+        assert!(DecodeOptions::live("en").base_prompt.is_empty());
+        assert!(DecodeOptions::live("id").carry_context);
+        assert!(!INDONESIAN_PROMPT.contains("Terima kasih"), "a prompt must not seed a known hallucination");
+    }
+
+    #[test]
+    fn tail_words_cuts_at_a_word_boundary() {
+        assert_eq!(tail_words("halo dunia", 50), "halo dunia");
+        assert_eq!(tail_words("satu dua tiga empat", 9), "empat");
+        assert_eq!(tail_words("satu dua tiga empat", 11), "tiga empat");
+        assert_eq!(tail_words("áéí óú", 3), "óú", "counts characters, not bytes");
     }
 
     #[test]

@@ -16,7 +16,9 @@ fn main() {
     }
     let kind = if a[1] == "sherpa" { EngineKind::Sherpa } else { EngineKind::Whisper };
     let audio = read_wav(std::path::Path::new(&a[3])).expect("read wav");
-    let mut engine = create_engine(&EngineConfig::new(kind, &a[2])).expect("engine");
+    let mut cfg = EngineConfig::new(kind, &a[2]);
+    cfg.trim_encoder = std::env::var_os("OK_NO_TRIM").is_none();
+    let mut engine = create_engine(&cfg).expect("engine");
     let id = SegmentId(1);
     engine.begin_segment(id).unwrap();
     for (i, c) in audio.chunks(FRAME_SAMPLES).enumerate() {

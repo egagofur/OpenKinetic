@@ -20,6 +20,11 @@ pub struct Transcript {
 /// Runs the model on a whole clip. Faked in tests.
 pub trait Transcriber: Send {
     fn transcribe(&mut self, audio: &[f32]) -> Result<Transcript, String>;
+    /// The final decode of a segment. Backends may spend more effort here (beam search) and remember the result
+    /// as context for the next segment. Defaults to `transcribe`.
+    fn transcribe_final(&mut self, audio: &[f32]) -> Result<Transcript, String> {
+        self.transcribe(audio)
+    }
     /// Quality reported on the empty hypothesis of a clip too short to decode.
     fn quality_when_empty(&self) -> TimestampQuality {
         TimestampQuality::Word
@@ -50,9 +55,9 @@ impl ReinferenceBackend {
         let Transcript { tokens, quality } = if seg.audio.len() < MIN_INFERENCE_SAMPLES {
             Transcript { tokens: Vec::new(), quality: self.transcriber.quality_when_empty() }
         } else {
-            self.transcriber
-                .transcribe(&seg.audio)
-                .map_err(|reason| SpeechError::InferenceFailed { segment_id: id, reason })?
+            let audio = &seg.audio;
+            let result = if is_final { self.transcriber.transcribe_final(audio) } else { self.transcriber.transcribe(audio) };
+            result.map_err(|reason| SpeechError::InferenceFailed { segment_id: id, reason })?
         };
         seg.revision += 1;
         Ok(Hypothesis { segment_id: id, revision: seg.revision, is_final, tokens, timestamp_quality: quality })

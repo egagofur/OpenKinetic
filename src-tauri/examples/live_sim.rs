@@ -50,7 +50,23 @@ fn main() {
 
     let models = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../models");
     let vad = SileroModel::load(&models.join("silero_vad.onnx")).expect("silero");
-    let engine = create_engine(&EngineConfig::new(kind, &a[2])).expect("engine");
+    // Extra options after the speed: beam=N, prompt=TEXT, ctx
+    let mut decode = openkinetic_lib::speech::whisper::DecodeOptions::default();
+    for opt in a.iter().skip(5) {
+        if let Some(v) = opt.strip_prefix("beam=") {
+            decode.final_beam = v.parse().expect("beam=N");
+        } else if let Some(v) = opt.strip_prefix("prompt=") {
+            decode.base_prompt = v.to_string();
+        } else if opt == "ctx" {
+            decode.carry_context = true;
+        }
+    }
+    let cfg = EngineConfig::new(kind, &a[2]);
+    let engine: Box<dyn openkinetic_lib::speech::SpeechEngine> = if kind == EngineKind::Whisper {
+        Box::new(openkinetic_lib::speech::whisper::new_backend_with(&cfg, decode).expect("engine"))
+    } else {
+        create_engine(&cfg).expect("engine")
+    };
     let hub = EventHub::new(Arc::new(RealMonoClock::new()), 4096);
     let mut sub = hub.subscribe();
     let handle = SourceHandle::default();
