@@ -18,6 +18,8 @@ function fakeApi(over: Partial<SessionApi> = {}) {
       { name: "Wireless microphone", is_default: true },
       { name: "MacBook Pro Microphone", is_default: false },
     ]),
+    webspeechUrl: vi.fn().mockResolvedValue("http://127.0.0.1:8787/speech.html?token=abc&lang=id-ID"),
+    openWebspeech: vi.fn().mockResolvedValue(undefined),
     levels: {
       subscribe(cb) {
         onLevel = cb;
@@ -154,6 +156,21 @@ describe("ControlPanel", () => {
     expect(await screen.findByRole("note")).toHaveTextContent("kunci 'port'");
   });
 
+  it("the online Chrome engine warns about privacy, hides local audio choices, and offers to reopen Chrome", async () => {
+    const { api } = fakeApi();
+    render(<ControlPanel api={api} />);
+    const user = userEvent.setup();
+    await user.selectOptions(await screen.findByLabelText("Mesin pengenal ucapan"), "webspeech");
+    expect(screen.getByText(/mengirim suara ke layanan Google/)).toBeInTheDocument();
+    expect(screen.queryByLabelText("Sumber suara")).toBeNull();
+    expect(screen.queryByLabelText("Mikrofon")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Mulai" }));
+    expect(api.start).toHaveBeenCalledWith({ source: "mic", engine: "webspeech", mic: "" });
+    expect(await screen.findByText(/speech\.html\?token=abc/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Buka di Chrome" }));
+    expect(api.openWebspeech).toHaveBeenCalled();
+  });
+
   it("control_panel_has_one_primary_button", () => {
     const src = readFileSync(path.resolve(import.meta.dirname, "ControlPanel.tsx"), "utf8");
     const primaries = src.match(/variant="primary"/g) ?? [];
@@ -173,6 +190,6 @@ describe("ControlPanel", () => {
     // 40 px hit areas (h-10) on every control.
     const user = userEvent.setup();
     await user.tab();
-    expect(document.activeElement).toBe(screen.getByLabelText("Sumber suara"));
+    expect(document.activeElement).toBe(screen.getByLabelText("Mesin pengenal ucapan"));
   });
 });

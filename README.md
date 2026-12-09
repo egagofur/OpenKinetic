@@ -14,4 +14,6 @@ pnpm validate:ui   # token, metadata komponen, aturan craft
 cd src-tauri && cargo test   # juga menghasilkan tipe TypeScript ke src/types/generated
 ```
 
+Mesin pengenal: Whisper.cpp dan Sherpa-ONNX (lokal, default), atau Google via Chrome (online, opsional, lihat `docs/webspeech.md`).
+
 Lisensi: Apache 2.0.

@@ -36,9 +36,42 @@ impl ServerStarter for NoServer {
     }
 }
 
+/// What the manager needs from a running session, whichever engine feeds it.
+pub trait RunningSession: Send {
+    fn session_id(&self) -> &str;
+    fn stop(&self);
+    fn is_finished(&self) -> bool;
+}
+
+impl RunningSession for SessionHandle {
+    fn session_id(&self) -> &str {
+        SessionHandle::session_id(self)
+    }
+    fn stop(&self) {
+        SessionHandle::stop(self)
+    }
+    fn is_finished(&self) -> bool {
+        SessionHandle::is_finished(self)
+    }
+}
+
+impl RunningSession for crate::webspeech::WebSpeechSession {
+    fn session_id(&self) -> &str {
+        crate::webspeech::WebSpeechSession::session_id(self)
+    }
+    fn stop(&self) {
+        crate::webspeech::WebSpeechSession::stop(self)
+    }
+    fn is_finished(&self) -> bool {
+        crate::webspeech::WebSpeechSession::is_finished(self)
+    }
+}
+
 struct Running {
-    handle: SessionHandle,
+    handle: Box<dyn RunningSession>,
     server: Box<dyn ServerGuard>,
+    /// Set for Web Speech sessions: the page Chrome must load.
+    speech_url: Option<String>,
 }
 
 pub struct SessionManager {
@@ -47,11 +80,18 @@ pub struct SessionManager {
     overlay: Box<dyn Overlay>,
     servers: Box<dyn ServerStarter>,
     current: Mutex<Option<Running>>,
+    inlet: Arc<crate::webspeech::SpeechInlet>,
 }
 
 impl SessionManager {
     pub fn new(hub: Arc<EventHub>, probe: Arc<LatencyProbe>, overlay: Box<dyn Overlay>, servers: Box<dyn ServerStarter>) -> Self {
-        Self { hub, probe, overlay, servers, current: Mutex::new(None) }
+        Self { hub, probe, overlay, servers, current: Mutex::new(None), inlet: crate::webspeech::SpeechInlet::new() }
+    }
+
+    /// Shares the inlet the server delivers Web Speech results to. Must be the same one the server was given.
+    pub fn with_inlet(mut self, inlet: Arc<crate::webspeech::SpeechInlet>) -> Self {
+        self.inlet = inlet;
+        self
     }
 
     fn lock(&self) -> std::sync::MutexGuard<'_, Option<Running>> {
@@ -77,14 +117,46 @@ impl SessionManager {
         let server = self.servers.start(self.hub.clone())?;
         let handle = Pipeline::start(opts, self.hub.clone(), self.probe.clone())?;
         let id = handle.session_id().to_string();
+        self.show_overlay(cli, w, h);
+        *cur = Some(Running { handle: Box::new(handle), server, speech_url: None });
+        Ok(id)
+    }
+
+    fn show_overlay(&self, cli: &CliArgs, w: u32, h: u32) {
         if cli.wants_overlay() {
             if let Err(e) = self.overlay.show(w, h) {
                 // A missing overlay must not take the session down: OBS may be all the user needs.
-                crate::events::hub::EventHub::publish(&self.hub, crate::events::schema::SubtitlePayload::Error(crate::error::to_payload(&e)));
+                self.hub.publish(crate::events::schema::SubtitlePayload::Error(crate::error::to_payload(&e)));
             }
         }
-        *cur = Some(Running { handle, server });
-        Ok(id)
+    }
+
+    /// Starts a session fed by Chrome's Web Speech API (Requirement 18). Returns the session id and the page URL
+    /// Chrome must open. No audio is captured by this app in this mode.
+    pub fn start_webspeech(&self, cli: &CliArgs, language: &str) -> Result<(String, String), AppError> {
+        let mut cur = self.lock();
+        if let Some(old) = cur.take() {
+            old.handle.stop();
+            drop(old.server);
+            self.overlay.close();
+        }
+        let server = self.servers.start(self.hub.clone())?;
+        let port = server.addr().map_or(cli.port, |a| a.port());
+        let token = uuid::Uuid::new_v4().simple().to_string();
+        let url = format!("http://127.0.0.1:{port}/speech.html?token={token}&lang={}", crate::webspeech::chrome_language(language));
+        let rx = self.inlet.attach(token);
+        let config = crate::events::schema::RenderConfig::default_preset();
+        let (w, h) = (config.max_width_px, config.max_height_px);
+        let session_id = uuid::Uuid::new_v4().to_string();
+        let handle = crate::webspeech::WebSpeechSession::start(session_id.clone(), rx, self.inlet.clone(), self.hub.clone(), config);
+        self.show_overlay(cli, w, h);
+        *cur = Some(Running { handle: Box::new(handle), server, speech_url: Some(url.clone()) });
+        Ok((session_id, url))
+    }
+
+    /// The page Chrome must load, while a Web Speech session runs.
+    pub fn speech_url(&self) -> Option<String> {
+        self.lock().as_ref().and_then(|r| r.speech_url.clone())
     }
 
     pub fn stop(&self) {
@@ -93,6 +165,7 @@ impl SessionManager {
             r.handle.stop();
             drop(r.server);
         }
+        self.inlet.detach();
         self.overlay.close();
     }
 
@@ -244,6 +317,32 @@ mod tests {
         assert!(h.producer.lock().unwrap().is_none(), "the audio source was never started");
         assert_eq!(calls.shown.load(Ordering::SeqCst), 0, "no overlay either");
         assert!(sub.try_recv().is_none(), "no session_started was published");
+    }
+
+    #[test]
+    fn web_speech_session_gives_a_tokenised_url_and_stops_cleanly() {
+        let (m, calls) = manager();
+        let mut sub = m.hub.subscribe();
+        let (id, url) = m.start_webspeech(&CliArgs::default(), "id").unwrap();
+        assert!(url.starts_with("http://127.0.0.1:8787/speech.html?token=") && url.ends_with("&lang=id-ID"), "{url}");
+        let token = url.split("token=").nth(1).unwrap().split('&').next().unwrap();
+        assert!(token.len() >= 32, "an unguessable token");
+        assert_eq!(m.speech_url().as_deref(), Some(url.as_str()));
+        assert!(m.is_running());
+        assert_eq!(calls.shown.load(Ordering::SeqCst), 1, "the overlay opens as for any session");
+        let first = sub.try_recv().unwrap();
+        assert_eq!(first.session_id, id);
+        m.stop();
+        assert!(!m.is_running() && m.speech_url().is_none());
+        let mut last = None;
+        while let Some(e) = sub.try_recv() {
+            last = Some(e);
+        }
+        assert!(matches!(last.unwrap().payload, SubtitlePayload::SessionStopped { .. }));
+        // A second start replaces the token, so a tab from the first session cannot feed the second.
+        let (_, url2) = m.start_webspeech(&CliArgs::default(), "id").unwrap();
+        assert_ne!(url, url2);
+        m.stop();
     }
 
     #[test]

@@ -243,7 +243,7 @@ Item berikut ditunda ke spec berikutnya dan dicatat sebagai roadmap:
 
 #### Acceptance Criteria
 
-1. THE OpenKinetic SHALL memproses audio dan transkripsi seluruhnya di perangkat lokal tanpa mengirim audio atau teks ke jaringan eksternal.
+1. WHERE mesin lokal (Whisper_Backend atau Sherpa_Backend) dipilih, THE OpenKinetic SHALL memproses audio dan transkripsi seluruhnya di perangkat lokal tanpa mengirim audio atau teks ke jaringan eksternal. Mesin online (Requirement 18) adalah pengecualian yang harus dipilih pengguna secara eksplisit.
 2. THE OpenKinetic SHALL menyimpan audio dan transkrip hanya di memori selama sesi.
 3. WHEN sesi dihentikan, THE OpenKinetic SHALL membuang semua Audio_Frame, Speech_Segment, Hypothesis, dan kata aktif dari memori.
 4. THE OpenKinetic SHALL tidak menulis isi audio atau teks ucapan ke log pada level log apa pun.
@@ -294,6 +294,22 @@ Item berikut ditunda ke spec berikutnya dan dicatat sebagai roadmap:
 3. WHEN aplikasi dimulai, THE OpenKinetic SHALL membaca `config.json` hanya-baca dari direktori konfigurasi aplikasi untuk memilih backend STT dan port, dan nilai flag CLI SHALL menimpa nilai berkas.
 4. IF `config.json` tidak valid, THEN THE OpenKinetic SHALL melaporkan error yang menyebut jalur berkas dan kunci yang salah, lalu memakai nilai default tanpa menimpa berkas.
 5. THE OpenKinetic SHALL tidak menulis ke `config.json` (save configuration tetap Out of Scope).
+
+### Requirement 18: Mesin online lewat Web Speech API Chrome
+
+**User Story:** Sebagai streamer berbahasa Indonesia, saya ingin memakai pengenal suara Google lewat Chrome secara gratis, sehingga caption lebih akurat ketika saya rela audio dikirim ke Google.
+
+#### Acceptance Criteria
+
+1. THE OpenKinetic SHALL menawarkan mesin "Google via Chrome (online)" sebagai pilihan yang tidak pernah menjadi default.
+2. WHEN mesin online dipilih, THE OpenKinetic SHALL menampilkan pemberitahuan bahwa audio dikirim ke layanan Google oleh Chrome dan bahwa mode ini butuh internet, sebelum sesi dimulai.
+3. WHEN sesi online dimulai, THE OpenKinetic SHALL membuka halaman pengenal di Google Chrome dari Local_Server dengan token acak per sesi, dan tidak menangkap audio sendiri.
+4. THE Local_Server SHALL menerima hasil pengenal hanya dari halaman dengan token sesi aktif dan `Origin` milik Local_Server sendiri.
+5. THE OpenKinetic SHALL meneruskan hasil interim dan final melalui Reconciler dan EventHub yang sama dengan mesin lokal, sehingga overlay dan OBS berperilaku sama.
+6. WHEN Chrome menghentikan pengenalan karena hening atau batas waktu, THE halaman SHALL memulainya kembali dengan jeda yang naik bila gagal berulang.
+7. IF Chrome melaporkan izin mikrofon ditolak, mikrofon tidak ada, atau jaringan gagal, THEN THE OpenKinetic SHALL menampilkan pesan dan petunjuk perbaikan tanpa menghentikan sesi.
+8. WHEN tab Chrome tertutup selama sesi, THE OpenKinetic SHALL meng-commit kata yang sudah tampil, memberi tahu pengguna, dan menyediakan tombol untuk membuka tab lagi.
+9. WHEN sesi berhenti, THE Local_Server SHALL memutus halaman Chrome dan token sesi itu tidak berlaku lagi.
 
 ## Engineering Targets (belum terverifikasi)
 

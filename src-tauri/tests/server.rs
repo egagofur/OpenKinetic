@@ -217,3 +217,65 @@ fn session_end_reaches_clients_and_a_new_session_restarts_the_sequence() {
         assert_eq!((e.seq, e.session_id.as_str()), (1, "two"));
     });
 }
+
+mod speech_input {
+    use super::*;
+    use futures_util::SinkExt;
+    use openkinetic_lib::webspeech::{SpeechInlet, WebSpeechSession};
+
+    async fn connect_speech(port: u16, token: &str, origin: Option<&str>) -> Result<tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>, tokio_tungstenite::tungstenite::Error> {
+        let mut req = format!("ws://127.0.0.1:{port}/ws/speech?token={token}").into_client_request().unwrap();
+        if let Some(o) = origin {
+            req.headers_mut().insert("Origin", o.parse().unwrap());
+        }
+        tokio_tungstenite::connect_async(req).await.map(|(s, _)| s)
+    }
+
+    #[test]
+    fn chrome_page_results_reach_obs_clients_and_bad_callers_are_refused() {
+        let h = hub();
+        let inlet = SpeechInlet::new();
+        let s = LocalServer::start_with_inlet(0, h.clone(), assets(), inlet.clone()).unwrap();
+        let port = s.local_addr().port();
+        let rx = inlet.attach("secret-token".into());
+        let session = WebSpeechSession::start("ws1".into(), rx, inlet.clone(), h.clone(), RenderConfig::default_preset());
+        let origin = format!("http://127.0.0.1:{port}");
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        rt.block_on(async {
+            assert!(connect_speech(port, "wrong", Some(&origin)).await.unwrap_err().to_string().contains("403"), "wrong token");
+            assert!(connect_speech(port, "secret-token", Some("http://evil.example")).await.unwrap_err().to_string().contains("403"), "foreign page");
+            assert!(connect_speech(port, "secret-token", None).await.unwrap_err().to_string().contains("403"), "no Origin: not our page");
+
+            let mut obs = connect(port, None).await.unwrap();
+            next_env(&mut obs).await; // session_started
+            next_env(&mut obs).await; // snapshot
+            let mut page = connect_speech(port, "secret-token", Some(&origin)).await.unwrap();
+            page.send(Message::Text(r#"{"t":"hyp","seg":0,"rev":1,"final":false,"text":"halo","dur_ms":300}"#.into())).await.unwrap();
+            page.send(Message::Text("not json".into())).await.unwrap();
+            page.send(Message::Text(r#"{"t":"hyp","seg":0,"rev":2,"final":true,"text":"Halo semua","dur_ms":900}"#.into())).await.unwrap();
+            let mut seen = vec![];
+            while seen.len() < 4 {
+                if let SubtitlePayload::Word(w) = next_env(&mut obs).await.payload {
+                    seen.push((w.op, w.index, w.text));
+                }
+            }
+            assert_eq!(seen[0], (WordOp::Add, 0, Some("halo".into())));
+            assert!(seen.contains(&(WordOp::Commit, 1, Some("semua".into()))), "{seen:?}");
+
+            // Stopping the session closes the page's socket.
+            session.stop();
+            let closed = tokio::time::timeout(Duration::from_secs(3), async {
+                loop {
+                    match page.next().await {
+                        None | Some(Err(_)) | Some(Ok(Message::Close(_))) => return true,
+                        _ => {}
+                    }
+                }
+            })
+            .await
+            .unwrap_or(false);
+            assert!(closed, "the page is disconnected when the session ends");
+            assert!(connect_speech(port, "secret-token", Some(&origin)).await.is_err(), "the old token no longer works");
+        });
+    }
+}

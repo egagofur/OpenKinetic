@@ -15,6 +15,7 @@ pub mod redact;
 pub mod server;
 pub mod session;
 pub mod testing;
+pub mod webspeech;
 pub mod speech;
 pub mod vad;
 
@@ -46,8 +47,9 @@ pub fn run() {
             use std::sync::Arc;
             let hub = events::hub::EventHub::new(Arc::new(events::RealMonoClock::new()), 1024);
             let overlay = overlay::TauriOverlay(app.handle().clone());
-            let servers = server::RealServerStarter { port: cli.port, assets: Arc::new(server::assets::EmbeddedAssets) };
-            let manager = session::SessionManager::new(hub, Arc::new(metrics::LatencyProbe::new()), Box::new(overlay), Box::new(servers));
+            let inlet = webspeech::SpeechInlet::new();
+            let servers = server::RealServerStarter { port: cli.port, assets: Arc::new(server::assets::EmbeddedAssets), inlet: inlet.clone() };
+            let manager = session::SessionManager::new(hub, Arc::new(metrics::LatencyProbe::new()), Box::new(overlay), Box::new(servers)).with_inlet(inlet);
             tauri::Manager::manage(app, commands::AppState { manager, cli: cli.clone(), models_dir: models_dir.clone(), config_error: config_error.as_ref().map(error::to_payload) });
             Ok(())
         })
@@ -57,6 +59,8 @@ pub fn run() {
             commands::session::latency_samples_ms,
             commands::session::app_info,
             commands::session::list_input_devices,
+            commands::session::webspeech_url,
+            commands::session::open_webspeech_page,
             commands::subscribe::subscribe_events,
         ])
         .build(tauri::generate_context!())

@@ -40,6 +40,7 @@ struct AppState {
     hub: Arc<EventHub>,
     assets: Arc<dyn AssetSource>,
     port: u16,
+    inlet: Arc<crate::webspeech::SpeechInlet>,
 }
 
 pub struct LocalServer {
@@ -97,6 +98,27 @@ async fn static_file(State(s): State<AppState>, headers: HeaderMap, Path(path): 
     file(&s, &path)
 }
 
+/// The Chrome page posts recognition results here. Needs the session token from the page URL, and, because it
+/// writes captions, a browser `Origin` from our own page: a local process without one cannot inject text.
+async fn speech_route(
+    State(s): State<AppState>,
+    headers: HeaderMap,
+    axum::extract::Query(q): axum::extract::Query<std::collections::HashMap<String, String>>,
+    upgrade: WebSocketUpgrade,
+) -> Response {
+    if let Err(r) = check_headers(&headers, s.port) {
+        return r;
+    }
+    if headers.get(header::ORIGIN).is_none() {
+        return (StatusCode::FORBIDDEN, "origin required").into_response();
+    }
+    let Some(conn) = q.get("token").and_then(|t| s.inlet.connect(t)) else {
+        return (StatusCode::FORBIDDEN, "unknown session").into_response();
+    };
+    let inlet = s.inlet.clone();
+    upgrade.on_upgrade(move |socket| ws::serve_speech(socket, inlet, conn))
+}
+
 async fn ws_route(State(s): State<AppState>, headers: HeaderMap, upgrade: WebSocketUpgrade) -> Response {
     if let Err(r) = check_headers(&headers, s.port) {
         return r;
@@ -109,13 +131,18 @@ impl LocalServer {
     /// Binds `127.0.0.1:port` (0 picks a free port) and starts serving. Fails with `PortInUse` before any
     /// thread is started, so a session that cannot get its port never begins (Requirement 12.6).
     pub fn start(port: u16, hub: Arc<EventHub>, assets: Arc<dyn AssetSource>) -> Result<Self, ServerError> {
+        Self::start_with_inlet(port, hub, assets, crate::webspeech::SpeechInlet::new())
+    }
+
+    /// Like `start`, and also accepts Web Speech results for the session attached to `inlet`.
+    pub fn start_with_inlet(port: u16, hub: Arc<EventHub>, assets: Arc<dyn AssetSource>, inlet: Arc<crate::webspeech::SpeechInlet>) -> Result<Self, ServerError> {
         let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, port)).map_err(|e| match e.kind() {
             std::io::ErrorKind::AddrInUse => ServerError::PortInUse { port },
             _ => ServerError::Io(e.to_string()),
         })?;
         listener.set_nonblocking(true).map_err(|e| ServerError::Io(e.to_string()))?;
         let addr = listener.local_addr().map_err(|e| ServerError::Io(e.to_string()))?;
-        let state = AppState { hub, assets, port: addr.port() };
+        let state = AppState { hub, assets, port: addr.port(), inlet };
         let (tx, rx) = tokio::sync::oneshot::channel::<()>();
 
         let thread = std::thread::Builder::new()
@@ -126,6 +153,7 @@ impl LocalServer {
                     let app = Router::new()
                         .route("/", get(index))
                         .route("/ws", get(ws_route))
+                        .route("/ws/speech", get(speech_route))
                         .route("/{*path}", get(static_file))
                         .with_state(state);
                     let Ok(listener) = tokio::net::TcpListener::from_std(listener) else { return };
@@ -162,6 +190,7 @@ impl Drop for LocalServer {
 pub struct RealServerStarter {
     pub port: u16,
     pub assets: Arc<dyn AssetSource>,
+    pub inlet: Arc<crate::webspeech::SpeechInlet>,
 }
 
 impl crate::session::ServerGuard for LocalServer {
@@ -172,6 +201,6 @@ impl crate::session::ServerGuard for LocalServer {
 
 impl crate::session::ServerStarter for RealServerStarter {
     fn start(&self, hub: Arc<EventHub>) -> Result<Box<dyn crate::session::ServerGuard>, AppError> {
-        Ok(Box::new(LocalServer::start(self.port, hub, self.assets.clone())?))
+        Ok(Box::new(LocalServer::start_with_inlet(self.port, hub, self.assets.clone(), self.inlet.clone())?))
     }
 }

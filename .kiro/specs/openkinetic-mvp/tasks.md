@@ -155,6 +155,15 @@
   - [x] 19.3 Jalankan sampai lulus, commit
   - _Requirements: 17.3, 17.4, 17.5_
 
+- [x] 20. Mesin online Web Speech API Chrome (Requirement 18, D21)
+  - [x] 20.1 `src-tauri/src/webspeech.rs`: `SpeechInlet` (token per sesi), `WebSpeechSession` (Reconciler, id segmen per koneksi), pemetaan kode error, pembukaan Chrome
+  - [x] 20.2 Route `/ws/speech` (token dan Origin wajib), `SessionManager::start_webspeech`, command `webspeech_url` dan `open_webspeech_page`
+  - [x] 20.3 Halaman `speech.html`: `WebSpeechBridge` (restart otomatis dengan backoff, segmen unik antar restart), status dan pemberitahuan privasi
+  - [x] 20.4 Panel: pilihan "Google via Chrome (online)", pemberitahuan, tombol "Buka di Chrome"
+  - [x] 20.5 Test: Rust unit dan integrasi WebSocket nyata, Vitest untuk bridge, halaman, dan panel; uji Chrome nyata untuk koneksi dan restart
+  - [ ] 20.6 Uji pengenalan Google dengan suara nyata di Chrome milik pengguna (butuh izin mikrofon Chrome di macOS)
+  - _Requirements: 18, 13.1_
+
 ## Di luar task aktif (spec berikutnya)
 
 Desktop UI lengkap, style playground, save configuration, Windows WASAPI, dan P1 lain dari brief (OBS Virtual Camera workflow, terjemahan otomatis, deteksi multi-bahasa, export transcript, global shortcut, preset sharing).

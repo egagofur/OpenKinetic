@@ -14,6 +14,13 @@ use crate::speech::{create_engine, EngineConfig, EngineKind};
 use crate::vad::SileroModel;
 
 /// Sent by the control panel. Anything left out falls back to the command-line flags.
+/// Engine name the panel sends for Chrome's Web Speech API.
+pub const WEB_SPEECH: &str = "webspeech";
+
+fn invalid_options(m: String) -> ErrorPayload {
+    ErrorPayload { component: "audio".into(), code: "InvalidOptions".into(), message: m, hint: "Pilih sumber dan engine dari daftar.".into(), fatal: true }
+}
+
 #[derive(Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct StartOptions {
@@ -70,13 +77,19 @@ pub fn build_opts(args: &CliArgs, models_dir: &std::path::Path) -> Result<Pipeli
 
 #[tauri::command]
 pub async fn start_session(app: tauri::AppHandle, options: Option<StartOptions>, state: State<'_, AppState>) -> Result<String, ErrorPayload> {
-    let args = effective(&state.cli, &options.unwrap_or_default()).map_err(|m| ErrorPayload {
-        component: "audio".into(),
-        code: "InvalidOptions".into(),
-        message: m,
-        hint: "Pilih sumber dan engine dari daftar.".into(),
-        fatal: true,
-    })?;
+    let mut options = options.unwrap_or_default();
+    if options.engine.as_deref() == Some(WEB_SPEECH) {
+        // Requirement 18: Chrome does the recognition; this app captures no audio.
+        options.engine = None;
+        let args = effective(&state.cli, &options).map_err(invalid_options)?;
+        let (id, url) = state.manager.start_webspeech(&args, "id").map_err(|e| to_payload(&e))?;
+        if let Err(e) = crate::webspeech::open_in_chrome(&url) {
+            state.manager.hub.publish(crate::events::schema::SubtitlePayload::Error(to_payload(&e)));
+        }
+        return Ok(id);
+    }
+    let args = effective(&state.cli, &options).map_err(invalid_options)?;
+
     let models_dir = state.models_dir.clone();
     let built = tauri::async_runtime::spawn_blocking({
         let args = args.clone();
@@ -96,6 +109,19 @@ pub async fn start_session(app: tauri::AppHandle, options: Option<StartOptions>,
 #[tauri::command]
 pub fn list_input_devices() -> Vec<crate::audio::microphone::DeviceInfo> {
     crate::audio::microphone::list_input_devices()
+}
+
+/// The Chrome page of the running Web Speech session, if any.
+#[tauri::command]
+pub fn webspeech_url(state: State<'_, AppState>) -> Option<String> {
+    state.manager.speech_url()
+}
+
+/// Opens the Web Speech page in Chrome again (after the tab was closed).
+#[tauri::command]
+pub fn open_webspeech_page(state: State<'_, AppState>) -> Result<(), ErrorPayload> {
+    let url = state.manager.speech_url().ok_or_else(|| invalid_options("Tidak ada sesi Chrome yang berjalan.".into()))?;
+    crate::webspeech::open_in_chrome(&url).map_err(|e| to_payload(&e))
 }
 
 #[tauri::command]

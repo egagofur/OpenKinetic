@@ -36,7 +36,7 @@ impl Overlay for NoOverlay {
 
 fn manager() -> SessionManager {
     let hub = EventHub::new(Arc::new(RealMonoClock::new()), 4096);
-    let servers = RealServerStarter { port: 0, assets: Arc::new(NoAssets) };
+    let servers = RealServerStarter { port: 0, assets: Arc::new(NoAssets), inlet: openkinetic_lib::webspeech::SpeechInlet::new() };
     SessionManager::new(hub, Arc::new(LatencyProbe::new()), Box::new(NoOverlay), Box::new(servers))
 }
 

@@ -19,6 +19,7 @@ export default defineConfig({
         main: path.resolve(import.meta.dirname, "index.html"),
         overlay: path.resolve(import.meta.dirname, "overlay.html"),
         obs: path.resolve(import.meta.dirname, "obs.html"),
+        speech: path.resolve(import.meta.dirname, "speech.html"),
       },
     },
   },

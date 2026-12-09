@@ -15,6 +15,7 @@ const SOURCES = [
 const ENGINES = [
   { value: "whisper", label: "Whisper.cpp" },
   { value: "sherpa", label: "Sherpa-ONNX" },
+  { value: "webspeech", label: "Google via Chrome (online)" },
 ];
 
 /** Speech sits around -40 dBFS on a healthy microphone; below this the signal is probably not reaching us. */
@@ -35,6 +36,7 @@ export function ControlPanel({ api = tauriSessionApi }: { api?: SessionApi }) {
   const [engine, setEngine] = useState<StartOptions["engine"]>("whisper");
   const [mics, setMics] = useState<DeviceInfo[]>([]);
   const [mic, setMic] = useState("");
+  const [speechUrl, setSpeechUrl] = useState<string | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -61,6 +63,22 @@ export function ControlPanel({ api = tauriSessionApi }: { api?: SessionApi }) {
   const running = state.status === "running";
   const pill = STATUS[state.status];
   const level = useLevel(api.levels, running);
+  const online = engine === "webspeech";
+
+  useEffect(() => {
+    if (!running || !online) {
+      setSpeechUrl(null);
+      return;
+    }
+    let live = true;
+    api
+      .webspeechUrl()
+      .then((u) => live && setSpeechUrl(u))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [api, running, online]);
   const quiet = level !== null && level < QUIET_DBFS;
   const micOptions = [{ value: "", label: "Default sistem" }, ...mics.map((d) => ({ value: d.name, label: d.is_default ? `${d.name} (default)` : d.name }))];
   const obsUrl = info ? `http://127.0.0.1:${info.port}/` : null;
@@ -72,20 +90,39 @@ export function ControlPanel({ api = tauriSessionApi }: { api?: SessionApi }) {
         <StatusPill tone={pill.tone}>{pill.label}</StatusPill>
       </header>
 
-      <Select label="Sumber suara" value={source} options={SOURCES} disabled={running || busy} onChange={(e) => setSource(e.target.value as StartOptions["source"])} />
-      {source === "mic" && (
-        <Select label="Mikrofon" value={mic} options={micOptions} disabled={running || busy} onChange={(e) => setMic(e.target.value)} />
-      )}
       <Select label="Mesin pengenal ucapan" value={engine} options={ENGINES} disabled={running || busy} onChange={(e) => setEngine(e.target.value as StartOptions["engine"])} />
 
+      {online && (
+        <p className="text-sm text-muted-foreground">
+          Mode online: Google Chrome yang mendengarkan dan mengirim suara ke layanan Google untuk dikenali. Butuh internet, dan mikrofon dipilih di Chrome. Whisper
+          dan Sherpa bekerja sepenuhnya di perangkat ini.
+        </p>
+      )}
+
+      {!online && <Select label="Sumber suara" value={source} options={SOURCES} disabled={running || busy} onChange={(e) => setSource(e.target.value as StartOptions["source"])} />}
+      {!online && source === "mic" && (
+        <Select label="Mikrofon" value={mic} options={micOptions} disabled={running || busy} onChange={(e) => setMic(e.target.value)} />
+      )}
       {running ? (
         <Button variant="secondary" onClick={() => void stop()} disabled={busy}>
           Berhenti
         </Button>
       ) : (
-        <Button variant="primary" onClick={() => void start({ source, engine, mic: source === "mic" ? mic : "" })} disabled={busy}>
+        <Button variant="primary" onClick={() => void start(online ? { source: "mic", engine, mic: "" } : { source, engine, mic: source === "mic" ? mic : "" })} disabled={busy}>
           Mulai
         </Button>
+      )}
+
+      {running && online && (
+        <div className="flex flex-col gap-2 text-sm">
+          <p>Tab Chrome sudah dibuka. Izinkan mikrofon di Chrome jika diminta, lalu biarkan tab itu terbuka.</p>
+          <div>
+            <Button variant="secondary" onClick={() => void api.openWebspeech().catch(() => {})}>
+              Buka di Chrome
+            </Button>
+          </div>
+          {speechUrl && <code className="break-all font-mono text-xs text-muted-foreground">{speechUrl}</code>}
+        </div>
       )}
 
       {running && level !== null && (

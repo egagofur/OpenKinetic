@@ -23,6 +23,8 @@ pub enum AppError {
     PortInUse { port: u16 },
     #[error("invalid config file {path}: {detail}")]
     ConfigInvalid { path: String, detail: String },
+    #[error("Google Chrome not found")]
+    ChromeNotFound { url: String },
     #[error("overlay window failed: {detail}")]
     OverlayFailed { detail: String },
 }
@@ -92,6 +94,13 @@ pub fn to_payload(err: &AppError) -> ErrorPayload {
             "Perbaiki berkas itu atau hapus; sementara ini nilai bawaan dipakai. Aplikasi tidak pernah menulis ke berkas ini.".into(),
             false,
         ),
+        AppError::ChromeNotFound { url } => (
+            "speech",
+            "ChromeNotFound",
+            "Google Chrome tidak ditemukan atau tidak bisa dibuka.".into(),
+            format!("Pasang Google Chrome, atau buka alamat ini di Chrome secara manual: {url}"),
+            false,
+        ),
         AppError::OverlayFailed { detail } => (
             "overlay",
             "OverlayFailed",
@@ -119,6 +128,7 @@ mod tests {
             AppError::PortInUse { port: 8787 },
             AppError::OverlayFailed { detail: "no display".into() },
             AppError::ConfigInvalid { path: "/x/config.json".into(), detail: "kunci 'port' salah".into() },
+            AppError::ChromeNotFound { url: "http://127.0.0.1:8787/speech.html".into() },
         ]
     }
 

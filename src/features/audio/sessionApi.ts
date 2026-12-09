@@ -6,7 +6,7 @@ import type { ErrorPayload } from "@/types/subtitle-event";
 
 export interface StartOptions {
   source: "mic" | "system";
-  engine: "whisper" | "sherpa";
+  engine: "whisper" | "sherpa" | "webspeech";
   /** Input device name. Empty or absent means the system default. */
   mic?: string;
 }
@@ -36,6 +36,9 @@ export interface SessionApi {
   stop(): Promise<void>;
   appInfo(): Promise<AppInfo>;
   listMics(): Promise<DeviceInfo[]>;
+  /** Page Chrome must load during a Web Speech session. */
+  webspeechUrl(): Promise<string | null>;
+  openWebspeech(): Promise<void>;
   events: SubtitleSource;
   levels: LevelSource;
 }
@@ -45,6 +48,8 @@ export const tauriSessionApi: SessionApi = {
   stop: () => invoke<void>("stop_session"),
   appInfo: () => invoke<AppInfo>("app_info"),
   listMics: () => invoke<DeviceInfo[]>("list_input_devices"),
+  webspeechUrl: () => invoke<string | null>("webspeech_url"),
+  openWebspeech: () => invoke<void>("open_webspeech_page"),
   events: new TauriChannelSource(),
   levels: {
     subscribe(on) {
