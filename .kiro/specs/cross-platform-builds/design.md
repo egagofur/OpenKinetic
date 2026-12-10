@@ -20,7 +20,7 @@ flowchart LR
   tag[push tag v*] --> rel[release.yml]
   rel --> m[macos-latest: dmg]
   rel --> w[windows-latest: nsis + msi]
-  rel --> l[ubuntu-22.04: AppImage + deb]
+  rel --> l[ubuntu-24.04: AppImage + deb]
   m & w & l --> art[upload-artifact]
   art --> pub[publish job: gh release create]
   push[push / PR] --> ci[ci.yml matrix]
@@ -49,7 +49,7 @@ Speech engines in scope are Whisper.cpp (CPU on Windows and Linux) and Chrome We
 
 - `tauri.conf.json`: keeps `"macOSPrivateApi": true`; scripts pass explicit per-platform `--bundles`.
 - `tauri.windows.conf.json` (new): `bundle.windows.nsis` and `wix` defaults, `webviewInstallMode: downloadBootstrapper` is not used because it makes the installer fetch from the network; use `embedBootstrapper`.
-- `tauri.linux.conf.json` (new): `bundle.linux.deb.depends` for `libwebkit2gtk-4.1-0`, `libasound2`.
+- `tauri.linux.conf.json` (new): `bundle.linux.deb.depends` for `libwebkit2gtk-4.1-0`, `libasound2t64 | libasound2` (Ubuntu 24.04 renamed the package).
 
 The CSP already allows `http://ipc.localhost`, which Windows needs for Tauri IPC.
 
@@ -65,7 +65,7 @@ The existing `bundle:release` keeps `--bundles app` unless the DMG step is alrea
 
 ### CI (`.github/workflows/ci.yml`)
 
-The `rust` job becomes a matrix over `macos-latest`, `windows-latest`, `ubuntu-22.04` with `fail-fast: false`. Per-OS setup steps:
+The `rust` job becomes a matrix over `macos-latest`, `windows-latest`, `ubuntu-24.04` with `fail-fast: false`. Per-OS setup steps:
 
 - macOS: `brew install cmake`.
 - Linux: `apt-get install libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libasound2-dev libssl-dev cmake pkg-config build-essential`.
@@ -127,3 +127,8 @@ Property-based testing does not fit this feature: the work is build configuratio
 | 6 | `release.yml` |
 | 7 | Package scripts |
 | 8 | README and `docs/setup-models.md` |
+
+
+## Linux runner and glibc
+
+The prebuilt ONNX Runtime that `ort-sys` downloads references glibc 2.38 symbols (`__isoc23_strtol`) and a newer libstdc++, so linking fails on Ubuntu 22.04. Linux builds run on `ubuntu-24.04`. Trade-off: the AppImage and `.deb` require glibc 2.39 or newer (Ubuntu 24.04+).

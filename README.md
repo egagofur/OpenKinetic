@@ -103,6 +103,7 @@ Download from the [latest release](../../releases/latest). System audio capture 
    ```
 2. Or download [OpenKinetic-linux-x64.deb](https://github.com/egagofur/OpenKinetic/releases/latest/download/OpenKinetic-linux-x64.deb) and install it with `sudo apt install ./OpenKinetic-linux-x64.deb`.
 3. The microphone needs a working ALSA, PulseAudio or PipeWire setup.
+4. The Linux builds are produced on Ubuntu 24.04, because the prebuilt ONNX Runtime library needs glibc 2.38 or newer. The AppImage and `.deb` therefore need glibc 2.39+ (Ubuntu 24.04 or newer, Debian 13 or newer, Fedora 40 or newer). Older distributions such as Ubuntu 22.04 are not supported.
 
 ### Offline mode (Whisper.cpp)
 

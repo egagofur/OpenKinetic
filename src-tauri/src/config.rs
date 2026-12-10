@@ -145,15 +145,15 @@ mod tests {
     fn data_dir_per_os() {
         let id = "dev.openkinetic.desktop";
         let mac = env_of(&[("HOME", "/Users/a")]);
-        assert_eq!(data_dir_for(Os::MacOs, &mac), Some(PathBuf::from("/Users/a/Library/Application Support").join(id)));
+        assert_eq!(data_dir_for(Os::MacOs, &mac), Some(PathBuf::from("/Users/a").join("Library/Application Support").join(id)));
         let win = env_of(&[("APPDATA", "C:\\Users\\a\\AppData\\Roaming")]);
         assert_eq!(data_dir_for(Os::Windows, &win), Some(PathBuf::from("C:\\Users\\a\\AppData\\Roaming").join(id)));
         let xdg = env_of(&[("HOME", "/home/a"), ("XDG_DATA_HOME", "/x/data")]);
         assert_eq!(data_dir_for(Os::Linux, &xdg), Some(PathBuf::from("/x/data").join(id)));
         let unset = env_of(&[("HOME", "/home/a")]);
-        assert_eq!(data_dir_for(Os::Linux, &unset), Some(PathBuf::from("/home/a/.local/share").join(id)));
+        assert_eq!(data_dir_for(Os::Linux, &unset), Some(PathBuf::from("/home/a").join(".local/share").join(id)));
         let empty = env_of(&[("HOME", "/home/a"), ("XDG_DATA_HOME", "")]);
-        assert_eq!(data_dir_for(Os::Linux, &empty), Some(PathBuf::from("/home/a/.local/share").join(id)));
+        assert_eq!(data_dir_for(Os::Linux, &empty), Some(PathBuf::from("/home/a").join(".local/share").join(id)));
     }
 
     #[test]
@@ -165,9 +165,9 @@ mod tests {
         let xdg = env_of(&[("HOME", "/home/a"), ("XDG_CONFIG_HOME", "/x/cfg"), ("XDG_DATA_HOME", "/x/data")]);
         assert_eq!(config_dir_for(Os::Linux, &xdg), Some(PathBuf::from("/x/cfg").join(id)));
         let unset = env_of(&[("HOME", "/home/a")]);
-        assert_eq!(config_dir_for(Os::Linux, &unset), Some(PathBuf::from("/home/a/.config").join(id)));
+        assert_eq!(config_dir_for(Os::Linux, &unset), Some(PathBuf::from("/home/a").join(".config").join(id)));
         let empty = env_of(&[("HOME", "/home/a"), ("XDG_CONFIG_HOME", "")]);
-        assert_eq!(config_dir_for(Os::Linux, &empty), Some(PathBuf::from("/home/a/.config").join(id)));
+        assert_eq!(config_dir_for(Os::Linux, &empty), Some(PathBuf::from("/home/a").join(".config").join(id)));
     }
 
     #[test]

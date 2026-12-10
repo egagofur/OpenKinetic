@@ -104,3 +104,8 @@ OpenKinetic currently ships only as a macOS Apple silicon DMG. This feature adds
 2. THE README SHALL state that system audio capture is macOS-only and that Windows and Linux use the microphone.
 3. THE README SHALL list build prerequisites for each Target_Platform.
 4. THE README SHALL state that Windows and Linux Installers are unsigned and describe the expected OS warning.
+
+
+## Note: Linux baseline
+
+Linux Installers are built on Ubuntu 24.04 and require glibc 2.39 or newer, because the prebuilt ONNX Runtime does not link on older glibc.

@@ -40,7 +40,7 @@ fn no_speech_text_in_any_log_output() {
     let banned = ["println!", "eprintln!", "print!(", "eprint!(", "dbg!", "log::", "tracing::", "info!(", "warn!(", "debug!(", "error!(", "trace!("];
     let mut offences = vec![];
     for f in src_files() {
-        let rel = f.strip_prefix(Path::new(env!("CARGO_MANIFEST_DIR")).join("src")).unwrap().display().to_string();
+        let rel = f.strip_prefix(Path::new(env!("CARGO_MANIFEST_DIR")).join("src")).unwrap().display().to_string().replace('\\', "/");
         if allowed.contains(&rel.as_str()) {
             continue;
         }
@@ -84,7 +84,7 @@ fn no_network_client_code_in_the_library() {
     let banned = ["TcpStream::connect", "UdpSocket", "connect_async", "reqwest", "ureq", "https://", "http://"];
     let mut offences = vec![];
     for f in src_files() {
-        let rel = f.strip_prefix(Path::new(env!("CARGO_MANIFEST_DIR")).join("src")).unwrap().display().to_string();
+        let rel = f.strip_prefix(Path::new(env!("CARGO_MANIFEST_DIR")).join("src")).unwrap().display().to_string().replace('\\', "/");
         let text = std::fs::read_to_string(&f).unwrap();
         let body = text.split("#[cfg(test)]").next().unwrap();
         for (n, l) in code_lines(body) {
