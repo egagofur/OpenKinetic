@@ -70,9 +70,10 @@ jobs:
           mkdir -p "$out"
 
           # pick <dir> <find-name-pattern> <dest-name>: require exactly one regular file
+          # at the top level of <dir> (-maxdepth 1 skips Tauri helpers such as appimage/tools/)
           pick() {
             local dir="$1" pattern="$2" dest="$3" found count
-            found=$(find "$dir" -type f -name "$pattern" 2>/dev/null || true)
+            found=$(find "$dir" -maxdepth 1 -type f -name "$pattern" 2>/dev/null || true)
             count=$(printf '%s' "$found" | grep -c . || true)
             if [ "$count" -ne 1 ]; then
               echo "::error::expected exactly one '$pattern' in $dir, found $count:"
