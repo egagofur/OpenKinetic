@@ -1,0 +1,392 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Check how the macOS DMG is produced today and keep that path intact": [
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796864858354
+      },
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796864865018
+      },
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796864900417
+      }
+    ],
+    "1.2 Find how the model directory is resolved and whether any path is hard-coded to macOS": [
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796864858358
+      },
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796864867258
+      },
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796864900448
+      }
+    ],
+    "2.1 Move `metal` and `macos-private-api` into `[target.'cfg(target_os = \"macos\")'.dependencies]` in `src-tauri/Cargo.toml`": [
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796864858362
+      },
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796864907212
+      }
+    ],
+    "2.2 Remove `macOSPrivateApi` from `tauri.conf.json` and add `tauri.macos.conf.json`": [
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796864858365
+      },
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796864910547
+      }
+    ],
+    "2.3 Add `tauri.windows.conf.json` (embedded WebView2 bootstrapper) and `tauri.linux.conf.json` (deb dependencies)": [
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796864858369
+      },
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796864915865
+      },
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796865563430
+      }
+    ],
+    "2.4 Write a config smoke test asserting `metal` and `macOSPrivateApi` appear only in macOS-scoped files": [
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796864858372
+      }
+    ],
+    "3.1 Include the OS name in the non-macOS `Unsupported` loopback error": [
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796864858374
+      },
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796864921536
+      },
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796865563856
+      }
+    ],
+    "3.2 Add a `#[cfg(not(target_os = \"macos\"))]` unit test for that message": [
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796864858377
+      },
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796865761739
+      },
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796865980500
+      }
+    ],
+    "3.3 Fix the model directory resolver to use the Tauri app data directory on every platform, and make the missing-model error show the path": [
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796864858379
+      },
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796864929602
+      },
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796865750878
+      }
+    ],
+    "3.4 Regenerate and commit `src/types/generated` if an error variant changed": [
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796864858382
+      },
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796865980800
+      }
+    ],
+    "4. Checkpoint: macOS still builds and passes": [
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796864858384
+      },
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796865985845
+      },
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796866140863
+      }
+    ],
+    "5.1 Convert the `rust` job to an OS matrix with `fail-fast: false`": [
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796864858386
+      },
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796866155156
+      },
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796866268950
+      }
+    ],
+    "5.2 Add Linux apt packages and Windows `cmake` setup steps": [
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796864858388
+      },
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796866269881
+      }
+    ],
+    "5.3 Run the no-network and generated-types checks under `bash` on every platform": [
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796864858391
+      },
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796866270546
+      }
+    ],
+    "6.1 Add `bundle:win` and `bundle:linux` scripts to `package.json`": [
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796864858393
+      },
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796866159351
+      },
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796866270966
+      }
+    ],
+    "6.2 Create `.github/workflows/release.yml` with a per-OS build matrix and fixed artifact names": [
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796864858395
+      },
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796866281936
+      },
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796866336414
+      }
+    ],
+    "6.3 Add a publish job that needs all builds and attaches installers to the release": [
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796864858397
+      },
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796866336448
+      }
+    ],
+    "7.1 Update README download links, per-OS install notes, unsigned warnings, and mic-only note for Windows and Linux": [
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796864858399
+      },
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796866290664
+      },
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796866336715
+      }
+    ],
+    "7.2 Add per-OS build prerequisites to README": [
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796864858401
+      },
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796866337205
+      }
+    ],
+    "7.3 List the model directory for each OS in README and `docs/setup-models.md`": [
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796864858403
+      },
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796866337462
+      }
+    ],
+    "8. Final checkpoint: push a branch and confirm the three-platform CI matrix is green": [
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796864858405
+      },
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796866348520
+      }
+    ],
+    "1. Confirm current build facts": [
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796864900456
+      }
+    ],
+    "2.1 Keep `metal` on `whisper-rs` under `[target.'cfg(target_os = \"macos\")'.dependencies]` only, and keep `macos-private-api` on the base `tauri` dependency": [
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796865572794
+      },
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796865604283
+      }
+    ],
+    "2.2 Keep `macOSPrivateApi` in `tauri.conf.json` consistent with the `tauri` feature (revert the split)": [
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796865600419
+      }
+    ],
+    "2.5 Fix `tests/e2e_session` so it compiles (`SubtitlePayload::StyleChanged` not covered) and `cargo test` passes on main": [
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796865756817
+      },
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796865979484
+      }
+    ],
+    "2.4 Write a config smoke test asserting `metal` appears only in the macOS target table and `macOSPrivateApi` and the `macos-private-api` feature stay paired": [
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796865766919
+      },
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796865978534
+      }
+    ],
+    "2. Platform-gate Cargo features and Tauri config": [
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796865979488
+      }
+    ],
+    "3. Make non-macOS behavior explicit in Rust": [
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796865980898
+      }
+    ],
+    "5. Extend CI to three platforms": [
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796866270549
+      }
+    ],
+    "6. Add the release workflow and scripts": [
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796866336453
+      }
+    ],
+    "7. Update documentation": [
+      {
+        "executionId": "75d809a9-b2cc-40e1-a5e7-3f91505422c4",
+        "chatSessionId": "sess_bb6c7195-1390-484f-8eea-3e8be3e3c923",
+        "timestamp": 1796866337465
+      }
+    ]
+  }
+}

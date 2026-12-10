@@ -15,13 +15,63 @@ use crate::speech::EngineKind;
 
 const KEYS: [&str; 5] = ["source", "engine", "model", "mic", "port"];
 
+/// Bundle identifier; the per-user folders are named after it, the same as Tauri's app dirs.
+const APP_ID: &str = "dev.openkinetic.desktop";
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Os {
+    MacOs,
+    Windows,
+    Linux,
+}
+
+impl Os {
+    pub fn current() -> Os {
+        if cfg!(target_os = "macos") {
+            Os::MacOs
+        } else if cfg!(target_os = "windows") {
+            Os::Windows
+        } else {
+            Os::Linux
+        }
+    }
+}
+
+fn non_empty(env: &dyn Fn(&str) -> Option<std::ffi::OsString>, key: &str) -> Option<PathBuf> {
+    env(key).filter(|v| !v.is_empty()).map(PathBuf::from)
+}
+
+/// Per-user data folder (models live in its `models` subfolder), computed from an environment lookup.
+pub fn data_dir_for(os: Os, env: &dyn Fn(&str) -> Option<std::ffi::OsString>) -> Option<PathBuf> {
+    let base = match os {
+        Os::MacOs => non_empty(env, "HOME")?.join("Library/Application Support"),
+        Os::Windows => non_empty(env, "APPDATA")?,
+        Os::Linux => non_empty(env, "XDG_DATA_HOME").or_else(|| non_empty(env, "HOME").map(|h| h.join(".local/share")))?,
+    };
+    Some(base.join(APP_ID))
+}
+
+/// Per-user config folder. Same as the data folder except on Linux.
+pub fn config_dir_for(os: Os, env: &dyn Fn(&str) -> Option<std::ffi::OsString>) -> Option<PathBuf> {
+    match os {
+        Os::Linux => {
+            let base = non_empty(env, "XDG_CONFIG_HOME").or_else(|| non_empty(env, "HOME").map(|h| h.join(".config")))?;
+            Some(base.join(APP_ID))
+        }
+        _ => data_dir_for(os, env),
+    }
+}
+
+pub fn data_dir() -> Option<PathBuf> {
+    data_dir_for(Os::current(), &|k| std::env::var_os(k))
+}
+
 /// Where the file lives for an installed app.
 pub fn default_config_path() -> Option<PathBuf> {
     if let Some(p) = std::env::var_os("OPENKINETIC_CONFIG") {
         return Some(PathBuf::from(p));
     }
-    let home = std::env::var_os("HOME")?;
-    Some(PathBuf::from(home).join("Library/Application Support/dev.openkinetic.desktop/config.json"))
+    Some(config_dir_for(Os::current(), &|k| std::env::var_os(k))?.join("config.json"))
 }
 
 fn invalid(path: &Path, detail: impl Into<String>) -> AppError {
@@ -85,6 +135,50 @@ fn parse(base: &CliArgs, text: &str) -> Result<CliArgs, String> {
 mod tests {
     use super::*;
     use crate::cli::parse_args_from;
+
+    fn env_of(pairs: &[(&'static str, &'static str)]) -> impl Fn(&str) -> Option<std::ffi::OsString> {
+        let v: Vec<_> = pairs.to_vec();
+        move |k| v.iter().find(|(n, _)| *n == k).map(|(_, x)| std::ffi::OsString::from(x))
+    }
+
+    #[test]
+    fn data_dir_per_os() {
+        let id = "dev.openkinetic.desktop";
+        let mac = env_of(&[("HOME", "/Users/a")]);
+        assert_eq!(data_dir_for(Os::MacOs, &mac), Some(PathBuf::from("/Users/a/Library/Application Support").join(id)));
+        let win = env_of(&[("APPDATA", "C:\\Users\\a\\AppData\\Roaming")]);
+        assert_eq!(data_dir_for(Os::Windows, &win), Some(PathBuf::from("C:\\Users\\a\\AppData\\Roaming").join(id)));
+        let xdg = env_of(&[("HOME", "/home/a"), ("XDG_DATA_HOME", "/x/data")]);
+        assert_eq!(data_dir_for(Os::Linux, &xdg), Some(PathBuf::from("/x/data").join(id)));
+        let unset = env_of(&[("HOME", "/home/a")]);
+        assert_eq!(data_dir_for(Os::Linux, &unset), Some(PathBuf::from("/home/a/.local/share").join(id)));
+        let empty = env_of(&[("HOME", "/home/a"), ("XDG_DATA_HOME", "")]);
+        assert_eq!(data_dir_for(Os::Linux, &empty), Some(PathBuf::from("/home/a/.local/share").join(id)));
+    }
+
+    #[test]
+    fn config_dir_per_os() {
+        let id = "dev.openkinetic.desktop";
+        assert_eq!(config_dir_for(Os::MacOs, &env_of(&[("HOME", "/Users/a")])), data_dir_for(Os::MacOs, &env_of(&[("HOME", "/Users/a")])));
+        let win = env_of(&[("APPDATA", "C:\\A")]);
+        assert_eq!(config_dir_for(Os::Windows, &win), data_dir_for(Os::Windows, &win));
+        let xdg = env_of(&[("HOME", "/home/a"), ("XDG_CONFIG_HOME", "/x/cfg"), ("XDG_DATA_HOME", "/x/data")]);
+        assert_eq!(config_dir_for(Os::Linux, &xdg), Some(PathBuf::from("/x/cfg").join(id)));
+        let unset = env_of(&[("HOME", "/home/a")]);
+        assert_eq!(config_dir_for(Os::Linux, &unset), Some(PathBuf::from("/home/a/.config").join(id)));
+        let empty = env_of(&[("HOME", "/home/a"), ("XDG_CONFIG_HOME", "")]);
+        assert_eq!(config_dir_for(Os::Linux, &empty), Some(PathBuf::from("/home/a/.config").join(id)));
+    }
+
+    #[test]
+    fn missing_home_or_appdata_gives_none() {
+        let none = env_of(&[]);
+        for os in [Os::MacOs, Os::Windows, Os::Linux] {
+            assert_eq!(data_dir_for(os, &none), None);
+            assert_eq!(config_dir_for(os, &none), None);
+        }
+        assert_eq!(data_dir_for(Os::Linux, &env_of(&[("HOME", "")])), None);
+    }
 
     fn file(name: &str, text: &str) -> PathBuf {
         let d = std::env::temp_dir().join(format!("ok-config-{}-{name}", std::process::id()));

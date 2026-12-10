@@ -3,17 +3,17 @@
 <h1 align="center">OpenKinetic</h1>
 
 <p align="center"><b>Make every word move.</b><br>
-Free, open-source animated captions for macOS. What you say appears as kinetic subtitles on your screen and in OBS, in real time, for calls, classes, demos and live streams.</p>
+Free, open-source animated captions for macOS, Windows and Linux. What you say appears as kinetic subtitles on your screen and in OBS, in real time, for calls, classes, demos and live streams.</p>
 
 <p align="center">
-  <a href="#install"><img alt="macOS 13+" src="https://img.shields.io/badge/macOS-13%2B-1c1c1e?logo=apple&logoColor=white"></a>
+  <a href="#install"><img alt="macOS 13+, Windows, Linux" src="https://img.shields.io/badge/macOS%2013%2B%20%C2%B7%20Windows%20%C2%B7%20Linux-1c1c1e"></a>
   <img alt="Tauri + Rust" src="https://img.shields.io/badge/Tauri%202-Rust-fc6404?logo=rust&logoColor=white">
   <img alt="OBS Browser Source" src="https://img.shields.io/badge/OBS-Browser%20Source-302e31?logo=obsstudio&logoColor=white">
   <img alt="Offline mode" src="https://img.shields.io/badge/offline-Whisper.cpp-34c759">
   <a href="LICENSE"><img alt="Apache 2.0 License" src="https://img.shields.io/badge/license-Apache%202.0-8a8a90"></a>
 </p>
 
-<p align="center"><a href="https://github.com/egagofur/OpenKinetic/releases/latest/download/OpenKinetic-macos-arm64.dmg"><b>Download for Mac</b></a> · <a href="../../releases">All releases</a></p>
+<p align="center"><a href="https://github.com/egagofur/OpenKinetic/releases/latest/download/OpenKinetic-macos-arm64.dmg"><b>Download for Mac</b></a> · <a href="https://github.com/egagofur/OpenKinetic/releases/latest/download/OpenKinetic-windows-x64.exe"><b>Windows</b></a> · <a href="https://github.com/egagofur/OpenKinetic/releases/latest/download/OpenKinetic-linux-x64.AppImage"><b>Linux</b></a> · <a href="../../releases">All releases</a></p>
 
 <p align="center"><img src="docs/images/hero-caption.png" alt="The OpenKinetic panel next to a code editor with a live caption on top: the spoken sentence appears word by word and the newest word pops onto an orange pill" width="100%"></p>
 
@@ -27,7 +27,7 @@ Captions on a stream usually mean an editor after the fact, or a plain line of t
 - **Switch styles mid-sentence.** Pick another caption style while you talk; the words on screen change look at once, in the overlay and in OBS.
 - **No double captions.** The floating overlay is left out of screen recordings by default, so OBS display capture, Zoom and Meet shares only show the OBS caption. One switch puts it back in.
 - **14 caption styles.** From a calm dark card to neon, comic bubbles, a terminal and a 3D stack.
-- **Online or fully offline.** Use Google's recognizer through Chrome (free, no API key), or Whisper.cpp on your Mac with no network at all.
+- **Online or fully offline.** Use Google's recognizer through Chrome (free, no API key), or Whisper.cpp on your computer with no network at all.
 
 <p align="center"><img src="docs/images/caption-styles.png" alt="Nine caption styles over a live stream, a slide and a code editor: orange highlight, dark card, news, karaoke, comic, terminal, neon, 3D stack and highlighter" width="100%"></p>
 
@@ -58,10 +58,10 @@ The caption style picker stays open while a session runs, so you can change the 
 
 | | Google via Chrome (default) | Whisper.cpp |
 |---|---|---|
-| Audio leaves your Mac | Yes, Chrome sends it to Google | No |
+| Audio leaves your computer | Yes, Chrome sends it to Google | No |
 | Needs internet | Yes | No |
 | Cost | Free, no API key | Free |
-| Listens to | The microphone chosen in Chrome | A microphone or your Mac's system audio |
+| Listens to | The microphone chosen in Chrome | A microphone, or system audio on macOS only |
 | Setup | Allow the microphone in the Chrome tab it opens | Put a model in the models folder (below) |
 
 OpenKinetic itself has no code that connects to the internet. In Chrome mode it opens a local page in Chrome, protected by a one-time token, and only Chrome talks to Google. Spoken text is never written to logs.
@@ -76,7 +76,11 @@ Using OBS Virtual Camera for Google Meet or Zoom? The captions come along in the
 
 ## Install
 
-1. Download **[OpenKinetic-macos-arm64.dmg](https://github.com/egagofur/OpenKinetic/releases/latest/download/OpenKinetic-macos-arm64.dmg)** from the latest release (Apple silicon, macOS 13 or later). A `.zip` of the app is there too.
+Download from the [latest release](../../releases/latest). System audio capture works on macOS only. On Windows and Linux the app listens to the microphone. Chrome (Web Speech) and Whisper.cpp are the supported engines on every system. Whisper.cpp runs offline on the CPU on Windows and Linux, and on Metal on Apple silicon.
+
+### macOS
+
+1. Download **[OpenKinetic-macos-arm64.dmg](https://github.com/egagofur/OpenKinetic/releases/latest/download/OpenKinetic-macos-arm64.dmg)** (Apple silicon, macOS 13 or later). A `.zip` of the app is there too.
 2. Open the DMG and drag **OpenKinetic** to Applications.
 3. The app is not notarized yet, so on first launch macOS says it can't verify it. Click **Done**, open **System Settings > Privacy & Security**, scroll down and click **Open Anyway**. Or run:
    ```bash
@@ -84,24 +88,57 @@ Using OBS Virtual Camera for Google Meet or Zoom? The captions come along in the
    ```
 4. Allow the microphone when asked. For system audio in Whisper mode, allow **Screen & System Audio Recording** in System Settings > Privacy & Security.
 
+### Windows
+
+1. Download **[OpenKinetic-windows-x64.exe](https://github.com/egagofur/OpenKinetic/releases/latest/download/OpenKinetic-windows-x64.exe)** (installer), or the `.msi` from the same release page: [OpenKinetic-windows-x64.msi](https://github.com/egagofur/OpenKinetic/releases/latest/download/OpenKinetic-windows-x64.msi).
+2. The installer is not signed, so SmartScreen shows **Windows protected your PC**. Click **More info**, then **Run anyway**.
+3. WebView2 is embedded in the installer; there is nothing else to install. Allow the microphone when Windows asks.
+
+### Linux
+
+1. Download **[OpenKinetic-linux-x64.AppImage](https://github.com/egagofur/OpenKinetic/releases/latest/download/OpenKinetic-linux-x64.AppImage)** and run:
+   ```bash
+   chmod +x OpenKinetic-linux-x64.AppImage
+   ./OpenKinetic-linux-x64.AppImage
+   ```
+2. Or download [OpenKinetic-linux-x64.deb](https://github.com/egagofur/OpenKinetic/releases/latest/download/OpenKinetic-linux-x64.deb) and install it with `sudo apt install ./OpenKinetic-linux-x64.deb`.
+3. The microphone needs a working ALSA, PulseAudio or PipeWire setup.
+
 ### Offline mode (Whisper.cpp)
 
-OpenKinetic does not download models. Put a multilingual Whisper model (for example `ggml-base.bin` from [whisper.cpp](https://huggingface.co/ggerganov/whisper.cpp/tree/main)) and the [Silero VAD](https://github.com/snakers4/silero-vad) model `silero_vad.onnx` in:
+OpenKinetic does not download models. Put a multilingual Whisper model (for example `ggml-base.bin` from [whisper.cpp](https://huggingface.co/ggerganov/whisper.cpp/tree/main)) and the [Silero VAD](https://github.com/snakers4/silero-vad) model `silero_vad.onnx` in the models folder:
 
-```
-~/Library/Application Support/dev.openkinetic.desktop/models/
-```
+| System | Models folder |
+|---|---|
+| macOS | `~/Library/Application Support/dev.openkinetic.desktop/models/` |
+| Windows | `%APPDATA%\dev.openkinetic.desktop\models\` |
+| Linux | `$XDG_DATA_HOME/dev.openkinetic.desktop/models/` (default `~/.local/share/dev.openkinetic.desktop/models/`) |
 
-Then choose **Whisper.cpp (offline)** in the panel. Details: [docs/setup-models.md](docs/setup-models.md).
+Set `OPENKINETIC_MODELS` to use another folder. Then choose **Whisper.cpp (offline)** in the panel. Details: [docs/setup-models.md](docs/setup-models.md).
 
 ## Build from source
 
-You need Rust, Node.js with pnpm, Xcode Command Line Tools and `cmake` (`brew install cmake`).
+Install Node.js with pnpm, then the tools for your system:
+
+| System | You need |
+|---|---|
+| macOS | Rust, Xcode Command Line Tools, `cmake` (`brew install cmake`) |
+| Windows | Rust with the MSVC toolchain, Visual Studio Build Tools with the C++ workload, `cmake`, LLVM (libclang) |
+| Linux | Rust and the packages below |
+
+```bash
+sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libasound2-dev cmake pkg-config build-essential libclang-dev
+```
 
 ```bash
 pnpm install
-pnpm bundle:release        # src-tauri/target/release/bundle/macos/OpenKinetic.app
+pnpm bundle:release        # macOS: src-tauri/target/release/bundle/macos/OpenKinetic.app
+pnpm bundle:release:dmg    # macOS: also bundle/dmg
+pnpm bundle:win            # Windows: bundle/nsis and bundle/msi
+pnpm bundle:linux          # Linux: bundle/appimage and bundle/deb
 ```
+
+All output folders are under `src-tauri/target/release/bundle/`.
 
 Development:
 
@@ -119,7 +156,7 @@ How the pieces fit: [docs/diagrams/openkinetic-architecture.png](docs/diagrams/o
 
 ## Status
 
-OpenKinetic is young. It runs on macOS only for now; the panel is in Indonesian. System audio uses ScreenCaptureKit. Issues and pull requests are welcome.
+OpenKinetic is young. It runs on macOS, Windows and Linux; the panel is in Indonesian. System audio uses ScreenCaptureKit and is macOS-only. Issues and pull requests are welcome.
 
 ## License
 

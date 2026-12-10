@@ -10,10 +10,11 @@ pub fn find_models_dir(candidates: &[PathBuf]) -> Option<PathBuf> {
     candidates.iter().find(|p| p.is_dir()).cloned()
 }
 
-/// Where models live for an installed app, and where errors tell the user to put them.
+/// Where models live for an installed app, and where errors tell the user to put them: `models` inside the
+/// per-user data folder (macOS `~/Library/Application Support/<id>`, Windows `%APPDATA%\<id>`, Linux
+/// `$XDG_DATA_HOME/<id>` or `~/.local/share/<id>`).
 pub fn app_support_models_dir() -> Option<PathBuf> {
-    let home = std::env::var_os("HOME")?;
-    Some(PathBuf::from(home).join("Library/Application Support/dev.openkinetic.desktop/models"))
+    Some(crate::config::data_dir()?.join("models"))
 }
 
 pub fn default_models_dir_candidates() -> Vec<PathBuf> {

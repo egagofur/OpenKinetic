@@ -12,7 +12,10 @@
     "validate:ui": "node scripts/validate-ui.mjs && node scripts/validate-ui-extra.mjs",
     "tauri": "tauri",
     "bundle:debug": "tauri build --debug --bundles app --config src-tauri/tauri.debug.conf.json",
-    "bundle:release": "tauri build --bundles app --config src-tauri/tauri.release.conf.json"
+    "bundle:release": "tauri build --bundles app --config src-tauri/tauri.release.conf.json",
+    "bundle:release:dmg": "tauri build --bundles app,dmg --config src-tauri/tauri.release.conf.json",
+    "bundle:win": "tauri build --bundles nsis,msi",
+    "bundle:linux": "tauri build --bundles appimage,deb"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",

@@ -66,6 +66,12 @@ pub fn select_loopback_backend(macos: MacosVersion) -> Result<LoopbackBackend, A
     }
 }
 
+/// Detail text for system audio requested on a non-macOS platform; `os` is `std::env::consts::OS`.
+/// `AudioError::Backend` carries it so the "macOS {version}" prefix of `Unsupported` is not added.
+pub fn unsupported_platform_label(os: &str) -> String {
+    format!("{}, platform ini {os}", crate::error::SYSTEM_AUDIO_MACOS_ONLY)
+}
+
 /// Process Taps needs aggregate-device plumbing that is not written yet.
 pub const PROCESS_TAPS_IMPLEMENTED: bool = false;
 
@@ -302,7 +308,7 @@ impl AudioSource for LoopbackSource {
 
     #[cfg(not(target_os = "macos"))]
     fn start(&mut self, _out: RawProducer) -> Result<DeviceFormat, AudioError> {
-        Err(AudioError::Unsupported { macos: "non-macOS platform".into() })
+        Err(AudioError::Backend { source_message: unsupported_platform_label(std::env::consts::OS) })
     }
 
     fn stop(&mut self) {
@@ -359,6 +365,35 @@ mod tests {
         let src = LoopbackSource::new(MacosVersion::new(15, 0)).unwrap();
         assert_eq!(src.selected_backend(), LoopbackBackend::ProcessTaps);
         assert_eq!(src.active_backend(), LoopbackBackend::ScreenCaptureKit);
+    }
+
+    #[test]
+    fn unsupported_platform_label_names_os_and_macos_only() {
+        for os in ["windows", "linux"] {
+            let label = unsupported_platform_label(os);
+            assert!(label.contains(os), "{label}");
+            assert!(label.contains(crate::error::SYSTEM_AUDIO_MACOS_ONLY), "{label}");
+        }
+    }
+
+    #[test]
+    fn non_macos_label_gives_microphone_hint_and_macos_detail_keeps_update_hint() {
+        use crate::error::{to_payload, AppError};
+        let hint = to_payload(&AppError::UnsupportedPlatform { detail: unsupported_platform_label("linux") }).hint;
+        assert!(hint.contains("mikrofon"), "{hint}");
+        assert!(!hint.contains("Perbarui macOS"), "{hint}");
+        let old = to_payload(&AppError::UnsupportedPlatform { detail: "macOS 12.7".into() }).hint;
+        assert!(old.contains("Perbarui macOS"), "{old}");
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    #[test]
+    fn start_on_non_macos_reports_macos_only() {
+        let mut src = LoopbackSource::new(MacosVersion::new(14, 2)).unwrap();
+        let (p, _c) = crate::audio::raw_channel(4);
+        let err = src.start(p).unwrap_err();
+        let payload = crate::error::to_payload(&crate::error::AppError::from(err));
+        assert!(payload.message.contains(crate::error::SYSTEM_AUDIO_MACOS_ONLY), "{}", payload.message);
     }
 
     #[test]

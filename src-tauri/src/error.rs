@@ -3,6 +3,9 @@
 
 use crate::events::schema::ErrorPayload;
 
+/// Marks an `UnsupportedPlatform` detail raised because system audio exists only on macOS.
+pub const SYSTEM_AUDIO_MACOS_ONLY: &str = "audio sistem hanya didukung di macOS";
+
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
 pub enum AppError {
     #[error("permission denied: {permission}")]
@@ -63,7 +66,11 @@ pub fn to_payload(err: &AppError) -> ErrorPayload {
             "audio",
             "UnsupportedPlatform",
             format!("Platform belum didukung: {detail}."),
-            "Perbarui macOS ke versi 13 atau lebih baru.".into(),
+            if detail.contains(SYSTEM_AUDIO_MACOS_ONLY) {
+                "Audio sistem hanya didukung di macOS. Gunakan mikrofon di platform ini.".into()
+            } else {
+                "Perbarui macOS ke versi 13 atau lebih baru.".into()
+            },
             true,
         ),
         AppError::ModelLoadFailed { path, reason } => (

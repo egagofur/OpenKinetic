@@ -31,7 +31,7 @@ thiserror = "2.0.21"
 tokio = { version = "1.53.3", features = ["sync", "rt", "rt-multi-thread", "net", "macros", "time"] }
 ts-rs = { version = "12.0.1", features = ["serde-compat"] }
 uuid = { version = "1.20.0", features = ["v4"] }
-whisper-rs = { version = "0.16.0", features = ["metal"] }
+whisper-rs = "0.16.0"
 whisper-rs-sys = "0.15.0"
 
 [dev-dependencies]
@@ -48,3 +48,4 @@ objc2-core-audio-types = "0.3.2"
 objc2-core-media = "0.3.2"
 objc2-foundation = "0.3.2"
 objc2-screen-capture-kit = "0.3.2"
+whisper-rs = { version = "0.16.0", features = ["metal"] }

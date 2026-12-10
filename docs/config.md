@@ -2,7 +2,9 @@
 
 Berkas opsional dan **hanya-baca**: aplikasi tidak pernah menulis ke sana. Letaknya:
 
-- `~/Library/Application Support/dev.openkinetic.desktop/config.json`
+- macOS: `~/Library/Application Support/dev.openkinetic.desktop/config.json`
+- Windows: `%APPDATA%\dev.openkinetic.desktop\config.json`
+- Linux: `$XDG_CONFIG_HOME/dev.openkinetic.desktop/config.json` (bawaan `~/.config/dev.openkinetic.desktop/config.json`)
 - atau jalur lain lewat variabel lingkungan `OPENKINETIC_CONFIG`
 
 Urutan prioritas, dari terendah: nilai bawaan, berkas ini, lalu flag baris perintah.
@@ -19,7 +21,7 @@ Urutan prioritas, dari terendah: nilai bawaan, berkas ini, lalu flag baris perin
 
 | Kunci | Nilai | Flag setara |
 |---|---|---|
-| `source` | `"mic"` atau `"system"` | `--source` |
+| `source` | `"mic"` atau `"system"` (`"system"` hanya di macOS) | `--source` |
 | `engine` | `"whisper"` (tanpa kunci ini panel mulai dengan Chrome) | `--engine` |
 | `model` | jalur berkas atau folder model | `--model` |
 | `mic` | nama persis perangkat input (lihat daftar di panel) | `--mic` |

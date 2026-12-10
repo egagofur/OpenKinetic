@@ -114,6 +114,7 @@ fn shape(env: &[SubtitleEnvelope]) -> Vec<String> {
             SubtitlePayload::Snapshot { words } => format!("{} snapshot {}", e.seq, words.len()),
             SubtitlePayload::Word(w) => format!("{} {:?} {}:{} {:?}", e.seq, w.op, w.segment_id, w.index, w.text),
             SubtitlePayload::SessionStopped { reason } => format!("{} stopped {reason:?}", e.seq),
+            SubtitlePayload::StyleChanged { config, obs_config } => format!("{} style {} obs={}", e.seq, config.style, obs_config.is_some()),
             SubtitlePayload::Error(p) => format!("{} error {}", e.seq, p.code),
         })
         .collect()
