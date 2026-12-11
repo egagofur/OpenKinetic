@@ -55,12 +55,13 @@ fn no_speech_text_in_any_log_output() {
     }
     assert!(offences.is_empty(), "log statements in library code:\n{}", offences.join("\n"));
 
-    // lib.rs may only print the CLI error, which is a flag message.
+    // lib.rs may only print the CLI error, the diagnose report, or the tray-build warning.
     let lib = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/lib.rs")).unwrap();
     let prints: Vec<&str> = lib.lines().filter(|l| l.contains("eprintln!") || l.contains("println!")).collect();
-    assert_eq!(prints.len(), 2, "{prints:?}");
-    // The CLI parse error prints a flag message; `--check` prints the diagnose report (paths and permissions only).
-    assert!(prints.iter().all(|l| l.contains("message") || l.contains("report")), "{prints:?}");
+    assert_eq!(prints.len(), 3, "{prints:?}");
+    // The CLI parse error prints a flag message; `--check` prints the diagnose report (paths and
+    // permissions only); the tray warning prints the platform error from `build_tray`, never speech.
+    assert!(prints.iter().all(|l| l.contains("message") || l.contains("report") || l.contains("tray")), "{prints:?}");
 }
 
 #[test]

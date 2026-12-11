@@ -51,6 +51,25 @@ pub fn run() {
             let servers = server::RealServerStarter { port: cli.port, assets: Arc::new(server::assets::EmbeddedAssets), inlet: inlet.clone() };
             let manager = session::SessionManager::new(hub, Arc::new(metrics::LatencyProbe::new()), Box::new(overlay), Box::new(servers)).with_inlet(inlet);
             tauri::Manager::manage(app, commands::AppState { manager, cli: cli.clone(), models_dir: models_dir.clone(), config_error: config_error.as_ref().map(error::to_payload) });
+
+            // Build the menu-bar Tray_Icon (Requirement 2.1). `tray_ready` records whether this
+            // succeeded so a later setup step can pick the activation policy from it
+            // (Requirement 1.1, 3.2, 3.3); a failure here must never panic or abort startup
+            // (Requirement 3.3), so OpenKinetic keeps running in the regular activation mode.
+            let tray_ready = match overlay::tray::build_tray(app.handle()) {
+                Ok(tray) => {
+                    // Keep the TrayIcon alive for the app's lifetime: dropping it removes the
+                    // icon from the menu bar.
+                    tauri::Manager::manage(app, tray);
+                    true
+                }
+                Err(err) => {
+                    eprintln!("openkinetic: failed to build tray icon, continuing without it: {err}");
+                    false
+                }
+            };
+            let _ = tray_ready;
+
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
