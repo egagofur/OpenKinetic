@@ -1,0 +1,229 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Tulis test gagal untuk `desired_policy`: `(MacOs, true) -> Accessory`, `(MacOs, false) -> Regular`, `(Other, true) -> Regular`, `(Other, false) -> Regular`": [
+      {
+        "executionId": "5cf3ca55-812b-45f8-b628-7aef8a3edb9b",
+        "chatSessionId": "sess_15c3a49e-38c8-4d46-9e6c-0b8dccc2e2f8",
+        "timestamp": 1796959487106
+      },
+      {
+        "executionId": "5cf3ca55-812b-45f8-b628-7aef8a3edb9b",
+        "chatSessionId": "sess_15c3a49e-38c8-4d46-9e6c-0b8dccc2e2f8",
+        "timestamp": 1796959498987
+      },
+      {
+        "executionId": "5cf3ca55-812b-45f8-b628-7aef8a3edb9b",
+        "chatSessionId": "sess_15c3a49e-38c8-4d46-9e6c-0b8dccc2e2f8",
+        "timestamp": 1796959644644
+      }
+    ],
+    "1.2 Implementasikan `TargetOs`, `ActivationPolicyChoice`, `desired_policy` di `src-tauri/src/overlay/activation.rs`; jalankan sampai lulus, commit": [
+      {
+        "executionId": "5cf3ca55-812b-45f8-b628-7aef8a3edb9b",
+        "chatSessionId": "sess_15c3a49e-38c8-4d46-9e6c-0b8dccc2e2f8",
+        "timestamp": 1796959487114
+      },
+      {
+        "executionId": "5cf3ca55-812b-45f8-b628-7aef8a3edb9b",
+        "chatSessionId": "sess_15c3a49e-38c8-4d46-9e6c-0b8dccc2e2f8",
+        "timestamp": 1796959654373
+      },
+      {
+        "executionId": "5cf3ca55-812b-45f8-b628-7aef8a3edb9b",
+        "chatSessionId": "sess_15c3a49e-38c8-4d46-9e6c-0b8dccc2e2f8",
+        "timestamp": 1796959764568
+      }
+    ],
+    "2.1 Tulis test gagal: `tray_menu_items()` mengandung `(\"show_panel\", \"Show Panel\")` lalu `(\"quit\", \"Quit\")`; `quit()` memanggil `manager.stop()` sebelum `close_overlay()` sebelum `exit` (pakai `Overlay`/`ServerStarter` palsu yang mencatat urutan, seperti `stop_closes_overlay_and_clears_text`)": [
+      {
+        "executionId": "5cf3ca55-812b-45f8-b628-7aef8a3edb9b",
+        "chatSessionId": "sess_15c3a49e-38c8-4d46-9e6c-0b8dccc2e2f8",
+        "timestamp": 1796959487127
+      },
+      {
+        "executionId": "5cf3ca55-812b-45f8-b628-7aef8a3edb9b",
+        "chatSessionId": "sess_15c3a49e-38c8-4d46-9e6c-0b8dccc2e2f8",
+        "timestamp": 1796959781934
+      },
+      {
+        "executionId": "5cf3ca55-812b-45f8-b628-7aef8a3edb9b",
+        "chatSessionId": "sess_15c3a49e-38c8-4d46-9e6c-0b8dccc2e2f8",
+        "timestamp": 1796959863043
+      }
+    ],
+    "2.2 Implementasikan `TRAY_ITEM_SHOW_PANEL`, `TRAY_ITEM_QUIT`, `tray_menu_items`, `handle_tray_event`, `show_panel`, `quit` di `src-tauri/src/overlay/tray.rs`; jalankan sampai lulus, commit": [
+      {
+        "executionId": "5cf3ca55-812b-45f8-b628-7aef8a3edb9b",
+        "chatSessionId": "sess_15c3a49e-38c8-4d46-9e6c-0b8dccc2e2f8",
+        "timestamp": 1796959487132
+      },
+      {
+        "executionId": "5cf3ca55-812b-45f8-b628-7aef8a3edb9b",
+        "chatSessionId": "sess_15c3a49e-38c8-4d46-9e6c-0b8dccc2e2f8",
+        "timestamp": 1796959875694
+      },
+      {
+        "executionId": "5cf3ca55-812b-45f8-b628-7aef8a3edb9b",
+        "chatSessionId": "sess_15c3a49e-38c8-4d46-9e6c-0b8dccc2e2f8",
+        "timestamp": 1796959979514
+      }
+    ],
+    "3.1 Tambah fitur `tray-icon` ke dependency `tauri` di `Cargo.toml`; tambah ikon tray template monokrom di `src-tauri/icons/`": [
+      {
+        "executionId": "5cf3ca55-812b-45f8-b628-7aef8a3edb9b",
+        "chatSessionId": "sess_15c3a49e-38c8-4d46-9e6c-0b8dccc2e2f8",
+        "timestamp": 1796959487134
+      },
+      {
+        "executionId": "5cf3ca55-812b-45f8-b628-7aef8a3edb9b",
+        "chatSessionId": "sess_15c3a49e-38c8-4d46-9e6c-0b8dccc2e2f8",
+        "timestamp": 1796959990043
+      },
+      {
+        "executionId": "5cf3ca55-812b-45f8-b628-7aef8a3edb9b",
+        "chatSessionId": "sess_15c3a49e-38c8-4d46-9e6c-0b8dccc2e2f8",
+        "timestamp": 1796960082252
+      }
+    ],
+    "3.2 Implementasikan `build_tray` dengan `tauri::tray::TrayIconBuilder` memakai `tray_menu_items()`, event handler memanggil `handle_tray_event`": [
+      {
+        "executionId": "5cf3ca55-812b-45f8-b628-7aef8a3edb9b",
+        "chatSessionId": "sess_15c3a49e-38c8-4d46-9e6c-0b8dccc2e2f8",
+        "timestamp": 1796959487137
+      },
+      {
+        "executionId": "5cf3ca55-812b-45f8-b628-7aef8a3edb9b",
+        "chatSessionId": "sess_15c3a49e-38c8-4d46-9e6c-0b8dccc2e2f8",
+        "timestamp": 1796960094261
+      },
+      {
+        "executionId": "5cf3ca55-812b-45f8-b628-7aef8a3edb9b",
+        "chatSessionId": "sess_15c3a49e-38c8-4d46-9e6c-0b8dccc2e2f8",
+        "timestamp": 1796960313205
+      }
+    ],
+    "3.3 Panggil `build_tray` dari `setup()` di `lib.rs`; pada error, catat peringatan (tanpa isi ucapan) dan lanjut tanpa tray": [
+      {
+        "executionId": "5cf3ca55-812b-45f8-b628-7aef8a3edb9b",
+        "chatSessionId": "sess_15c3a49e-38c8-4d46-9e6c-0b8dccc2e2f8",
+        "timestamp": 1796959487139
+      },
+      {
+        "executionId": "5cf3ca55-812b-45f8-b628-7aef8a3edb9b",
+        "chatSessionId": "sess_15c3a49e-38c8-4d46-9e6c-0b8dccc2e2f8",
+        "timestamp": 1796960326670
+      },
+      {
+        "executionId": "5cf3ca55-812b-45f8-b628-7aef8a3edb9b",
+        "chatSessionId": "sess_15c3a49e-38c8-4d46-9e6c-0b8dccc2e2f8",
+        "timestamp": 1796960539703
+      }
+    ],
+    "4.1 Di `run()` (`lib.rs`), setelah `build_tray` dicoba, hitung `desired_policy(TargetOs::MacOs, tray_ready)` (`#[cfg(target_os = \"macos\")]`; `TargetOs::Other` di platform lain) dan terapkan lewat `AppHandle::set_activation_policy`": [
+      {
+        "executionId": "5cf3ca55-812b-45f8-b628-7aef8a3edb9b",
+        "chatSessionId": "sess_15c3a49e-38c8-4d46-9e6c-0b8dccc2e2f8",
+        "timestamp": 1796959487142
+      },
+      {
+        "executionId": "5cf3ca55-812b-45f8-b628-7aef8a3edb9b",
+        "chatSessionId": "sess_15c3a49e-38c8-4d46-9e6c-0b8dccc2e2f8",
+        "timestamp": 1796960551999
+      },
+      {
+        "executionId": "5cf3ca55-812b-45f8-b628-7aef8a3edb9b",
+        "chatSessionId": "sess_15c3a49e-38c8-4d46-9e6c-0b8dccc2e2f8",
+        "timestamp": 1796960893541
+      }
+    ],
+    "4.2 Sambungkan \"Show Panel\" ke `window(\"main\").show()` + `set_focus()`; sambungkan \"Quit\" ke `tray::quit`": [
+      {
+        "executionId": "5cf3ca55-812b-45f8-b628-7aef8a3edb9b",
+        "chatSessionId": "sess_15c3a49e-38c8-4d46-9e6c-0b8dccc2e2f8",
+        "timestamp": 1796959487145
+      },
+      {
+        "executionId": "5cf3ca55-812b-45f8-b628-7aef8a3edb9b",
+        "chatSessionId": "sess_15c3a49e-38c8-4d46-9e6c-0b8dccc2e2f8",
+        "timestamp": 1796960909510
+      },
+      {
+        "executionId": "5cf3ca55-812b-45f8-b628-7aef8a3edb9b",
+        "chatSessionId": "sess_15c3a49e-38c8-4d46-9e6c-0b8dccc2e2f8",
+        "timestamp": 1796960965876
+      }
+    ],
+    "4.3 Jalankan `cargo test` penuh, pastikan `overlay_config_flags` dan test existing lain tetap lulus tanpa perubahan (regresi Requirement 3.1), commit": [
+      {
+        "executionId": "5cf3ca55-812b-45f8-b628-7aef8a3edb9b",
+        "chatSessionId": "sess_15c3a49e-38c8-4d46-9e6c-0b8dccc2e2f8",
+        "timestamp": 1796959487147
+      },
+      {
+        "executionId": "5cf3ca55-812b-45f8-b628-7aef8a3edb9b",
+        "chatSessionId": "sess_15c3a49e-38c8-4d46-9e6c-0b8dccc2e2f8",
+        "timestamp": 1796960977233
+      },
+      {
+        "executionId": "5cf3ca55-812b-45f8-b628-7aef8a3edb9b",
+        "chatSessionId": "sess_15c3a49e-38c8-4d46-9e6c-0b8dccc2e2f8",
+        "timestamp": 1796961104421
+      }
+    ],
+    "1. `overlay::activation`: fungsi policy murni": [
+      {
+        "executionId": "5cf3ca55-812b-45f8-b628-7aef8a3edb9b",
+        "chatSessionId": "sess_15c3a49e-38c8-4d46-9e6c-0b8dccc2e2f8",
+        "timestamp": 1796959764572
+      }
+    ],
+    "2. `overlay::tray`: data menu dan urutan Quit": [
+      {
+        "executionId": "5cf3ca55-812b-45f8-b628-7aef8a3edb9b",
+        "chatSessionId": "sess_15c3a49e-38c8-4d46-9e6c-0b8dccc2e2f8",
+        "timestamp": 1796959979516
+      }
+    ],
+    "3. Bangun Tray_Icon nyata dan menyambungkannya": [
+      {
+        "executionId": "5cf3ca55-812b-45f8-b628-7aef8a3edb9b",
+        "chatSessionId": "sess_15c3a49e-38c8-4d46-9e6c-0b8dccc2e2f8",
+        "timestamp": 1796960539706
+      }
+    ],
+    "4. Terapkan Accessory_Mode berdasar hasil tray": [
+      {
+        "executionId": "5cf3ca55-812b-45f8-b628-7aef8a3edb9b",
+        "chatSessionId": "sess_15c3a49e-38c8-4d46-9e6c-0b8dccc2e2f8",
+        "timestamp": 1796961104428
+      }
+    ],
+    "5.1 Mulai sesi, jalankan aplikasi lain (mis. Safari) lalu masuk fullscreen: Floating_Overlay tetap terlihat di atas Fullscreen_Space": [
+      {
+        "executionId": "e43b7d72-ad88-4de3-92c4-180a39a49548",
+        "chatSessionId": "sess_15c3a49e-38c8-4d46-9e6c-0b8dccc2e2f8",
+        "timestamp": 1796961184038
+      },
+      {
+        "executionId": "ce0232ec-fffc-4ef0-b185-82484925f2be",
+        "chatSessionId": "sess_15c3a49e-38c8-4d46-9e6c-0b8dccc2e2f8",
+        "timestamp": 1796962865697
+      }
+    ],
+    "5. Verifikasi manual di macOS nyata": [
+      {
+        "executionId": "ce0232ec-fffc-4ef0-b185-82484925f2be",
+        "chatSessionId": "sess_15c3a49e-38c8-4d46-9e6c-0b8dccc2e2f8",
+        "timestamp": 1796962865701
+      }
+    ],
+    "5.3 Tidak ada ikon Dock/Cmd+Tab untuk OpenKinetic; Tray_Icon muncul; \"Show Panel\" membuka dan memfokuskan Control_Panel; menutup Control_Panel tidak mematikan proses; \"Quit\" menghentikan proses": [
+      {
+        "executionId": "ce0232ec-fffc-4ef0-b185-82484925f2be",
+        "chatSessionId": "sess_15c3a49e-38c8-4d46-9e6c-0b8dccc2e2f8",
+        "timestamp": 1796962866158
+      }
+    ]
+  }
+}
