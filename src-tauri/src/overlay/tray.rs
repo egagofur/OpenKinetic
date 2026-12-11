@@ -1,7 +1,14 @@
 //! Tray menu data and the Quit call sequence (Requirement 2.2, 2.5): kept separate from the real
 //! `AppHandle`-based wiring so both are testable without an AppKit event loop.
 
+use tauri::image::Image;
+use tauri::menu::{Menu, MenuItem};
+use tauri::tray::{TrayIcon, TrayIconBuilder};
 use tauri::{AppHandle, Manager};
+
+/// Raw bytes of the monochrome tray template icon (Requirement 2.1), embedded at compile time so no
+/// file lookup is needed at runtime.
+static TRAY_ICON_BYTES: &[u8] = include_bytes!("../../icons/tray-icon.png");
 
 /// Tray menu item id for "Show Panel".
 pub const TRAY_ITEM_SHOW_PANEL: &str = "show_panel";
@@ -21,6 +28,27 @@ pub fn quit_sequence(stop_session: impl FnOnce(), close_overlay: impl FnOnce(), 
     stop_session();
     close_overlay();
     exit();
+}
+
+/// Builds the real menu bar Tray_Icon: menu items from `tray_menu_items()` (never hardcoded twice),
+/// a template icon so it recolours correctly in macOS light/dark menu bars, and a click handler that
+/// routes through `handle_tray_event` (Requirement 2.1, 2.2).
+pub fn build_tray(app: &AppHandle) -> tauri::Result<TrayIcon> {
+    let items: Vec<MenuItem<_>> = tray_menu_items()
+        .into_iter()
+        .map(|(id, label)| MenuItem::with_id(app, id, label, true, None::<&str>))
+        .collect::<tauri::Result<_>>()?;
+    let item_refs: Vec<&dyn tauri::menu::IsMenuItem<_>> =
+        items.iter().map(|item| item as &dyn tauri::menu::IsMenuItem<_>).collect();
+    let menu = Menu::with_items(app, &item_refs)?;
+
+    let icon = Image::from_bytes(TRAY_ICON_BYTES)?;
+
+    TrayIconBuilder::new()
+        .menu(&menu)
+        .icon_templated(icon)
+        .on_menu_event(|app, event| handle_tray_event(app, event.id().as_ref()))
+        .build(app)
 }
 
 /// Routes a tray menu click to its handler (Requirement 2.3, 2.5).
