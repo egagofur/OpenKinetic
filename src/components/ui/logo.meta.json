@@ -1,0 +1,18 @@
+{
+  "component": "Logo",
+  "aliases": ["brand mark", "app icon", "logo"],
+  "replaces": [],
+  "whenToUse": [
+    "Beside the app name in the Control Panel header"
+  ],
+  "whenNotToUse": [
+    "As a button or the only label of anything: it is decorative and hidden from assistive technology",
+    "Inside a Card row: use <IconTile />"
+  ],
+  "limits": {
+    "maxPerCard": 1,
+    "sizes": "50px (size-logo)",
+    "colors": "logo-ground, logo-bar, logo-accent tokens; same in both themes"
+  },
+  "example": "<Logo />"
+}

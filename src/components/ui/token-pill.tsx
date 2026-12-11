@@ -39,7 +39,7 @@ export function TokenPill({ label, value, options, onChange, disabled = false }:
         value={value}
         disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
-        className="absolute inset-0 h-full w-full cursor-pointer disabled:cursor-default"
+        className="absolute -top-1 right-0 -bottom-1 left-0 h-auto w-full cursor-pointer disabled:cursor-default"
       >
         {groupsOf(options).map(([group, items]) =>
           group === undefined ? (

@@ -32,7 +32,7 @@ export function PositionPicker({ label, value, options, onChange }: PositionPick
           return (
             <label key={o.value} className="ok-spot relative flex cursor-pointer rounded-token" style={{ justifyContent: ALIGN[i % 3], alignItems: ALIGN[Math.floor(i / 3)] }}>
               <input type="radio" name={label} value={o.value} checked={chosen} onChange={() => onChange(o.value)} aria-label={o.label} className="sr-only" />
-              {chosen ? <MiniCaption /> : <span aria-hidden="true" className="m-2 size-1.5 rounded-pill bg-ink3" />}
+              {chosen ? <MiniCaption /> : <span aria-hidden="true" className="m-2 size-1.5 rounded-pill bg-ink2" />}
             </label>
           );
         })}

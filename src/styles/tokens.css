@@ -25,8 +25,8 @@
   --blue-950: #14284a;
   --green-600: #1f9e3f;
   --green-400: #3acb5c;
-  --red-600: #d9322a;
-  --red-400: #ff5a50;
+  --red-600: #bb2a23;
+  --red-400: #ff6b62;
   --orange-50: #fdf0de;
   --orange-950: #3a2508;
   --orange-700: #a85d00;
@@ -75,6 +75,8 @@
   --ael-line-200: #d9d9d5;
   --ael-orange-500: #fc6404;
   --ael-orange-600: #e35700;
+  /* Logo mark (src-tauri/icons/icon.png) */
+  --logo-gray: #8f8f8f;
   /* Category hues (IconTile) */
   --hue-blue: #2f7cf6;
   --hue-green: #28b14a;
@@ -162,6 +164,12 @@
   --tint-pink: var(--hue-pink);
   --tint-purple: var(--hue-purple);
   --tile-glyph: var(--white-99);
+
+  /* Logo mark: same in both themes, like the app icon. */
+  --logo-ground: var(--ael-ink-900);
+  --logo-bar: var(--logo-gray);
+  --logo-accent: var(--ael-orange-500);
+  --size-logo: var(--size-50);
 
   /* Shape and size */
   --gutter: var(--space-5);

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { IconTile } from "@/components/ui/icon-tile";
 import { LevelMeter } from "@/components/ui/level-meter";
+import { Logo } from "@/components/ui/logo";
 import { PositionPicker } from "@/components/ui/position-picker";
 import { StatusPill, type PillTone } from "@/components/ui/status-pill";
 import { TokenPill } from "@/components/ui/token-pill";
@@ -187,10 +188,13 @@ export function ControlPanel({ api = tauriSessionApi }: { api?: SessionApi }) {
 
   return (
     <main className="mx-auto flex max-w-xl flex-col gap-4 px-gutter pt-6 pb-gutter">
-      <header className="ok-enter flex items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-col">
-          <h1 className="text-large">OpenKinetic</h1>
-          <p className="text-small text-ink2">Subtitle animasi untuk overlay dan OBS</p>
+      <header className="ok-enter flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <Logo />
+          <div className="flex min-w-0 flex-col">
+            <h1 className="text-large">OpenKinetic</h1>
+            <p className="text-small text-ink2">Subtitle animasi untuk overlay dan OBS</p>
+          </div>
         </div>
         <StatusPill tone={pill.tone}>{pill.label}</StatusPill>
       </header>
@@ -315,15 +319,24 @@ export function ControlPanel({ api = tauriSessionApi }: { api?: SessionApi }) {
           <div className="flex items-center gap-3">
             <IconTile icon={MonitorPlay} tint="purple" />
             <div className="flex min-w-0 flex-1 flex-col">
-              <p className="text-label">Browser Source OBS</p>
-              <code className="font-mono text-small break-all text-ink2">{obsUrl}</code>
+              <p id="obs-title" className="text-label">
+                Browser Source OBS
+              </p>
+              <code id="obs-url" className="font-mono text-small break-all text-ink2">
+                {obsUrl}
+              </code>
             </div>
-            <Button variant="quiet" size="sm" onClick={copyObs}>
+            <Button variant="quiet" size="sm" onClick={copyObs} aria-describedby="obs-title obs-url">
               {copied ? "Disalin" : "Salin"}
             </Button>
           </div>
         </Card>
       )}
+      {/* Always mounted, so a screen reader announces what changes inside it. */}
+      <div aria-live="polite" aria-atomic="true" className="sr-only">
+        {copied ? "Alamat Browser Source OBS disalin ke clipboard." : ""}
+        {state.notices.length > 0 ? `${state.notices[state.notices.length - 1]?.component}: ${state.notices[state.notices.length - 1]?.message}` : ""}
+      </div>
     </main>
   );
 }

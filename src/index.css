@@ -30,6 +30,7 @@
   --spacing-button: var(--size-button);
   --spacing-tile: var(--size-tile);
   --spacing-tile-row: var(--size-tile-row);
+  --spacing-logo: var(--size-logo);
 
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
