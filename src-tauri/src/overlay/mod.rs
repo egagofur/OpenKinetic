@@ -1,3 +1,4 @@
+pub mod activation;
 pub mod window;
 
 use tauri::AppHandle;
