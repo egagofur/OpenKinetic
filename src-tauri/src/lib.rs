@@ -84,14 +84,27 @@ pub fn run() {
                     overlay::activation::ActivationPolicyChoice::Accessory => tauri::ActivationPolicy::Accessory,
                     overlay::activation::ActivationPolicyChoice::Regular => tauri::ActivationPolicy::Regular,
                 };
-                if let Err(err) = app.handle().set_activation_policy(activation_policy) {
-                    eprintln!("openkinetic: failed to set activation policy, continuing as regular app: {err}");
+                match app.handle().set_activation_policy(activation_policy) {
+                    Ok(()) => overlay::tray::ACCESSORY_ACTIVE.store(
+                        policy == overlay::activation::ActivationPolicyChoice::Accessory,
+                        std::sync::atomic::Ordering::Relaxed,
+                    ),
+                    Err(err) => eprintln!("openkinetic: failed to set activation policy, continuing as regular app: {err}"),
                 }
             }
             #[cfg(not(target_os = "macos"))]
             let _ = policy;
 
             Ok(())
+        })
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                let accessory = overlay::tray::ACCESSORY_ACTIVE.load(std::sync::atomic::Ordering::Relaxed);
+                if overlay::tray::should_hide_on_close(window.label(), accessory) {
+                    api.prevent_close();
+                    let _ = window.hide();
+                }
+            }
         })
         .invoke_handler(tauri::generate_handler![
             commands::session::start_session,

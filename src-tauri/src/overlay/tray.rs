@@ -52,6 +52,16 @@ pub fn build_tray(app: &AppHandle) -> tauri::Result<TrayIcon> {
 }
 
 /// Routes a tray menu click to its handler (Requirement 2.3, 2.5).
+/// Whether OpenKinetic runs as an Accessory app (no Dock icon). Set once in setup after the policy applied.
+pub static ACCESSORY_ACTIVE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Closing the Control_Panel must hide it, not destroy it (Requirement 2.4). A destroyed panel cannot come back
+/// through "Show Panel", and with no window left Tauri exits the process. Only in Accessory mode: with a Dock
+/// icon the normal close behaviour still gives the user a way out.
+pub fn should_hide_on_close(window_label: &str, accessory_active: bool) -> bool {
+    accessory_active && window_label == "main"
+}
+
 pub fn handle_tray_event(app: &AppHandle, item_id: &str) {
     match item_id {
         TRAY_ITEM_SHOW_PANEL => show_panel(app),
@@ -95,6 +105,13 @@ mod tests {
             vec![(TRAY_ITEM_SHOW_PANEL, "Show Panel"), (TRAY_ITEM_QUIT, "Quit")],
             "2.2"
         );
+    }
+
+    #[test]
+    fn closing_panel_hides_it_only_in_accessory_mode() {
+        assert!(should_hide_on_close("main", true), "2.4");
+        assert!(!should_hide_on_close("main", false), "regular mode keeps default close");
+        assert!(!should_hide_on_close("overlay", true), "overlay is never intercepted");
     }
 
     #[test]
