@@ -68,7 +68,28 @@ pub fn run() {
                     false
                 }
             };
-            let _ = tray_ready;
+
+            // Apply the activation policy decided from (OS, tray_ready) (Requirement 1.1, 3.2,
+            // 3.3). `set_activation_policy` is a macOS-only AppKit API; on other platforms the
+            // decision is always `Regular`, so there is nothing to apply there.
+            #[cfg(target_os = "macos")]
+            let target_os = overlay::activation::TargetOs::MacOs;
+            #[cfg(not(target_os = "macos"))]
+            let target_os = overlay::activation::TargetOs::Other;
+            let policy = overlay::activation::desired_policy(target_os, tray_ready);
+
+            #[cfg(target_os = "macos")]
+            {
+                let activation_policy = match policy {
+                    overlay::activation::ActivationPolicyChoice::Accessory => tauri::ActivationPolicy::Accessory,
+                    overlay::activation::ActivationPolicyChoice::Regular => tauri::ActivationPolicy::Regular,
+                };
+                if let Err(err) = app.handle().set_activation_policy(activation_policy) {
+                    eprintln!("openkinetic: failed to set activation policy, continuing as regular app: {err}");
+                }
+            }
+            #[cfg(not(target_os = "macos"))]
+            let _ = policy;
 
             Ok(())
         })
