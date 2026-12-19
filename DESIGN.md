@@ -12,6 +12,9 @@ translated from Jetpack Compose to CSS. It uses the Loth pattern: two-layer toke
 2. **Tokens only.** Every color, font, radius and size comes from `src/styles/tokens.css`. Features read Layer 2 roles.
 3. **Motion is felt, not seen.** Only `transform` and `opacity` move. Press scales are 0.97 (buttons) and 0.95 (pills).
    Hover sits inside `@media (hover: hover) and (pointer: fine)`. Every animation has a `prefers-reduced-motion` path.
+   Captions (overlay and OBS) may also use `filter: blur()` and `clip-path`, limited to a word while it enters, is
+   replaced or settles (at most 600 ms, never looping), to a plate's one-time reveal, and to kaca's plate outline
+   (§7). Nothing flashes more than three times a second. Reduced motion drops every blur, clip and movement.
 4. **Cards never nest.** One card per sentence or status row.
 5. **State is written out.** Color and icons only repeat what the text says.
 
@@ -59,11 +62,13 @@ Reduced motion keeps the fade and drops the movement.
 
 ## 5. Caption template (overlay and OBS)
 
-- Words sit on a dark rounded card (`--caption-card`, radius 26, padding 24 by 20) that looks the same on any
-  video and in both themes. The page itself stays transparent.
+- Words sit on a dark rounded card (`--caption-card`: ink at 85 to 90 % in a soft top-to-bottom gradient, a white
+  hairline edge `--caption-card-edge` and a soft shadow; radius 26, padding 24 by 20) that looks the same on any
+  video and in both themes. The page itself stays transparent. Text is Geist 600.
 - The card fades in with the first word and out after the last (opacity, 200 ms).
-- The word being spoken (the last entering or tentative word) gets a pill like a TokenPill:
-  blue-400 text on blue-950. Other unsettled words show at the engine's tentative opacity (0.7).
+- Words arrive out of focus and sharpen (`ok-blur-in`, 220 ms). Unsettled words show at the engine's tentative
+  opacity (0.7) and slightly soft (blur 0.03 em), and sharpen in 180 ms as they commit. The spoken word still gets
+  `data-active` but no pill: the card is the template's one accent.
 - Two lines (`max_height_px` 120 at 48 px, line height 1.25). Older lines scroll away.
 - The engine measures with `CAPTION_FONT_WEIGHT` (`src/renderer/engine/font.ts`) and the view draws with it,
   so word wrap matches what is shown. No letter spacing on caption words, because the canvas measure ignores it.
@@ -87,29 +92,55 @@ A faint dark text shadow is added for legibility on bright video; it is invisibl
 
 ## 7. Caption templates
 
-Every style is a template in `src/renderer/templates.ts`: layout (`scroll` card, `pages`, `rolling` stack), alignment, lines, words per page, weight, slant, tracking, case, highlight, plate and per-letter typing. The engine measures with the same template, so wraps match what is drawn. Looks live in `caption.css` under `.ok-card[data-style="<id>"]`; colours and timings are `--<id>-*` roles in `tokens.css`. Every template but the card gets 0.5 em above, 1.8 em below and 1.8 em each side of room for glows and plates (`POP_GLOW_ROOM_EM`, `SIDE_ROOM_EM` in `overlay/window.rs`).
+Every style is a template in `src/renderer/templates.ts`: layout (`scroll` card, `pages`, `rolling` stack), alignment, lines, words per page, weight, slant, tracking, case, highlight, plate, per-letter typing and chrome labels. The engine measures with the same template, so wraps match what is drawn. Looks live in `caption.css` under `.ok-card[data-style="<id>"]`; colours and timings are roles in `tokens.css`. Every template but the card gets 0.5 em above, 1.8 em below and 1.8 em each side of room for glows and plates (`POP_GLOW_ROOM_EM`, `SIDE_ROOM_EM` in `overlay/window.rs`); templates with a label above the plate (berita, terminal, AEL) move the stage down inside that room.
+
+### Shared caption system
+
+The templates read as one family through a few shared parts, following the same two layers as the panel:
+
+- **Fonts.** Bundled in `src/assets/fonts` (SIL OFL, licence beside each file), latin only, `font-display: block`: Geist (variable 400 to 800), Geist Mono 500, Instrument Serif 400, Anton 400, Rubik 800, plus DM Mono (AEL) and Plus Jakarta Sans (kaca). A template's font is its preset's `font_family`; CaptionStage loads it and measures again once it is in. Weight, slant and tracking stay in `templates.ts` because the engine measures with a canvas.
+- **Colour roles.** `--cap-text`, `--cap-plate` (ink at 85 to 92 %), `--cap-plate-edge` (white hairline at 8 %), `--cap-shadow-1/2` and `--cap-legible` (a sharp 1 px shadow plus a wide soft one, instead of four-shadow outlines). One accent per template.
+- **Motion for the three word events.** Add: one named entry (`ok-rise-soft`, `ok-blur-in`, `ok-blur-slow`, `ok-spring-in`, `ok-mask-up`, `ok-roll`). Replace: card, dokumenter, aurora and fokus blur the old text out upwards while the new text sharpens, on the engine's crossfade clock (`--ok-cf`); the others crossfade. Commit: templates with a draft look (card, kelas, dokumenter) show unsettled words dimmer (the preset's `tentative_opacity`) and settle as they commit. Easing `--ease-out-quint` cubic-bezier(0.22, 1, 0.36, 1) and `--ease-spring-soft`, which overshoots only to 1.06; pop keeps its own measured spring.
+- **No frosted glass.** An OBS Browser Source cannot see the video behind it, so plates are solid (75 % and up) rather than `backdrop-filter`.
 
 | Group | Template | Look | Motion |
 |---|---|---|---|
-| Dasar | pop | white words, newest on an orange pill with glow | spring bounce from below |
-| Dasar | card | dark card, spoken word washed blue | scroll, short fade |
-| Formal | streaming | white, thin dark outline | short fade only |
-| Formal | berita | lower-third light bar with red tab, left aligned | bar wipes in, words slide |
-| Formal | kelas | dark translucent box, blue underline under the newest word | words rise, underline draws |
-| Formal | dokumenter | warm serif italic, wide tracking | slow drift up |
-| Gimmick | creator | huge black-stroked capitals, 3 words a page, newest yellow | bounce |
-| Gimmick | karaoke | grey until committed, then green | crossfade to green |
-| Gimmick | komik | white speech bubble with tail | bubble and words bounce, tilt |
-| Gimmick | terminal | green mono on dark panel with prompt | letters type in, caret blinks |
-| Wow | neon | pale text, pink neon glow | newest flickers on |
-| Wow | tumpuk | 3 words stacked, newest white, older grey and smaller | newest drops in tipped back in 3D |
-| Wow | glitch | heavy capitals | newest shakes, red and cyan copies split |
-| Wow | stabilo | yellow marker behind the newest word | marker swipes in |
-| Live (AEL) | ael-run | ink panel with a hard orange block offset behind it, "LIVE · 01 / CAPTION" header and session timer, newest word orange with a block caret | words rise in (AEL ease) |
-| Live (AEL) | ael-receipt | off-white paper card with an ink border, header over a dashed rule, ink words, newest in dark orange | words rise in |
-| Live (AEL) | ael-headline | no panel, large DM Mono with tight tracking, newest word orange, a "/ LIVE" mark above | words rise slowly |
+| Dasar | pop | white words, newest on an orange pill with glow (unchanged) | spring bounce from below |
+| Dasar | kaca | dark glass slab with a glossy rim behind centred lines; connecting words small and italic, words in capitals larger and yellow (`--kaca-*`) | each word sharpens from a blur in 3 frames; the slab springs like jelly to each new page size; the old page blurs out in 70 ms |
+| Dasar | card | ink card with a hairline edge, Geist 600, left aligned | blur to sharp; drafts soft, sharpen on commit; scroll |
+| Dasar | fokus | no plate, Geist 600 at 50 px; the newest word and the one before it sharp, older words at 50 % | slow blur to sharp (420 ms); older words dim in 350 ms |
+| Formal | streaming ("bersih") | white Geist 600 on a 66 % ribbon behind each line, rounded only at the line ends | rise 0.12 em in 160 ms |
+| Formal | berita | dark plate (92 %) with a hairline, red "LANGSUNG" tag above its left corner, left aligned | plate opens from the left once per page (clip-path, 300 ms); words rise from behind a line |
+| Formal | kelas | light slide-like plate (94 %), ink Geist 500, pastel blue-to-teal mark under the newest word; drafts at 55 % | words rise; the mark grows from the left |
+| Formal | dokumenter | Instrument Serif 400 upright at 52 px, ivory, two-layer shadow; drafts at 70 % | slow blur to sharp (600 ms) |
+| Kreator | creator | Anton capitals at 84 px, 3 words a page, thin stroke and short hard shadow, newest lime and 1.06× | soft spring 0.7 → 1.06 → 1 through a brief blur |
+| Kreator | kapsul | one line of at most 4 words in a white capsule, newest word on an ink pill inside | capsule springs in per page; the pill pops onto each new word |
+| Kreator | karaoke | Geist 800 at 38 % white until committed | on commit a mint-to-warm-yellow fill sweeps left to right (clip-path, 320 ms) |
+| Kreator | komik | cream bubble, ink line, hard offset shadow and a joined tail, Rubik 800 | bubble springs in tilted once per page; words drop in tilting ±3° in turn |
+| Kreator | terminal | editor window (#0D1117) with three dots and a title, Geist Mono, light blue prompt, newest word soft green | letters type in (24 ms each); a thin bar caret blinks gently, about once a second |
+| Ekspresif | neon ("aurora") | white Geist 700; only the newest word filled with a pink, amber and sky gradient and a soft glow | lights once: blur to sharp with one small dip (300 ms) |
+| Ekspresif | tumpuk | 3 Anton words stacked; newest solid white, older ones smaller and outline only | newest rolls up like an odometer; the stack shrinks smoothly |
+| Ekspresif | stabilo | lime marker with uneven edges behind the newest word; marked words keep a 28 % trace until the page changes | marker strokes in from the left (clip-path, 220 ms) |
+| Live (AEL) | ael-run | ink panel with a hard orange block offset behind it, "LIVE · 01 / CAPTION" header and session timer, newest word orange with a block caret | words arrive through a short blur (AEL ease); the caret blinks eased |
+| Live (AEL) | ael-receipt | off-white paper card with an ink border and a soft shadow under it, header over a dashed rule, newest in dark orange | words arrive through a short blur |
+| Live (AEL) | ael-headline | no panel, large DM Mono with tight tracking, newest word orange, a "/ LIVE" mark above | slow blur to sharp |
 
-Reduced motion: every template fades only; the caret stays steady and letters appear whole.
+The ids `neon` and `streaming` stay so saved settings and presets keep working; only their labels changed. `glitch` was removed (it overlapped creator and its shaking was the hardest on the eyes); a saved glitch falls back like any unknown style. The overlay picker lists 16 styles in four groups, the TokenPill limit; the AEL looks are offered for OBS only.
+
+Reduced motion: every template only fades (120 ms; pop keeps 220 ms), with no blur, clip, sweep, roll or tilt; carets stay steady and letters appear whole. CaptionStage follows the setting when it changes while the overlay is open.
+
+### Caption style "kaca" (liquid glass)
+
+Picked in the panel ("tampilkan sebagai [kaca cair]"), preset `presets/kaca.json`. Rebuilt from a reference video the owner supplied, traced frame by frame at 30 fps.
+
+| Property | Value |
+|---|---|
+| Text | Plus Jakarta Sans 700 (bundled, SIL OFL), tracking −0.02 em, `--kaca-text` (#F2F1F4); two centred lines, line height 1.6 |
+| Roles | `wordRole` in `templates.ts`: Indonesian connecting words (`FILLER_WORDS`) 500 italic at 0.8×; a word the recognizer wrote in capitals ("AI", "UI") 1.12× in `--kaca-key` (#EDCB35). The engine measures each role with its own font (`roleFont`), and every role keeps the shared line box (`--ok-line`) |
+| Plate | `JellyPlate` (`src/renderer/view/jelly.ts`): `--kaca-plate` (ink at 82 %), radius 0.75 em, 0.9 em by 0.45 em around the lines, a 0.065 em rim brightest along the top with a soft inner light. Every outline point springs from the old size to the new one (width: damping 0.52, 16 rad/s; height: damping 0.3, 15 rad/s), the left end first and the middle a little later; a wide bulge runs across and the edges breathe, all slowed 1.6× by eye. A new page wobbles fully, a word that only widens the page at a quarter |
+| Motion | `ok-kaca-in` (100 ms): about 30 % and very soft, then 85 %, then sharp. When a new page starts the old page blurs out where it stood in 70 ms (`pageExitMs`) |
+
+Beyond the shared caption allowance in §1 rule 3, kaca alone uses a `clip-path` for the plate's outline and an SVG path redrawn on animation frames while the plate moves (it stops once the plate is at rest). In the reference the background behind the plate is blurred; an overlay window or an OBS Browser Source cannot see the video behind it, so the plate is a solid 82 % instead of frosted glass.
 
 ### OBS style (live stream)
 

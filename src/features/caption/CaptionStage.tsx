@@ -8,7 +8,7 @@ import { CaptionView } from "@/renderer/view/CaptionView";
 import { useAnimationLoop } from "@/hooks/useAnimationLoop";
 import { isSupportedEnvelope, type RenderConfig } from "@/types/subtitle-event";
 import { parsePreset } from "@/features/presets/presetSchema";
-import { captionFont } from "@/renderer/engine/font";
+import { captionFont, roleFont } from "@/renderer/engine/font";
 import { templateOf } from "@/renderer/templates";
 
 const prefersReducedMotion = (): boolean =>
@@ -30,7 +30,7 @@ export function CaptionStage({ source, onError, target = "overlay" }: { source: 
   );
   const { frame, wake } = useAnimationLoop(engine);
 
-  // A web font (DM Mono for the AEL templates) may still be loading when the first words are measured. Once it
+  // A web font (DM Mono for the AEL templates, Plus Jakarta Sans for kaca) may still be loading when the first words are measured. Once it
   // is in, measure again so wraps match the drawn glyphs.
   useEffect(() => {
     const fonts = typeof document !== "undefined" ? document.fonts : undefined;
@@ -39,6 +39,8 @@ export function CaptionStage({ source, onError, target = "overlay" }: { source: 
     // The AEL header uses the 500 weight; load it too so the header does not wait blank on its first frame.
     const loads = [fonts.load(captionFont(config.style, config.font_size_px, config.font_family))];
     if (templateOf(config.style).chrome) loads.push(fonts.load(`500 ${config.font_size_px}px ${config.font_family}`));
+    // Kaca sets its small connecting words in another weight and slant.
+    if (templateOf(config.style).wordRoles) loads.push(fonts.load(roleFont(config.style, "filler", config.font_size_px, config.font_family)));
     Promise.all(loads)
       .then(() => {
         if (!live) return;
@@ -51,6 +53,18 @@ export function CaptionStage({ source, onError, target = "overlay" }: { source: 
       live = false;
     };
   }, [config, measurer, engine, wake]);
+
+  // The reduced-motion setting can change while the overlay is open; the engine follows it (the CSS does by itself).
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const follow = () => {
+      engine.setReducedMotion(query.matches);
+      wake();
+    };
+    query.addEventListener?.("change", follow);
+    return () => query.removeEventListener?.("change", follow);
+  }, [engine, wake]);
 
   useEffect(() => {
     const stop = source.subscribe((env) => {

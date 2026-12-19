@@ -33,9 +33,11 @@ const ROLES = [
   "--radius-token",
   "--caption-text",
   "--caption-text-tentative",
-  "--caption-highlight",
-  "--caption-highlight-wash",
   "--caption-card",
+  "--caption-card-edge",
+  "--cap-text",
+  "--cap-plate",
+  "--cap-plate-edge",
   "--caption-font",
 ];
 const DARK_OVERRIDES = THEMED;

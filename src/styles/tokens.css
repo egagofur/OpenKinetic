@@ -47,26 +47,47 @@
   /* Caption templates (src/renderer/templates.ts) */
   --black-100: #000000;
   --black-80: #000000cc;
-  --ink-900: #121418;
-  --paper-50: #f4f4f2;
-  --red-news: #d7192d;
-  --night-72: #0a0c10b8;
-  --blue-underline: #4da3ff;
-  --ivory-100: #f1ece2;
-  --yellow-hype: #ffe14d;
-  --ink-hype: #1a1400;
-  --gray-karaoke: #8a8f98;
-  --green-karaoke: #3ee07b;
+  --black-60: #00000099;
+  --black-40: #00000066;
+  --black-20: #00000033;
+  --black-5: #0000000d;
+  --white-65: #ffffffa6;
+  --white-38: #ffffff61;
+  --white-8: #ffffff14;
+  /* Shared caption plates: ink at 85 to 92 % */
+  --ink-850-85: #17181cd9;
+  --ink-950-90: #0d0e11e6;
+  --ink-ribbon-66: #08080aa8;
+  --ink-news-92: #0f1218eb;
+  --red-live: #ff3b30;
+  --paper-94: #fbfbfcf0;
+  --ink-slide: #15171c;
+  --blue-pastel: #93c5fd;
+  --teal-pastel: #99f6e4;
+  --ivory-50: #f6f1e7;
+  --lime-creator: #b6ff3b;
+  --mint-300: #5eead4;
+  --amber-200: #fde68a;
+  --cream-50: #fffdf6;
   --ink-comic: #111111;
-  --terminal-bg-92: #0b0f0ceb;
-  --terminal-green: #39ff7a;
-  --terminal-dim: #1e9b4a;
-  --neon-core: #ffe6fb;
-  --neon-pink: #ff4fd8;
-  --neon-deep: #ff1fbf;
-  --gray-stack: #9aa3ad;
-  --glitch-red: #ff2a55;
-  --glitch-cyan: #2af0ff;
+  /* Terminal: the dark theme of current code editors */
+  --code-bg-94: #0d1117f0;
+  --code-border: #30363d;
+  --code-text: #e6edf3;
+  --code-blue: #79c0ff;
+  --code-muted: #6e7681;
+  --code-green: #7ee787;
+  /* Aurora (was neon) */
+  --aurora-pink: #ff7ac6;
+  --aurora-amber: #ffb36b;
+  --aurora-sky: #6ee7ff;
+  --aurora-pink-50: #ff7ac680;
+  --lime-marker: #d4ff5e;
+  --ink-marker: #121212;
+  /* Kaca (liquid glass plate), sampled from the reference video */
+  --white-fog: #f2f1f4;
+  --yellow-kaca: #edcb35;
+  --ink-kaca-82: #0e0d10d1;
   /* AEL (ael.egagofur.studio), for the live-stream templates */
   --ael-ground-50: #fdfdfb;
   --ael-ink-900: #111111;
@@ -114,6 +135,7 @@
 
   --font-system: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --font-system-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --font-geist: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
 
   --size-30: 30px;
   --size-34-lh: 34px;
@@ -201,14 +223,13 @@
      the words sit on a dark rounded card that is the same in light and dark mode. */
   --caption-text: var(--white-95);
   --caption-text-tentative: var(--white-95);
-  --caption-highlight: var(--blue-400);
-  --caption-highlight-wash: var(--blue-950);
-  --caption-card: var(--gray-900-94);
+  --caption-card: var(--cap-plate);
+  --caption-card-top: var(--cap-plate-top);
+  --caption-card-edge: var(--cap-plate-edge);
   --caption-radius: var(--radius-26);
-  --caption-highlight-radius: var(--radius-12);
   --caption-pad-x: var(--space-6);
   --caption-pad-y: var(--space-5);
-  --caption-font: var(--font-system);
+  --caption-font: var(--font-geist);
   /* Pop style: sampled from ref/ref animasi.mp4, white balance corrected so the white text reads #ffffff. */
   --pop-text: var(--white-100);
   --pop-pill: var(--orange-pop);
@@ -216,39 +237,66 @@
   --pop-glow: var(--orange-glow-96);
   --pop-shadow: var(--black-45);
   --pop-pad: var(--space-4);
+  /* Shared caption roles (one family across templates): one accent per template, plates of ink at 85 to 92 % with a
+     white hairline, and a two-layer legibility shadow (a sharp 1 px line and a wide soft one) instead of outlines. */
+  --cap-text: var(--white-100);
+  --cap-plate: var(--ink-950-90);
+  --cap-plate-top: var(--ink-850-85);
+  --cap-plate-edge: var(--white-8);
+  --cap-shadow-1: var(--black-60);
+  --cap-shadow-2: var(--black-40);
+  --cap-legible: 0 1px 2px var(--cap-shadow-1), 0 0.15em 0.8em var(--cap-shadow-2);
+  --cap-lift: 0 0.4em 1.3em var(--cap-shadow-2);
   /* Template roles. One block per template; caption.css only reads these. */
   --tpl-shadow: var(--black-45);
-  --tpl-outline: var(--black-100);
   --streaming-text: var(--white-100);
-  --streaming-outline: var(--black-80);
-  --berita-plate: var(--paper-50);
-  --berita-text: var(--ink-900);
-  --berita-accent: var(--red-news);
-  --kelas-plate: var(--night-72);
-  --kelas-text: var(--white-100);
-  --kelas-underline: var(--blue-underline);
-  --dokumenter-text: var(--ivory-100);
+  --streaming-ribbon: var(--ink-ribbon-66);
+  --berita-plate: var(--ink-news-92);
+  --berita-text: var(--white-100);
+  --berita-accent: var(--red-live);
+  --kelas-plate: var(--paper-94);
+  --kelas-edge: var(--black-5);
+  --kelas-text: var(--ink-slide);
+  --kelas-mark-a: var(--blue-pastel);
+  --kelas-mark-b: var(--teal-pastel);
+  --kelas-shadow: var(--black-32);
+  --dokumenter-text: var(--ivory-50);
   --creator-text: var(--white-100);
-  --creator-active: var(--yellow-hype);
+  --creator-active: var(--lime-creator);
   --creator-stroke: var(--black-100);
-  --karaoke-pending: var(--gray-karaoke);
-  --karaoke-sung: var(--green-karaoke);
-  --komik-plate: var(--white-100);
+  --creator-shadow-hard: var(--black-80);
+  --karaoke-pending: var(--white-38);
+  --karaoke-sung-a: var(--mint-300);
+  --karaoke-sung-b: var(--amber-200);
+  --komik-plate: var(--cream-50);
   --komik-ink: var(--ink-comic);
-  --terminal-plate: var(--terminal-bg-92);
-  --terminal-text: var(--terminal-green);
-  --terminal-prompt: var(--terminal-dim);
-  --neon-text: var(--neon-core);
-  --neon-glow: var(--neon-pink);
-  --neon-glow-deep: var(--neon-deep);
+  --terminal-plate: var(--code-bg-94);
+  --terminal-edge: var(--code-border);
+  --terminal-text: var(--code-text);
+  --terminal-prompt: var(--code-blue);
+  --terminal-label: var(--code-muted);
+  --terminal-active: var(--code-green);
+  --aurora-text: var(--white-100);
+  --aurora-a: var(--aurora-pink);
+  --aurora-b: var(--aurora-amber);
+  --aurora-c: var(--aurora-sky);
+  --aurora-glow: var(--aurora-pink-50);
   --tumpuk-text: var(--white-100);
-  --tumpuk-older: var(--gray-stack);
-  --glitch-text: var(--white-100);
-  --glitch-a: var(--glitch-red);
-  --glitch-b: var(--glitch-cyan);
+  --tumpuk-older: var(--white-65);
   --stabilo-text: var(--white-100);
-  --stabilo-marker: var(--yellow-hype);
-  --stabilo-ink: var(--ink-hype);
+  --stabilo-marker: var(--lime-marker);
+  --stabilo-ink: var(--ink-marker);
+  --fokus-text: var(--white-100);
+  --kapsul-plate: var(--white-100);
+  --kapsul-text: var(--ink-comic);
+  --kapsul-pill: var(--ink-comic);
+  --kapsul-pill-text: var(--white-100);
+  --font-sans-caption: var(--font-geist);
+  --kaca-text: var(--white-fog);
+  --kaca-key: var(--yellow-kaca);
+  --kaca-plate: var(--ink-kaca-82);
+  --kaca-rim: var(--white-100);
+  --font-kaca: "Plus Jakarta Sans", var(--font-system);
   --ael-panel: var(--ael-ink-900);
   --ael-panel-text: var(--ael-ground-50);
   --ael-label: var(--ael-gray-400);
@@ -258,24 +306,43 @@
   --ael-rule: var(--ael-line-200);
   --ael-accent: var(--ael-orange-500);
   --ael-accent-on-paper: var(--ael-orange-600);
+  --ael-paper-shadow: var(--black-20);
   --font-ael: "DM Mono", ui-monospace, Menlo, monospace;
 
   /* Motion tokens. Caption durations mirror RenderConfig (presets/default.json). */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  /* Shared caption motion (one primitive per word event): add, replace, commit. --ease-spring-soft overshoots only to
+     1.06; pop keeps its own measured spring. */
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring-soft: linear(0, 0.42 12%, 0.78 25%, 0.98 38%, 1.05 50%, 1.06 58%, 1.03 72%, 1.01 86%, 1);
+  --ease-sweep: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-caret: cubic-bezier(0.45, 0, 0.55, 1);
+  --dur-cap-fade: 120ms;
+  --dur-cap-rise: 160ms;
+  --dur-cap-commit: 180ms;
+  --dur-cap-in: 220ms;
+  --dur-cap-blur: 240ms;
+  --dur-cap-pop: 260ms;
+  --dur-cap-drop: 280ms;
+  --dur-cap-spring: 300ms;
+  --dur-cap-sweep: 320ms;
+  --dur-cap-bubble: 340ms;
+  --dur-cap-dim: 350ms;
+  --dur-cap-focus: 420ms;
+  --dur-cap-slow: 600ms;
+  --dur-cap-caret: 1.1s;
+  --dur-type-char-soft: 24ms;
   /* Pop entry spring, read off ref/ref animasi.mp4: overshoots to 1.23 at about 85 ms, settles by 200 ms. */
-  /* Bouncy entry for creator, komik and tumpuk: overshoots to 1.12, settles by the end. */
-  --ease-bounce: linear(0, 0.35 8%, 0.7 18%, 1.02 30%, 1.12 40%, 1.08 52%, 1 66%, 0.98 80%, 1);
-  /* Long soft deceleration for the documentary fade. */
-  --ease-documentary: cubic-bezier(0.16, 1, 0.3, 1);
   --dur-tpl-in: 220ms;
   --dur-tpl-slow: 600ms;
-  --dur-tpl-bounce: 320ms;
-  --dur-type-char: 28ms;
   /* AEL's own easing (a fast start that settles long) and its word entry. */
   --ease-ael: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-ael-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --dur-ael-in: 320ms;
+  /* Kaca word entry and page exit, read frame by frame off the reference video (3 and 2 frames at 30 fps). */
+  --dur-kaca-in: 100ms;
+  --dur-kaca-out: 70ms;
   --ease-pop-spring: linear(0, 0.22 4%, 0.45 8%, 0.63 12.5%, 0.77 16.5%, 1.05 25%, 1.2 33.5%, 1.23 42%, 1.2 50%, 1.14 58%, 1.07 66.5%, 1.01 75%, 0.98 83.5%, 0.99 92%, 1);
   --dur-press: 150ms;
   --dur-hover: 150ms;

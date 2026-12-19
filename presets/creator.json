@@ -7,9 +7,9 @@
   "committed_opacity": 1.0,
   "max_words": 200,
   "max_width_px": 900,
-  "max_height_px": 166,
-  "font_family": "system-ui",
-  "font_size_px": 72,
-  "line_height": 1.15,
+  "max_height_px": 186,
+  "font_family": "\"Anton\", Impact, \"Arial Narrow\", sans-serif",
+  "font_size_px": 84,
+  "line_height": 1.1,
   "style": "creator"
 }

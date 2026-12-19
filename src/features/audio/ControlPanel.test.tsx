@@ -293,7 +293,9 @@ describe("ControlPanel", () => {
   it("focus_ring_visible_on_all_controls", async () => {
     const { api } = fakeApi();
     render(<ControlPanel api={api} />);
-    const controls = [await screen.findByRole("button", { name: "Mulai" }), screen.getByLabelText("Sumber suara"), screen.getByLabelText("Mesin pengenal ucapan")];
+    // The panel opens on the online sentence and switches to Whisper once appInfo answers; wait for that sentence,
+    // not just for the button, which both sentences share.
+    const controls = [await screen.findByRole("button", { name: "Mulai" }), await screen.findByLabelText("Sumber suara"), screen.getByLabelText("Mesin pengenal ucapan")];
     for (const c of controls) expect(c).not.toHaveAttribute("tabindex", "-1");
     const css = readFileSync(path.resolve(import.meta.dirname, "../../index.css"), "utf8");
     expect(css).toMatch(/:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--focus-ring\)/);

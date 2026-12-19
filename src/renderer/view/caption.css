@@ -18,6 +18,67 @@
   font-display: block;
 }
 
+/* Plus Jakarta Sans (SIL OFL 1.1, src/assets/fonts/OFL-PlusJakartaSans.txt) for the kaca template: 700 for words,
+   500 italic for the small connecting words. */
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("../../assets/fonts/plus-jakarta-sans-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("../../assets/fonts/plus-jakarta-sans-500-italic.woff2") format("woff2");
+  font-weight: 500;
+  font-style: italic;
+  font-display: block;
+}
+
+/* The caption families (all SIL OFL 1.1, licences next to the files in src/assets/fonts): Geist (variable, 400 to 800)
+   for most templates, Geist Mono for terminal, Instrument Serif for dokumenter, Anton for creator and tumpuk, Rubik
+   for komik. Latin only and "block" like DM Mono; CaptionStage measures again once the template's font is in. */
+@font-face {
+  font-family: "Geist";
+  src: url("../../assets/fonts/geist-variable.woff2") format("woff2");
+  font-weight: 400 800;
+  font-style: normal;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Geist Mono";
+  src: url("../../assets/fonts/geist-mono-500.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("../../assets/fonts/instrument-serif-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Anton";
+  src: url("../../assets/fonts/anton-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Rubik";
+  src: url("../../assets/fonts/rubik-800.woff2") format("woff2");
+  font-weight: 800;
+  font-style: normal;
+  font-display: block;
+}
+
 html,
 body,
 #root {
@@ -50,7 +111,10 @@ html[data-target="obs"] #root {
   position: absolute;
   inset: 0;
   border-radius: var(--caption-radius);
-  background: var(--caption-card);
+  background: linear-gradient(180deg, var(--caption-card-top), var(--caption-card));
+  box-shadow:
+    inset 0 0 0 1px var(--caption-card-edge),
+    var(--cap-lift);
   opacity: 1;
   transition: opacity var(--dur-card-fade) var(--ease-out);
 }
@@ -78,22 +142,8 @@ html[data-target="obs"] #root {
   white-space: nowrap;
 }
 
-/* Card: the word being spoken gets a pill behind it, like a TokenPill in the panel. */
-.ok-card[data-style="card"] .ok-word::before {
-  content: "";
-  position: absolute;
-  inset: var(--space-1) calc(var(--space-1) * -1.5);
-  z-index: -1;
-  border-radius: var(--caption-highlight-radius);
-  background: var(--caption-highlight-wash);
-  opacity: 0;
-  transition: opacity var(--dur-enter) ease;
-}
-
-.ok-card[data-style="card"] .ok-word[data-active="true"]::before {
-  opacity: 1;
-}
-
+/* Card: words arrive out of focus and sharpen (blur to sharp, 220 ms). Unsettled words stay a little soft and dim
+   (the engine's tentative opacity) and sharpen as they commit. No highlight pill: the card itself is the accent. */
 .ok-glyphs {
   display: inline-block;
   transform: scale(var(--ok-scale, 1));
@@ -101,13 +151,14 @@ html[data-target="obs"] #root {
   opacity: var(--ok-opacity, 1);
 }
 
-.ok-card[data-style="card"] .ok-word[data-phase="tentative"] .ok-glyphs,
-.ok-card[data-style="card"] .ok-word[data-phase="entering"] .ok-glyphs {
-  color: var(--caption-text-tentative);
+.ok-card[data-style="card"] .ok-glyphs {
+  animation: ok-blur-in var(--dur-cap-in) var(--ease-out-quint);
+  transition: filter var(--dur-cap-commit) var(--ease-out-quint);
 }
 
-.ok-card[data-style="card"] .ok-word[data-active="true"] .ok-glyphs {
-  color: var(--caption-highlight);
+.ok-card[data-style="card"] .ok-word[data-phase="tentative"] .ok-glyphs,
+.ok-card[data-style="card"] .ok-word[data-phase="entering"] .ok-glyphs {
+  filter: blur(0.03em);
 }
 
 .ok-old {
@@ -188,277 +239,433 @@ html[data-target="obs"] #root {
   text-shadow: none;
 }
 
-/* Streaming: the subtitle look of streaming services. White medium weight with a thin dark outline built
-   from four tight shadows, so it reads on any picture. No motion beyond the engine's short fade. */
-.ok-card[data-style="streaming"] .ok-stage {
-  color: var(--streaming-text);
-  text-shadow:
-    0 0 0.06em var(--streaming-outline),
-    0.04em 0.04em 0.06em var(--streaming-outline),
-    -0.04em 0.04em 0.06em var(--streaming-outline),
-    0 0.06em 0.18em var(--streaming-outline);
+/* Shared to the new templates: a replaced word blurs out upwards while its replacement sharpens in place, driven
+   frame by frame by the engine's crossfade (--ok-cf runs 0 to 1). Templates that only crossfade leave this out. */
+.ok-card:is([data-style="card"], [data-style="dokumenter"], [data-style="neon"], [data-style="fokus"]) .ok-word[data-swap] > .ok-glyphs:first-child {
+  filter: blur(calc((1 - var(--ok-cf, 1)) * 0.12em));
 }
 
-/* Berita: a news lower-third. A light bar with a red tab on its left, left-aligned dark text. The bar wipes
-   in from the left once per page; each word slides in a little. */
+.ok-card:is([data-style="card"], [data-style="dokumenter"], [data-style="neon"], [data-style="fokus"]) .ok-word > .ok-old {
+  filter: blur(calc(var(--ok-cf, 1) * 0.14em));
+  transform: translateY(calc(var(--ok-cf, 1) * -0.15em));
+}
+
+/* Bersih (id streaming): white on a dark ribbon behind each line, like current streaming subtitles. Each word draws
+   its piece of the ribbon reaching half a gap to each side; the first and last word of a line round the ends
+   (data-edge, set by CaptionView). Reads on any picture without outlines. */
+.ok-card[data-style="streaming"] .ok-stage {
+  color: var(--streaming-text);
+  text-shadow: none;
+}
+
+.ok-card[data-style="streaming"] .ok-glyphs {
+  animation: ok-rise-soft var(--dur-cap-rise) var(--ease-out-quint);
+}
+
+.ok-card[data-style="streaming"] .ok-glyphs:not(.ok-old)::before {
+  content: "";
+  position: absolute;
+  inset: 0.07em -0.14em;
+  z-index: -1;
+  background: var(--streaming-ribbon);
+}
+
+.ok-card[data-style="streaming"] .ok-word:is([data-edge="start"], [data-edge="both"]) .ok-glyphs::before {
+  left: -0.32em;
+  border-top-left-radius: 0.16em;
+  border-bottom-left-radius: 0.16em;
+}
+
+.ok-card[data-style="streaming"] .ok-word:is([data-edge="end"], [data-edge="both"]) .ok-glyphs::before {
+  right: -0.32em;
+  border-top-right-radius: 0.16em;
+  border-bottom-right-radius: 0.16em;
+}
+
+/* Berita: a dark news plate with a hairline edge and one red accent, the "LANGSUNG" tag riding above its left
+   corner (chrome layer, so it never stretches). The plate opens from the left once per page; words rise from
+   behind a line. The stage sits lower to make room for the tag, keeping the shared 2.3 em of vertical room. */
 .ok-card[data-style="berita"] .ok-stage {
+  margin: 1.4em 1.8em 0.9em;
   color: var(--berita-text);
   text-shadow: none;
 }
 
 .ok-card[data-style="berita"] .ok-plate {
-  margin-left: -1.1em;
-  padding-left: 1.1em;
-  margin-right: -0.8em;
-  padding-right: 0.8em;
+  margin: -0.32em -0.8em -0.32em -0.9em;
+  padding: 0.32em 0.8em 0.32em 0.9em;
 }
 
 .ok-card[data-style="berita"] .ok-plate-in {
   background: var(--berita-plate);
-  border-radius: 0.08em;
-  transform-origin: left center;
-  animation: ok-wipe-in var(--dur-ui-enter) var(--ease-out);
-}
-
-.ok-card[data-style="berita"] .ok-plate-in::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 0.38em;
-  background: var(--berita-accent);
+  border-radius: 0.18em;
+  box-shadow:
+    inset 0 0 0 1px var(--cap-plate-edge),
+    var(--cap-lift);
+  animation: ok-clip-in var(--dur-cap-spring) var(--ease-out-quint);
 }
 
 .ok-card[data-style="berita"] .ok-glyphs {
-  animation: ok-slide-in var(--dur-tpl-in) var(--ease-out);
+  animation: ok-mask-up var(--dur-cap-pop) var(--ease-out-quint);
 }
 
-/* Kelas: a lecture caption. A dark translucent box, white text, and a blue underline that draws itself under
-   the word just spoken. */
+.ok-card[data-style="berita"] .ok-chrome {
+  font-family: var(--font-sans-caption);
+  font-size: 0.42em;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  margin: -3.36em 0 0 -2.14em;
+}
+
+.ok-chrome-tag {
+  display: inline-block;
+  padding: 0.5em 0.8em;
+  border-radius: 0.4em;
+  background: var(--berita-accent);
+  color: var(--berita-text);
+}
+
+.ok-chrome-tag .ok-chrome-dot {
+  background: currentColor;
+}
+
+/* Kelas: a light slide-like plate with a soft shadow, ink text, and a pastel blue-to-teal mark that grows from the
+   left under the word just spoken. Unsettled words show at the preset's tentative opacity (0.55). */
 .ok-card[data-style="kelas"] .ok-stage {
   color: var(--kelas-text);
   text-shadow: none;
 }
 
+.ok-card[data-style="kelas"] .ok-plate {
+  margin: -0.3em -0.7em;
+  padding: 0.3em 0.7em;
+}
+
 .ok-card[data-style="kelas"] .ok-plate-in {
   background: var(--kelas-plate);
-  border-radius: 0.3em;
-  animation: ok-fade var(--dur-ui-enter) var(--ease-out);
+  border-radius: 0.42em;
+  box-shadow:
+    0 0.35em 1.2em var(--kelas-shadow),
+    inset 0 0 0 1px var(--kelas-edge);
+  animation: ok-fade var(--dur-ui-enter) var(--ease-out-quint);
 }
 
 .ok-card[data-style="kelas"] .ok-glyphs {
-  animation: ok-rise var(--dur-tpl-in) var(--ease-out);
+  animation: ok-rise var(--dur-cap-in) var(--ease-out-quint);
 }
 
-.ok-card[data-style="kelas"] .ok-word[data-active="true"] > .ok-glyphs:first-child::after {
+.ok-card[data-style="kelas"] .ok-word[data-active="true"] > .ok-glyphs:first-child::before {
   content: "";
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0.18em;
-  height: 0.08em;
-  border-radius: 0.04em;
-  background: var(--kelas-underline);
+  left: -0.08em;
+  right: -0.08em;
+  bottom: 0.2em;
+  height: 0.32em;
+  z-index: -1;
+  border-radius: 0.12em;
+  background: linear-gradient(90deg, var(--kelas-mark-a), var(--kelas-mark-b));
   transform-origin: left center;
-  animation: ok-draw var(--dur-ui-enter) var(--ease-out);
+  animation: ok-draw var(--dur-cap-in) var(--ease-out-quint);
 }
 
-/* Dokumenter: warm white serif italic with wide tracking. Words drift up slowly as they fade in. */
+/* Dokumenter: Instrument Serif, upright and untracked, warm ivory with the two-layer shadow. Words come into focus
+   slowly; unsettled words sit at the preset's tentative opacity (0.7). */
 .ok-card[data-style="dokumenter"] .ok-stage {
   color: var(--dokumenter-text);
+  text-shadow: var(--cap-legible);
 }
 
 .ok-card[data-style="dokumenter"] .ok-glyphs {
-  animation: ok-drift var(--dur-tpl-slow) var(--ease-documentary);
+  animation: ok-blur-slow var(--dur-cap-slow) var(--ease-out-quint);
 }
 
-/* Creator: short-form video captions. Huge black-stroked capitals, at most three words a page; the newest
-   word turns yellow and bounces in. */
+/* Fokus: no plate. The newest word and the one before it stay sharp; older words dim to half, like a keynote
+   spotlight. */
+.ok-card[data-style="fokus"] .ok-stage {
+  color: var(--fokus-text);
+  text-shadow: var(--cap-legible);
+}
+
+.ok-card[data-style="fokus"] .ok-word {
+  opacity: 0.5;
+  transition: opacity var(--dur-cap-dim) var(--ease-out-quint);
+}
+
+.ok-card[data-style="fokus"] .ok-word[data-active="true"],
+.ok-card[data-style="fokus"] .ok-word:has(+ .ok-word[data-active="true"]) {
+  opacity: 1;
+}
+
+.ok-card[data-style="fokus"] .ok-glyphs {
+  animation: ok-blur-slow var(--dur-cap-focus) var(--ease-out-quint);
+}
+
+/* Creator: Anton capitals, three words a page, a thin stroke and a short hard shadow. The newest word turns lime and
+   sits a little larger; every word springs in through a brief blur. */
 .ok-card[data-style="creator"] .ok-stage {
   color: var(--creator-text);
-  -webkit-text-stroke: 0.1em var(--creator-stroke);
+  -webkit-text-stroke: 0.03em var(--creator-stroke);
   paint-order: stroke fill;
-  text-shadow: 0 0.06em 0 var(--creator-stroke);
+  text-shadow:
+    0 0.05em 0 var(--creator-shadow-hard),
+    0 0.12em 0.5em var(--tpl-shadow);
 }
 
 .ok-card[data-style="creator"] .ok-glyphs {
-  animation: ok-bounce var(--dur-tpl-bounce) var(--ease-bounce);
+  animation: ok-spring-in var(--dur-cap-spring) var(--ease-out-quint);
+  transition: transform var(--dur-ui-enter) var(--ease-out-quint);
 }
 
 .ok-card[data-style="creator"] .ok-word[data-active="true"] .ok-glyphs {
   color: var(--creator-active);
+  transform: scale(1.06);
 }
 
-/* Karaoke: words arrive grey and light up green once the recognizer is sure of them (committed). The green
-   layer is a copy of the word on top, so only its opacity changes. */
+/* Karaoke: words arrive at 38 % white; once the recognizer commits a word, a mint-to-warm-yellow fill sweeps across
+   it from left to right. The fill is a copy of the word on top, revealed with clip-path. */
 .ok-card[data-style="karaoke"] .ok-stage {
   color: var(--karaoke-pending);
+  text-shadow: 0 1px 2px var(--cap-shadow-1);
 }
 
 .ok-card[data-style="karaoke"] .ok-glyphs {
-  animation: ok-rise var(--dur-tpl-in) var(--ease-out);
+  animation: ok-rise-soft var(--dur-cap-in) var(--ease-out-quint);
 }
 
 .ok-card[data-style="karaoke"] .ok-glyphs:not(.ok-old)::after {
   content: attr(data-text);
   position: absolute;
   inset: 0;
-  color: var(--karaoke-sung);
-  opacity: 0;
-  transition: opacity var(--dur-tpl-in) var(--ease-out);
+  background: linear-gradient(90deg, var(--karaoke-sung-a), var(--karaoke-sung-b));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+  clip-path: inset(-20% 100% -20% 0);
+  transition: clip-path var(--dur-cap-sweep) var(--ease-sweep);
 }
 
 .ok-card[data-style="karaoke"] .ok-word[data-phase="committed"] .ok-glyphs::after,
 .ok-card[data-style="karaoke"] .ok-word[data-phase="exiting"] .ok-glyphs::after {
-  opacity: 1;
+  clip-path: inset(-20% 0 -20% 0);
 }
 
-/* Komik: a white speech bubble with a black outline and a tail; heavy hand-lettered words bounce in with a
-   little tilt. */
+/* Komik: a cream bubble with an ink line, a hard offset shadow and a tail that joins the outline. The bubble springs
+   in tilted once per page; words drop in tilting left and right in turn. Rubik 800. */
 .ok-card[data-style="komik"] .ok-stage {
   color: var(--komik-ink);
   text-shadow: none;
 }
 
 .ok-card[data-style="komik"] .ok-plate {
-  margin: -0.4em -0.8em;
-  padding: 0.4em 0.8em;
+  margin: -0.45em -0.85em;
+  padding: 0.45em 0.85em;
 }
 
 .ok-card[data-style="komik"] .ok-plate-in {
   background: var(--komik-plate);
-  border: 0.08em solid var(--komik-ink);
-  border-radius: 0.7em;
-  animation: ok-bounce var(--dur-tpl-bounce) var(--ease-bounce);
+  border: 0.07em solid var(--komik-ink);
+  border-radius: 0.6em;
+  box-shadow: 0.13em 0.13em 0 var(--komik-ink);
+  transform: rotate(-1deg);
+  animation: ok-bubble var(--dur-cap-bubble) var(--ease-out-quint);
 }
 
 .ok-card[data-style="komik"] .ok-plate-in::after {
   content: "";
   position: absolute;
-  bottom: -0.42em;
-  left: 18%;
-  width: 0.7em;
-  height: 0.7em;
+  top: 100%;
+  left: 22%;
+  width: 0.75em;
+  height: 0.55em;
+  background: var(--komik-ink);
+  clip-path: polygon(0 0, 100% 0, 20% 100%);
+}
+
+.ok-card[data-style="komik"] .ok-plate-in::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: calc(100% - 0.07em);
+  left: calc(22% + 0.1em);
+  width: 0.5em;
+  height: 0.36em;
   background: var(--komik-plate);
-  border-right: 0.08em solid var(--komik-ink);
-  border-bottom: 0.08em solid var(--komik-ink);
-  transform: skewY(28deg) rotate(32deg);
+  clip-path: polygon(0 0, 100% 0, 15% 100%);
 }
 
 .ok-card[data-style="komik"] .ok-glyphs {
-  animation: ok-tilt-in var(--dur-tpl-bounce) var(--ease-bounce);
+  --ok-tilt: 3deg;
+  animation: ok-drop-tilt var(--dur-cap-drop) var(--ease-out-quint);
 }
 
-/* Terminal: green monospace on a dark panel with a prompt. Each word types itself in letter by letter and a
-   block caret blinks after the newest word. */
+.ok-card[data-style="komik"] .ok-word:nth-of-type(odd) .ok-glyphs {
+  --ok-tilt: -3deg;
+}
+
+/* Terminal: a modern editor window (three dots and a title in the chrome layer), soft text, a light blue prompt and
+   the newest word in soft green. Letters type in; a thin bar caret blinks gently, under once a second. */
 .ok-card[data-style="terminal"] .ok-stage {
+  margin: 1.6em 1.8em 0.7em;
   color: var(--terminal-text);
-  text-shadow: 0 0 0.3em var(--terminal-prompt);
+  text-shadow: none;
 }
 
 .ok-card[data-style="terminal"] .ok-plate {
-  margin-left: -1.6em;
-  padding-left: 1.6em;
+  margin: -1.6em -0.9em -0.5em -2.1em;
+  padding: 1.6em 0.9em 0.5em 2.1em;
 }
 
 .ok-card[data-style="terminal"] .ok-plate-in {
   background: var(--terminal-plate);
-  border-radius: 0.25em;
-  animation: ok-fade var(--dur-ui-enter) var(--ease-out);
+  border: 1px solid var(--terminal-edge);
+  border-radius: 0.45em;
+  box-shadow: 0 0.5em 1.6em var(--cap-shadow-2);
+  animation: ok-fade var(--dur-ui-enter) var(--ease-out-quint);
 }
 
 .ok-card[data-style="terminal"] .ok-plate-in::before {
-  content: "›";
+  content: "❯";
   position: absolute;
-  left: 0.6em;
-  top: 0.22em;
+  left: 0.9em;
+  top: 1.6em;
   color: var(--terminal-prompt);
+}
+
+.ok-card[data-style="terminal"] .ok-chrome {
+  font-family: inherit;
+  font-size: 0.6em;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  margin: -1.75em 0 0 -2em;
+}
+
+.ok-card[data-style="terminal"] .ok-chrome-bar {
+  justify-content: flex-start;
+  gap: 1.4em;
+  color: var(--terminal-label);
 }
 
 .ok-card[data-style="terminal"] .ok-char {
   animation: ok-type 1ms steps(1, end) both;
-  animation-delay: calc(var(--ok-i) * var(--dur-type-char));
+  animation-delay: calc(var(--ok-i) * var(--dur-type-char-soft));
+}
+
+.ok-card[data-style="terminal"] .ok-word[data-active="true"] .ok-glyphs {
+  color: var(--terminal-active);
 }
 
 .ok-card[data-style="terminal"] .ok-word[data-active="true"] > .ok-glyphs:first-child::after {
-  content: "▋";
+  content: "";
   position: absolute;
   left: 100%;
-  margin-left: 0.1em;
+  top: 0.2em;
+  bottom: 0.2em;
+  width: 0.09em;
+  margin-left: 0.12em;
+  border-radius: 0.05em;
+  background: var(--terminal-active);
   /* Hidden until the word has typed itself in, then it blinks. */
   opacity: 0;
-  animation: ok-caret 1s steps(1, end) infinite;
-  animation-delay: calc(var(--ok-n) * var(--dur-type-char));
+  animation: ok-caret-soft var(--dur-cap-caret) var(--ease-caret) infinite;
+  animation-delay: calc(var(--ok-n) * var(--dur-type-char-soft));
 }
 
-/* Neon: a pink neon tube. A wide pink glow around pale text; each new word flickers on like a tube starting. */
+/* Kapsul: one short line (at most four words) in a white capsule; the newest word sits on an ink pill inside it,
+   the reverse of the orange highlight. The capsule springs in per page, the pill pops onto each new word. */
+.ok-card[data-style="kapsul"] .ok-stage {
+  color: var(--kapsul-text);
+  text-shadow: none;
+}
+
+.ok-card[data-style="kapsul"] .ok-plate {
+  margin: -0.36em -0.62em;
+  padding: 0.36em 0.62em;
+}
+
+.ok-card[data-style="kapsul"] .ok-plate-in {
+  background: var(--kapsul-plate);
+  border-radius: var(--radius-full);
+  box-shadow: 0 0.3em 1.2em var(--kelas-shadow);
+  animation: ok-kap var(--dur-cap-spring) var(--ease-out-quint);
+}
+
+.ok-card[data-style="kapsul"] .ok-glyphs {
+  animation: ok-rise-soft var(--dur-cap-rise) var(--ease-out-quint);
+}
+
+.ok-card[data-style="kapsul"] .ok-word[data-active="true"] .ok-glyphs {
+  color: var(--kapsul-pill-text);
+  animation: ok-kap var(--dur-cap-pop) var(--ease-out-quint);
+}
+
+.ok-card[data-style="kapsul"] .ok-word[data-active="true"] > .ok-glyphs:first-child::before {
+  content: "";
+  position: absolute;
+  inset: -0.08em -0.2em;
+  z-index: -1;
+  border-radius: var(--radius-full);
+  background: var(--kapsul-pill);
+}
+
+/* Aurora (id neon, so saved settings keep working): clean white words; only the newest word is filled with a pink,
+   amber and sky gradient and a soft glow. It lights once, sharpening with one small dip, never a repeated flicker. */
 .ok-card[data-style="neon"] .ok-stage {
-  color: var(--neon-text);
-  text-shadow:
-    0 0 0.06em var(--neon-text),
-    0 0 0.2em var(--neon-glow),
-    0 0 0.45em var(--neon-glow),
-    0 0 0.9em var(--neon-glow-deep);
+  color: var(--aurora-text);
+  text-shadow: var(--cap-legible);
+}
+
+.ok-card[data-style="neon"] .ok-glyphs {
+  animation: ok-blur-in var(--dur-cap-blur) var(--ease-out-quint);
 }
 
 .ok-card[data-style="neon"] .ok-word[data-active="true"] .ok-glyphs {
-  animation: ok-flicker 520ms linear;
+  background: linear-gradient(95deg, var(--aurora-a), var(--aurora-b) 50%, var(--aurora-c));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(0 0 0.22em var(--aurora-glow));
+  animation: ok-ignite var(--dur-cap-spring) var(--ease-out-quint);
 }
 
-/* Tumpuk 3D: the newest three words stacked, one per line. The newest drops in tipped back in 3D and
-   bounces; older words shrink and grey as they move up. */
+/* Tumpuk 3D: the newest three Anton words stacked. The newest is solid white and rolls up from below like an
+   odometer; older words shrink step by step and keep only a white outline. */
 .ok-card[data-style="tumpuk"] .ok-stage {
-  color: var(--tumpuk-older);
+  color: transparent;
+  -webkit-text-stroke: 0.04em var(--tumpuk-older);
+  text-shadow: none;
 }
 
 .ok-card[data-style="tumpuk"] .ok-glyphs {
-  transform: scale(0.72);
-  transition: transform var(--dur-ui-enter) var(--ease-out);
+  transform: scale(0.57);
+  transition: transform var(--dur-cap-spring) var(--ease-out-quint);
+}
+
+.ok-card[data-style="tumpuk"] .ok-word:nth-last-of-type(2) .ok-glyphs {
+  transform: scale(0.74);
 }
 
 .ok-card[data-style="tumpuk"] .ok-word[data-active="true"] .ok-glyphs {
   color: var(--tumpuk-text);
+  -webkit-text-stroke: 0;
+  text-shadow:
+    0 0.06em 0 var(--cap-shadow-1),
+    0 0.12em 0.6em var(--cap-shadow-2);
   transform: none;
-  animation: ok-drop var(--dur-tpl-bounce) var(--ease-bounce);
+  animation: ok-roll var(--dur-cap-spring) var(--ease-out-quint);
 }
 
-/* Glitch: heavy capitals that split into red and cyan copies, shake for a quarter second, then snap together. */
-.ok-card[data-style="glitch"] .ok-stage {
-  color: var(--glitch-text);
-}
-
-.ok-card[data-style="glitch"] .ok-word[data-active="true"] .ok-glyphs {
-  animation: ok-shake 260ms steps(1, end);
-}
-
-.ok-card[data-style="glitch"] .ok-word[data-active="true"] > .ok-glyphs:first-child::before,
-.ok-card[data-style="glitch"] .ok-word[data-active="true"] > .ok-glyphs:first-child::after {
-  content: attr(data-text);
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  opacity: 0;
-  text-shadow: none;
-  animation: ok-split-a 300ms steps(1, end);
-}
-
-.ok-card[data-style="glitch"] .ok-word[data-active="true"] > .ok-glyphs:first-child::before {
-  color: var(--glitch-a);
-}
-
-.ok-card[data-style="glitch"] .ok-word[data-active="true"] > .ok-glyphs:first-child::after {
-  color: var(--glitch-b);
-  animation-name: ok-split-b;
-}
-
-/* Stabilo: a yellow highlighter swipes behind the word just spoken, slightly slanted like a real marker. */
+/* Stabilo: a lime marker with uneven edges strokes in from the left behind the word just spoken, slightly slanted.
+   Words already marked keep a thin 28 % trace until the page changes. */
 .ok-card[data-style="stabilo"] .ok-stage {
   color: var(--stabilo-text);
+  text-shadow: var(--cap-legible);
 }
 
 .ok-card[data-style="stabilo"] .ok-glyphs {
-  animation: ok-fade var(--dur-tpl-in) var(--ease-out);
+  animation: ok-fade var(--dur-cap-commit) var(--ease-out-quint);
 }
 
 .ok-card[data-style="stabilo"] .ok-word[data-active="true"] .ok-glyphs {
@@ -469,13 +676,90 @@ html[data-target="obs"] #root {
 .ok-card[data-style="stabilo"] .ok-word[data-active="true"] > .ok-glyphs:first-child::before {
   content: "";
   position: absolute;
-  inset: 0.28em -0.2em 0.12em;
+  inset: 0.24em -0.18em 0.12em;
   z-index: -1;
-  border-radius: 0.12em 0.3em 0.16em 0.26em;
+  border-radius: 0.3em 0.12em 0.34em 0.1em / 0.2em 0.4em 0.14em 0.3em;
   background: var(--stabilo-marker);
-  transform: rotate(-1.5deg) skewX(-8deg);
-  transform-origin: left center;
-  animation: ok-swipe var(--dur-ui-enter) var(--ease-out);
+  transform: rotate(-1.2deg);
+  animation: ok-clip-in var(--dur-cap-in) var(--ease-out-quint);
+}
+
+.ok-card[data-style="stabilo"] .ok-word:not([data-active]) > .ok-glyphs:first-child::after {
+  content: "";
+  position: absolute;
+  left: -0.1em;
+  right: -0.1em;
+  bottom: 0.2em;
+  height: 0.2em;
+  z-index: -1;
+  border-radius: 0.1em;
+  background: var(--stabilo-marker);
+  opacity: 0.28;
+  animation: ok-fade var(--dur-cap-slow) var(--ease-out-quint);
+}
+
+/* Kaca: a dark glass slab (JellyPlate) behind centred lines. Every word arrives out of focus and sharpens in three
+   frames, as in the reference video; the page leaves blurring out. Small connecting words are set small and italic,
+   key words in capitals larger and yellow; each keeps the shared line box (--ok-line) and is nudged so baselines
+   line up. The slab's outline is drawn in JS (src/renderer/view/jelly.ts), so only its colours live here. */
+.ok-card[data-style="kaca"] .ok-stage {
+  color: var(--kaca-text);
+  text-shadow: none;
+}
+
+.ok-jelly {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity var(--dur-card-fade) var(--ease-out);
+}
+
+.ok-jelly[data-empty="true"] {
+  opacity: 0;
+}
+
+.ok-jelly-glass {
+  position: absolute;
+  inset: 0;
+  background: var(--kaca-plate);
+}
+
+.ok-jelly-rim {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.ok-jelly-stop {
+  stop-color: var(--kaca-rim);
+}
+
+.ok-card[data-style="kaca"] .ok-glyphs {
+  animation: ok-kaca-in var(--dur-kaca-in) linear both;
+}
+
+.ok-card[data-style="kaca"] .ok-word[data-role="filler"] .ok-glyphs {
+  top: 0.102em;
+  font-size: 0.8em;
+  font-weight: 500;
+  font-style: italic;
+  line-height: var(--ok-line);
+  letter-spacing: 0;
+}
+
+.ok-card[data-style="kaca"] .ok-word[data-role="key"] .ok-glyphs {
+  top: -0.044em;
+  color: var(--kaca-key);
+  font-size: 1.12em;
+  line-height: var(--ok-line);
+}
+
+.ok-card[data-style="kaca"] .ok-word[data-phase="exiting"] .ok-glyphs {
+  animation: ok-kaca-out var(--dur-kaca-out) linear forwards;
 }
 
 /* AEL live-stream templates (after ael.egagofur.studio): DM Mono, ink, off-white and one orange, square corners.
@@ -486,8 +770,9 @@ html[data-target="obs"] #root {
   margin: 1.5em 1.8em 0.8em;
 }
 
+/* Light polish only: words arrive through a short blur instead of a plain rise. */
 .ok-card[data-style^="ael-"] .ok-glyphs {
-  animation: ok-ael-in var(--dur-ael-in) var(--ease-ael);
+  animation: ok-blur-in var(--dur-ael-in) var(--ease-ael);
 }
 
 .ok-chrome {
@@ -571,7 +856,7 @@ html[data-target="obs"] #root {
   width: 0.5em;
   margin-left: 0.14em;
   background: var(--ael-accent);
-  animation: ok-caret 1s steps(1, end) infinite;
+  animation: ok-caret-soft var(--dur-cap-caret) var(--ease-caret) infinite;
 }
 
 /* Receipt: the run receipt. Off-white paper with an ink border, a dashed rule under the header, ink words, the
@@ -589,6 +874,8 @@ html[data-target="obs"] #root {
 .ok-card[data-style="ael-receipt"] .ok-plate-in {
   background: var(--ael-paper);
   border: 0.03em solid var(--ael-paper-text);
+  /* A soft shadow under the paper keeps its edge apart from bright video. */
+  box-shadow: 0 0.35em 1.2em var(--ael-paper-shadow);
 }
 
 .ok-card[data-style="ael-receipt"] .ok-chrome {
@@ -623,7 +910,7 @@ html[data-target="obs"] #root {
 }
 
 .ok-card[data-style="ael-headline"] .ok-glyphs {
-  animation-name: ok-ael-rise;
+  animation-name: ok-blur-slow;
   animation-duration: var(--dur-tpl-slow);
 }
 
@@ -638,17 +925,35 @@ html[data-target="obs"] #root {
   }
 }
 
-@keyframes ok-ael-in {
-  from {
-    opacity: 0;
-    transform: translateY(0.3em);
+/* The page leaves blurring out; its opacity comes from the engine. */
+@keyframes ok-kaca-out {
+  to {
+    filter: blur(0.16em);
   }
 }
 
-@keyframes ok-ael-rise {
-  from {
+/* Per frame of the reference video: nearly gone and very soft, then 85 % and slightly soft, then sharp. */
+@keyframes ok-kaca-in {
+  0% {
     opacity: 0;
-    transform: translateY(0.5em);
+    filter: blur(0.14em);
+    transform: translateY(0.08em);
+  }
+  17% {
+    opacity: 0.3;
+    filter: blur(0.11em);
+    transform: translateY(0.06em);
+  }
+  50% {
+    opacity: 0.85;
+    filter: blur(0.03em);
+    transform: translateY(0.02em);
+  }
+  83%,
+  100% {
+    opacity: 1;
+    filter: none;
+    transform: none;
   }
 }
 
@@ -677,23 +982,120 @@ html[data-target="obs"] #root {
   }
 }
 
-@keyframes ok-drift {
+@keyframes ok-rise-soft {
   from {
     opacity: 0;
-    transform: translateY(0.4em);
+    transform: translateY(0.12em);
   }
 }
 
-@keyframes ok-slide-in {
+/* The shared "add" primitives: blur to sharp (fast and slow), a soft spring, a sweep and a roll. */
+@keyframes ok-blur-in {
   from {
     opacity: 0;
-    transform: translateX(-0.35em);
+    filter: blur(0.22em);
+    transform: translateY(0.15em);
   }
 }
 
-@keyframes ok-wipe-in {
+@keyframes ok-blur-slow {
   from {
-    transform: scaleX(0.02);
+    opacity: 0;
+    filter: blur(0.3em);
+    transform: translateY(0.2em);
+  }
+}
+
+/* No 100 % frame: the word lands on its own transform (1.06 for creator's newest word). */
+@keyframes ok-spring-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+    filter: blur(0.08em);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.06);
+    filter: none;
+  }
+}
+
+@keyframes ok-clip-in {
+  from {
+    clip-path: inset(-20% 100% -20% 0);
+  }
+  to {
+    clip-path: inset(-20% 0 -20% 0);
+  }
+}
+
+@keyframes ok-mask-up {
+  from {
+    clip-path: inset(0 0 100% 0);
+    transform: translateY(0.5em);
+  }
+  to {
+    clip-path: inset(-20% -10% -20% -10%);
+    transform: none;
+  }
+}
+
+@keyframes ok-roll {
+  from {
+    opacity: 0;
+    transform: perspective(5em) translateY(0.45em) rotateX(-75deg);
+  }
+}
+
+/* Lights once: sharpens, dips to 55 % a single time, settles. */
+@keyframes ok-ignite {
+  0% {
+    opacity: 0;
+    filter: blur(0.25em) drop-shadow(0 0 0.22em var(--aurora-glow));
+  }
+  45% {
+    opacity: 1;
+    filter: blur(0) drop-shadow(0 0 0.22em var(--aurora-glow));
+  }
+  60% {
+    opacity: 0.55;
+  }
+  75%,
+  100% {
+    opacity: 1;
+  }
+}
+
+/* No 100 % frame: the bubble lands on its resting tilt (-1deg). */
+@keyframes ok-bubble {
+  0% {
+    opacity: 0;
+    transform: scale(0.85) rotate(-2deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.03) rotate(-2deg);
+  }
+}
+
+@keyframes ok-drop-tilt {
+  from {
+    opacity: 0;
+    transform: translateY(-0.35em) rotate(var(--ok-tilt, 3deg));
+  }
+}
+
+@keyframes ok-kap {
+  0% {
+    opacity: 0;
+    transform: scale(0.9) translateY(0.3em);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.02);
+  }
+  100% {
+    transform: none;
   }
 }
 
@@ -703,130 +1105,25 @@ html[data-target="obs"] #root {
   }
 }
 
-@keyframes ok-swipe {
-  from {
-    transform: rotate(-1.5deg) skewX(-8deg) scaleX(0);
-  }
-}
-
-@keyframes ok-bounce {
-  from {
-    opacity: 0;
-    transform: scale(0.5);
-  }
-}
-
-@keyframes ok-tilt-in {
-  from {
-    opacity: 0;
-    transform: scale(0.4) rotate(-8deg);
-  }
-}
-
-@keyframes ok-drop {
-  from {
-    opacity: 0;
-    transform: perspective(6em) translateY(-0.6em) rotateX(80deg);
-  }
-}
-
 @keyframes ok-type {
   from {
     opacity: 0;
   }
 }
 
-@keyframes ok-caret {
+/* A gentle caret: eased, about once a second, well under the three-flashes-a-second limit. */
+@keyframes ok-caret-soft {
   0%,
-  50% {
-    opacity: 1;
-  }
-  51%,
-  100% {
-    opacity: 0;
-  }
-}
-
-@keyframes ok-flicker {
-  0% {
-    opacity: 0;
-  }
-  12% {
-    opacity: 0.9;
-  }
-  20% {
-    opacity: 0.15;
-  }
-  34% {
-    opacity: 1;
-  }
-  46% {
-    opacity: 0.4;
-  }
-  60%,
   100% {
     opacity: 1;
-  }
-}
-
-@keyframes ok-shake {
-  0% {
-    transform: translate(0.05em, -0.03em);
-  }
-  25% {
-    transform: translate(-0.06em, 0.02em);
   }
   50% {
-    transform: translate(0.03em, 0.04em);
-  }
-  75% {
-    transform: translate(-0.02em, -0.02em);
-  }
-  100% {
-    transform: none;
-  }
-}
-
-@keyframes ok-split-a {
-  0% {
-    opacity: 0.9;
-    transform: translate(-0.09em, 0.02em);
-  }
-  33% {
-    opacity: 0.9;
-    transform: translate(0.06em, -0.03em);
-  }
-  66% {
-    opacity: 0.9;
-    transform: translate(-0.04em, 0);
-  }
-  100% {
     opacity: 0;
-    transform: none;
   }
 }
 
-@keyframes ok-split-b {
-  0% {
-    opacity: 0.9;
-    transform: translate(0.09em, -0.02em);
-  }
-  33% {
-    opacity: 0.9;
-    transform: translate(-0.06em, 0.03em);
-  }
-  66% {
-    opacity: 0.9;
-    transform: translate(0.05em, 0.01em);
-  }
-  100% {
-    opacity: 0;
-    transform: none;
-  }
-}
-
-/* Reduced motion: opacity still fades, but nothing scales, travels, flickers or shakes. Words jump to their
-   place; the terminal shows whole words and a steady caret. */
+/* Reduced motion: every template only fades (120 ms; pop keeps its 220 ms). Nothing blurs, scales, travels, sweeps,
+   rolls or tilts. Words jump to their place; the terminal shows whole words and every caret is steady. */
 @media (prefers-reduced-motion: reduce) {
   .ok-glyphs {
     transform: none;
@@ -834,10 +1131,21 @@ html[data-target="obs"] #root {
 
   .ok-card:not([data-style="card"]) .ok-glyphs,
   .ok-card:not([data-style="card"]) .ok-word .ok-glyphs,
-  .ok-card:not([data-style="card"]) .ok-plate-in {
+  .ok-card:not([data-style="card"]) .ok-plate-in,
+  .ok-card[data-style="card"] .ok-glyphs {
     animation-name: ok-pop-fade;
-    animation-duration: var(--dur-tpl-in);
+    animation-duration: var(--dur-cap-fade);
     animation-timing-function: var(--ease-out);
+  }
+
+  .ok-card[data-style="pop"] .ok-glyphs {
+    animation-duration: var(--dur-tpl-in);
+  }
+
+  .ok-card .ok-word .ok-glyphs,
+  .ok-card .ok-word > .ok-old {
+    filter: none;
+    transition: none;
   }
 
   .ok-card:not([data-style="card"]) .ok-word[data-active="true"] > .ok-glyphs:first-child::before,
@@ -850,11 +1158,19 @@ html[data-target="obs"] #root {
     opacity: 1;
   }
 
-  .ok-card[data-style="tumpuk"] .ok-glyphs {
+  .ok-card[data-style="karaoke"] .ok-glyphs::after {
     transition: none;
   }
 
+  .ok-card[data-style="komik"] .ok-plate-in {
+    transform: none;
+  }
+
   .ok-chrome-dot {
+    animation: none;
+  }
+
+  .ok-card[data-style="kaca"] .ok-word[data-phase="exiting"] .ok-glyphs {
     animation: none;
   }
 }

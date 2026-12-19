@@ -147,20 +147,22 @@ pub const STYLE_POP: &str = "pop";
 pub const STYLE_AEL_RUN: &str = "ael-run";
 
 /// Every caption style and its built-in preset. Keep in step with TEMPLATES in src/renderer/templates.ts.
-pub const STYLES: [(&str, &str); 17] = [
+pub const STYLES: [(&str, &str); 19] = [
     (STYLE_POP, include_str!("../../../presets/pop.json")),
+    ("kaca", include_str!("../../../presets/kaca.json")),
     (STYLE_CARD, include_str!("../../../presets/default.json")),
+    ("fokus", include_str!("../../../presets/fokus.json")),
     ("streaming", include_str!("../../../presets/streaming.json")),
     ("berita", include_str!("../../../presets/berita.json")),
     ("kelas", include_str!("../../../presets/kelas.json")),
     ("dokumenter", include_str!("../../../presets/dokumenter.json")),
     ("creator", include_str!("../../../presets/creator.json")),
+    ("kapsul", include_str!("../../../presets/kapsul.json")),
     ("karaoke", include_str!("../../../presets/karaoke.json")),
     ("komik", include_str!("../../../presets/komik.json")),
     ("terminal", include_str!("../../../presets/terminal.json")),
     ("neon", include_str!("../../../presets/neon.json")),
     ("tumpuk", include_str!("../../../presets/tumpuk.json")),
-    ("glitch", include_str!("../../../presets/glitch.json")),
     ("stabilo", include_str!("../../../presets/stabilo.json")),
     (STYLE_AEL_RUN, include_str!("../../../presets/ael-run.json")),
     ("ael-receipt", include_str!("../../../presets/ael-receipt.json")),
@@ -240,6 +242,7 @@ mod tests {
         // Lines each template shows at once (TEMPLATES in src/renderer/templates.ts).
         let lines = |id: &str| match id {
             "terminal" | "tumpuk" => 3.0,
+            "kapsul" => 1.0,
             _ => 2.0,
         };
         let card = RenderConfig::preset(STYLE_CARD).unwrap();
