@@ -18,6 +18,24 @@
   font-display: block;
 }
 
+/* Plus Jakarta Sans (SIL OFL 1.1, src/assets/fonts/OFL-PlusJakartaSans.txt) for the kaca template: 700 for words,
+   500 italic for the small connecting words. */
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("../../assets/fonts/plus-jakarta-sans-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("../../assets/fonts/plus-jakarta-sans-500-italic.woff2") format("woff2");
+  font-weight: 500;
+  font-style: italic;
+  font-display: block;
+}
+
 html,
 body,
 #root {
@@ -478,6 +496,70 @@ html[data-target="obs"] #root {
   animation: ok-swipe var(--dur-ui-enter) var(--ease-out);
 }
 
+/* Kaca: a dark glass slab (JellyPlate) behind centred lines. Every word arrives out of focus and sharpens in three
+   frames, as in the reference video; the page leaves blurring out. Small connecting words are set small and italic,
+   key words in capitals larger and yellow; each keeps the shared line box (--ok-line) and is nudged so baselines
+   line up. The slab's outline is drawn in JS (src/renderer/view/jelly.ts), so only its colours live here. */
+.ok-card[data-style="kaca"] .ok-stage {
+  color: var(--kaca-text);
+  text-shadow: none;
+}
+
+.ok-jelly {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity var(--dur-card-fade) var(--ease-out);
+}
+
+.ok-jelly[data-empty="true"] {
+  opacity: 0;
+}
+
+.ok-jelly-glass {
+  position: absolute;
+  inset: 0;
+  background: var(--kaca-plate);
+}
+
+.ok-jelly-rim {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.ok-jelly-stop {
+  stop-color: var(--kaca-rim);
+}
+
+.ok-card[data-style="kaca"] .ok-glyphs {
+  animation: ok-kaca-in var(--dur-kaca-in) linear both;
+}
+
+.ok-card[data-style="kaca"] .ok-word[data-role="filler"] .ok-glyphs {
+  top: 0.102em;
+  font-size: 0.8em;
+  font-weight: 500;
+  font-style: italic;
+  line-height: var(--ok-line);
+  letter-spacing: 0;
+}
+
+.ok-card[data-style="kaca"] .ok-word[data-role="key"] .ok-glyphs {
+  top: -0.044em;
+  color: var(--kaca-key);
+  font-size: 1.12em;
+  line-height: var(--ok-line);
+}
+
+.ok-card[data-style="kaca"] .ok-word[data-phase="exiting"] .ok-glyphs {
+  animation: ok-kaca-out var(--dur-kaca-out) linear forwards;
+}
+
 /* AEL live-stream templates (after ael.egagofur.studio): DM Mono, ink, off-white and one orange, square corners.
    A header ("LIVE · 01 / CAPTION" and a session timer) rides above the page in the chrome layer, which only
    moves, so its labels never stretch. The stage keeps the shared 2.3 em of vertical room, shifted up to make
@@ -635,6 +717,38 @@ html[data-target="obs"] #root {
   from {
     opacity: 0.7;
     transform: translateY(1.2em) scale(1.25, 0.55);
+  }
+}
+
+/* The page leaves blurring out; its opacity comes from the engine. */
+@keyframes ok-kaca-out {
+  to {
+    filter: blur(0.16em);
+  }
+}
+
+/* Per frame of the reference video: nearly gone and very soft, then 85 % and slightly soft, then sharp. */
+@keyframes ok-kaca-in {
+  0% {
+    opacity: 0;
+    filter: blur(0.14em);
+    transform: translateY(0.08em);
+  }
+  17% {
+    opacity: 0.3;
+    filter: blur(0.11em);
+    transform: translateY(0.06em);
+  }
+  50% {
+    opacity: 0.85;
+    filter: blur(0.03em);
+    transform: translateY(0.02em);
+  }
+  83%,
+  100% {
+    opacity: 1;
+    filter: none;
+    transform: none;
   }
 }
 
@@ -855,6 +969,10 @@ html[data-target="obs"] #root {
   }
 
   .ok-chrome-dot {
+    animation: none;
+  }
+
+  .ok-card[data-style="kaca"] .ok-word[data-phase="exiting"] .ok-glyphs {
     animation: none;
   }
 }

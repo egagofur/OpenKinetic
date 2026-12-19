@@ -147,8 +147,9 @@ pub const STYLE_POP: &str = "pop";
 pub const STYLE_AEL_RUN: &str = "ael-run";
 
 /// Every caption style and its built-in preset. Keep in step with TEMPLATES in src/renderer/templates.ts.
-pub const STYLES: [(&str, &str); 17] = [
+pub const STYLES: [(&str, &str); 18] = [
     (STYLE_POP, include_str!("../../../presets/pop.json")),
+    ("kaca", include_str!("../../../presets/kaca.json")),
     (STYLE_CARD, include_str!("../../../presets/default.json")),
     ("streaming", include_str!("../../../presets/streaming.json")),
     ("berita", include_str!("../../../presets/berita.json")),

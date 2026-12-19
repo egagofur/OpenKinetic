@@ -117,10 +117,20 @@ describe("CaptionView", () => {
     for (const t of TEMPLATES) {
       const { container, unmount } = render(<CaptionView frame={{ t: 0, words, scrollY: 0, box }} config={{ ...config, style: t.id }} />);
       expect(container.querySelector(".ok-glyphs")?.getAttribute("data-text"), t.id).toBe(t.uppercase ? "HALO" : "halo");
-      expect(container.querySelector(".ok-plate") !== null, t.id).toBe(t.plate === true);
+      expect(container.querySelector(".ok-plate") !== null, t.id).toBe(t.plate === true && t.glass === undefined);
+      expect(container.querySelector(".ok-jelly") !== null, t.id).toBe(t.glass === "jelly");
       expect(container.querySelectorAll(".ok-char").length, t.id).toBe(t.perChar ? 4 : 0);
       unmount();
     }
+  });
+
+  it("kaca draws a jelly plate and gives every word its role", () => {
+    const words = ["yang", "AI", "keren"].map((text, i) => ({ id: `1:${i}`, text, x: i * 100, y: 0, opacity: 1, scale: 1, phase: "committed" as const }));
+    const { container } = render(<CaptionView frame={{ t: 0, words, scrollY: 0, box: { x: 0, y: 0, width: 300, height: 60 } }} config={{ ...config, style: "kaca" }} />);
+    expect([...container.querySelectorAll<HTMLElement>(".ok-word")].map((e) => e.dataset.role)).toEqual(["filler", "key", "plain"]);
+    expect(container.querySelector(".ok-jelly")).toHaveAttribute("data-empty", "false");
+    expect(container.querySelector(".ok-jelly-glass")).not.toBeNull();
+    expect(screen.getByTestId("caption-stage").style.getPropertyValue("--ok-line")).toBe(`${config.font_size_px * config.line_height}px`);
   });
 
   it("body_background_is_transparent", () => {

@@ -42,12 +42,29 @@ export interface CaptionTemplate {
    * with a LIVE header and a timer, "receipt" a paper card with the same header, "headline" a "/ LIVE" mark.
    */
   chrome?: "run" | "receipt" | "headline";
+  /**
+   * "jelly": the plate is a dark glass slab whose outline springs like jelly when the page changes size (kaca).
+   * Drawn by JellyPlate instead of the plain `.ok-plate`.
+   */
+  glass?: "jelly";
+  /**
+   * Words get a role that changes how they are set (kaca): small italic fillers ("yang", "di"), plain bold words, and
+   * key words the recognizer wrote in capitals ("AI", "UI"), larger and yellow. The engine measures each role with its
+   * own font, see `wordRole` and `roleFont`.
+   */
+  wordRoles?: boolean;
+  /**
+   * Pages only: when a new page starts, the old page's words blur out over this many milliseconds instead of
+   * vanishing at once (kaca: 70 ms, two frames of the reference video).
+   */
+  pageExitMs?: number;
 }
 
 const BASE = { align: "center", maxLines: 2, gapEm: 0.3, weight: 600, highlight: "none" } as const;
 
 export const TEMPLATES: readonly CaptionTemplate[] = [
   { ...BASE, id: "pop", label: "sorotan oranye", group: "dasar", layout: "pages", weight: 700, gapEm: 0.86, highlight: "newest" },
+  { ...BASE, id: "kaca", label: "kaca cair", group: "dasar", layout: "pages", weight: 700, trackingEm: -0.02, gapEm: 0.3, plate: true, glass: "jelly", wordRoles: true, pageExitMs: 70 },
   { ...BASE, id: "card", label: "kartu gelap", group: "dasar", layout: "scroll", align: "left", gapEm: 0.28 },
   { ...BASE, id: "streaming", label: "streaming", group: "formal", layout: "pages", weight: 500, gapEm: 0.26 },
   { ...BASE, id: "berita", label: "berita", group: "formal", layout: "pages", align: "left", weight: 600, gapEm: 0.26, plate: true },
@@ -79,3 +96,35 @@ export function templateOf(style: string): CaptionTemplate {
 export function displayText(t: CaptionTemplate, text: string): string {
   return t.uppercase ? text.toLocaleUpperCase("id-ID") : text;
 }
+
+export type WordRole = "filler" | "plain" | "key";
+
+/**
+ * Small connecting words that kaca sets small and italic, as in the reference video ("yang kayak gini", "di salah
+ * satu halaman"). Indonesian, because the recognizer is set to Indonesian (speech/mod.rs).
+ */
+export const FILLER_WORDS: ReadonlySet<string> = new Set([
+  "yang", "di", "ke", "dari", "untuk", "dan", "atau", "ini", "itu", "kalian", "ya", "adalah", "salah", "satu", "kalau",
+  "dengan", "pada", "oleh", "akan", "juga", "saja", "aja", "sih", "kok", "dong", "deh", "pun", "para", "sebuah",
+  "tersebut", "bagi", "agar", "supaya", "tapi", "tetapi", "karena", "jadi", "lalu", "maka",
+]);
+
+/**
+ * How a word is set in a template with word roles. Fillers come from FILLER_WORDS; a word of two or more letters that
+ * is all capitals ("AI", "ICON") is a key word. Punctuation around the word does not count.
+ */
+export function wordRole(t: CaptionTemplate, text: string): WordRole {
+  if (!t.wordRoles) return "plain";
+  const bare = text.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+  if (FILLER_WORDS.has(bare.toLocaleLowerCase("id-ID"))) return "filler";
+  const letters = bare.replace(/[^\p{L}]/gu, "");
+  if (letters.length >= 2 && letters === letters.toLocaleUpperCase("id-ID") && letters !== letters.toLocaleLowerCase("id-ID")) return "key";
+  return "plain";
+}
+
+/** Size, weight, slant and tracking of a role, relative to the template (kaca, measured from the reference video). */
+export const ROLE_STYLE: Record<WordRole, { scale: number; weight?: number; italic?: boolean; trackingEm?: number }> = {
+  filler: { scale: 0.8, weight: 500, italic: true, trackingEm: 0 },
+  plain: { scale: 1 },
+  key: { scale: 1.12 },
+};

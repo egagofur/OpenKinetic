@@ -67,6 +67,10 @@
   --gray-stack: #9aa3ad;
   --glitch-red: #ff2a55;
   --glitch-cyan: #2af0ff;
+  /* Kaca (liquid glass plate), sampled from the reference video */
+  --white-fog: #f2f1f4;
+  --yellow-kaca: #edcb35;
+  --ink-kaca-82: #0e0d10d1;
   /* AEL (ael.egagofur.studio), for the live-stream templates */
   --ael-ground-50: #fdfdfb;
   --ael-ink-900: #111111;
@@ -249,6 +253,11 @@
   --stabilo-text: var(--white-100);
   --stabilo-marker: var(--yellow-hype);
   --stabilo-ink: var(--ink-hype);
+  --kaca-text: var(--white-fog);
+  --kaca-key: var(--yellow-kaca);
+  --kaca-plate: var(--ink-kaca-82);
+  --kaca-rim: var(--white-100);
+  --font-kaca: "Plus Jakarta Sans", var(--font-system);
   --ael-panel: var(--ael-ink-900);
   --ael-panel-text: var(--ael-ground-50);
   --ael-label: var(--ael-gray-400);
@@ -276,6 +285,9 @@
   --ease-ael: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-ael-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --dur-ael-in: 320ms;
+  /* Kaca word entry and page exit, read frame by frame off the reference video (3 and 2 frames at 30 fps). */
+  --dur-kaca-in: 100ms;
+  --dur-kaca-out: 70ms;
   --ease-pop-spring: linear(0, 0.22 4%, 0.45 8%, 0.63 12.5%, 0.77 16.5%, 1.05 25%, 1.2 33.5%, 1.23 42%, 1.2 50%, 1.14 58%, 1.07 66.5%, 1.01 75%, 0.98 83.5%, 0.99 92%, 1);
   --dur-press: 150ms;
   --dur-hover: 150ms;

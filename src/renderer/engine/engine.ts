@@ -1,7 +1,7 @@
 import type { RenderConfig, SnapshotWord, WordPayload } from "@/types/subtitle-event";
 import { clamp01, easeOut, lerp } from "./easing";
-import { displayText, templateOf, type CaptionTemplate } from "../templates";
-import { captionFont } from "./font";
+import { displayText, ROLE_STYLE, templateOf, wordRole, type CaptionTemplate } from "../templates";
+import { captionFont, roleFont } from "./font";
 import { layoutPages, layoutRolling, layoutWords, type PageBox } from "./layout";
 import type { EngineOptions, RenderFrame, RenderWord, TextMeasurer, TickResult, WordPhase } from "./types";
 
@@ -38,6 +38,10 @@ export class AnimationEngine {
   private layoutCache: Map<string, { x: number; y: number }> | null = null;
   private scrollY = 0;
   private box: PageBox | null = null;
+  /** Where each word of the page on screen was last placed, so a page that leaves can fade out where it stood. */
+  private lastPositions = new Map<string, { x: number; y: number }>();
+  /** Words of a page that just left, fading out for `pageExitMs` (templates that set it). */
+  private leaving = new Map<string, { text: string; x: number; y: number; start: number }>();
 
   constructor(o: EngineOptions) {
     this.o = o;
@@ -64,8 +68,22 @@ export class AnimationEngine {
   /** Measures what is drawn: upper case and letter spacing included, so wrap and centring match the screen. */
   private measurer(): TextMeasurer {
     const t = this.template;
-    const tracking = (t.trackingEm ?? 0) * this.config.font_size_px;
+    const size = this.config.font_size_px;
+    const tracking = (t.trackingEm ?? 0) * size;
     const base = this.o.measurer;
+    if (t.wordRoles) {
+      // Every role has its own size, weight and slant (kaca): measure each word as it is drawn.
+      return {
+        width: (text, font) => {
+          const shown = displayText(t, text);
+          if (text === " ") return base.width(shown, font);
+          const role = wordRole(t, text);
+          const r = ROLE_STYLE[role];
+          const track = (r.trackingEm ?? t.trackingEm ?? 0) * size * r.scale;
+          return base.width(shown, roleFont(this.config.style, role, size, this.config.font_family)) + track * [...shown].length;
+        },
+      };
+    }
     return {
       width: (text, font) => {
         const shown = displayText(t, text);
@@ -197,6 +215,7 @@ export class AnimationEngine {
   /** Switches to another look mid-session: keeps every word and its timing, lays them out again in the new style. */
   restyle(config: RenderConfig): void {
     this.config = config;
+    this.leaving.clear();
     this.layoutCache = null;
     this.scrollY = 0;
   }
@@ -208,6 +227,8 @@ export class AnimationEngine {
 
   reset(): void {
     this.words.clear();
+    this.leaving.clear();
+    this.lastPositions.clear();
     this.layoutCache = null;
     this.scrollY = 0;
     this.box = null;
@@ -285,8 +306,16 @@ export class AnimationEngine {
                 maxWordsPerPage: t.maxWordsPerPage,
               });
         // Committed words of earlier pages are done; tentative ones stay so later events still find them.
-        for (const w of ordered.slice(0, page.pageStart)) if (w.committedAt !== undefined) this.words.delete(idOf(w.segment, w.index));
+        const now = this.o.clock.now();
+        for (const w of ordered.slice(0, page.pageStart)) {
+          if (w.committedAt === undefined) continue;
+          const id = idOf(w.segment, w.index);
+          const at = this.lastPositions.get(id);
+          if (t.pageExitMs && at && w.exitStart === undefined && !this.o.reducedMotion) this.leaving.set(id, { text: w.text, ...at, start: now });
+          this.words.delete(id);
+        }
         this.layoutCache = page.positions;
+        this.lastPositions = new Map(page.positions);
         this.box = page.box;
         this.scrollY = 0;
         return this.layoutCache;
@@ -343,6 +372,19 @@ export class AnimationEngine {
       }
       words.push(word);
     }
+
+    const exitMs = this.template.pageExitMs ?? 0;
+    const leaving: RenderWord[] = [];
+    for (const [id, l] of this.leaving) {
+      const p = exitMs > 0 ? (now - l.start) / exitMs : 1;
+      if (p >= 1) {
+        this.leaving.delete(id);
+        continue;
+      }
+      animating = true;
+      leaving.push({ id, text: l.text, x: l.x, y: l.y, opacity: 1 - p, scale: 1, phase: "exiting" });
+    }
+    words.unshift(...leaving);
 
     if (this.paged) {
       const done = this.pageDoneAt();

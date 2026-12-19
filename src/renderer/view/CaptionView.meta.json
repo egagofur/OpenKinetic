@@ -23,7 +23,7 @@
     "maxHighlightedWords": 1,
     "maxLines": 3,
     "cardRadius": "--caption-radius (26px)",
-    "templates": 17
+    "templates": 18
   },
   "example": "<CaptionView frame={frame} config={config} />"
 }

@@ -92,6 +92,7 @@ Every style is a template in `src/renderer/templates.ts`: layout (`scroll` card,
 | Group | Template | Look | Motion |
 |---|---|---|---|
 | Dasar | pop | white words, newest on an orange pill with glow | spring bounce from below |
+| Dasar | kaca | dark glass slab with a glossy rim behind centred lines; connecting words small and italic, words in capitals larger and yellow (`--kaca-*`) | each word sharpens from a blur in 3 frames; the slab springs like jelly to each new page size; the old page blurs out in 70 ms |
 | Dasar | card | dark card, spoken word washed blue | scroll, short fade |
 | Formal | streaming | white, thin dark outline | short fade only |
 | Formal | berita | lower-third light bar with red tab, left aligned | bar wipes in, words slide |
@@ -110,6 +111,19 @@ Every style is a template in `src/renderer/templates.ts`: layout (`scroll` card,
 | Live (AEL) | ael-headline | no panel, large DM Mono with tight tracking, newest word orange, a "/ LIVE" mark above | words rise slowly |
 
 Reduced motion: every template fades only; the caret stays steady and letters appear whole.
+
+### Caption style "kaca" (liquid glass)
+
+Picked in the panel ("tampilkan sebagai [kaca cair]"), preset `presets/kaca.json`. Rebuilt from a reference video the owner supplied, traced frame by frame at 30 fps.
+
+| Property | Value |
+|---|---|
+| Text | Plus Jakarta Sans 700 (bundled, SIL OFL), tracking −0.02 em, `--kaca-text` (#F2F1F4); two centred lines, line height 1.6 |
+| Roles | `wordRole` in `templates.ts`: Indonesian connecting words (`FILLER_WORDS`) 500 italic at 0.8×; a word the recognizer wrote in capitals ("AI", "UI") 1.12× in `--kaca-key` (#EDCB35). The engine measures each role with its own font (`roleFont`), and every role keeps the shared line box (`--ok-line`) |
+| Plate | `JellyPlate` (`src/renderer/view/jelly.ts`): `--kaca-plate` (ink at 82 %), radius 0.75 em, 0.9 em by 0.45 em around the lines, a 0.065 em rim brightest along the top with a soft inner light. Every outline point springs from the old size to the new one (width: damping 0.52, 16 rad/s; height: damping 0.3, 15 rad/s), the left end first and the middle a little later; a wide bulge runs across and the edges breathe, all slowed 1.6× by eye. A new page wobbles fully, a word that only widens the page at a quarter |
+| Motion | `ok-kaca-in` (100 ms): about 30 % and very soft, then 85 %, then sharp. When a new page starts the old page blurs out where it stood in 70 ms (`pageExitMs`) |
+
+Kaca needs three things rule 3 of §1 does not cover yet, all limited to this template: `filter: blur()` on a word while it enters or leaves, a `clip-path` for the plate's outline, and an SVG path redrawn on animation frames while the plate moves (it stops once the plate is at rest). In the reference the background behind the plate is blurred; an overlay window or an OBS Browser Source cannot see the video behind it, so the plate is a solid 82 % instead of frosted glass.
 
 ### OBS style (live stream)
 

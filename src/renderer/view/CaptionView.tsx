@@ -2,7 +2,8 @@ import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useState, type CSSProperties } from "react";
 import type { RenderConfig } from "@/types/subtitle-event";
 import { captionFontWeight } from "../engine/font";
-import { displayText, templateOf, type CaptionTemplate } from "../templates";
+import { displayText, templateOf, wordRole, type CaptionTemplate } from "../templates";
+import { JellyPlate } from "./JellyPlate";
 import type { RenderFrame, RenderWord } from "../engine/types";
 import "./caption.css";
 
@@ -83,6 +84,7 @@ function Word({ word, still, active, fast, template }: { word: RenderWord; still
       data-id={word.id}
       data-phase={word.phase}
       data-active={active || undefined}
+      data-role={template.wordRoles ? wordRole(template, word.text) : undefined}
       data-x={word.x}
       data-y={word.y}
       initial={{ x: word.x, y: word.y }}
@@ -127,7 +129,7 @@ export function CaptionView({ frame, config, liveSince = null }: { frame: Render
   const reduce = useReducedMotion() ?? false;
   const template = templateOf(config.style);
   const active = activeWordId(frame.words, config.style);
-  const stage: CSSProperties = {
+  const stage: Vars = {
     width: config.max_width_px,
     height: config.max_height_px,
     fontSize: config.font_size_px,
@@ -136,6 +138,8 @@ export function CaptionView({ frame, config, liveSince = null }: { frame: Render
     fontStyle: template.italic ? "italic" : undefined,
     letterSpacing: template.trackingEm ? `${template.trackingEm}em` : undefined,
     fontFamily: `${config.font_family}, var(--caption-font)`,
+    // One line in px, so words set at another size (kaca's fillers and key words) keep the same line box.
+    "--ok-line": `${config.font_size_px * config.line_height}px`,
   };
   const box = template.plate ? frame.box : null;
   const plate: CSSProperties | undefined = box ? { left: box.x, top: box.y, width: box.width, height: box.height } : undefined;
@@ -147,7 +151,8 @@ export function CaptionView({ frame, config, liveSince = null }: { frame: Render
     <div className="ok-card" data-style={config.style} data-empty={frame.words.length === 0}>
       <div className="ok-stage" data-testid="caption-stage" style={stage} aria-live="off">
         <motion.div className="ok-scroll" initial={{ y: -frame.scrollY }} animate={{ y: -frame.scrollY }} transition={reduce ? INSTANT : SPRING}>
-          {plate && (
+          {template.glass === "jelly" && <JellyPlate box={box} pageKey={pageKey} em={config.font_size_px} reduce={reduce} />}
+          {plate && template.glass !== "jelly" && (
             <motion.div className="ok-plate" layout style={plate} transition={reduce ? INSTANT : FAST} aria-hidden="true">
               <div key={pageKey} className="ok-plate-in" />
             </motion.div>
