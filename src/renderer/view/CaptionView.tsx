@@ -31,10 +31,27 @@ function LiveClock({ since }: { since: number }) {
 }
 
 /**
- * The live-stream chrome of the AEL templates. Fixed English labels, as on ael.egagofur.studio; the timer runs
- * from the start of the session and is absent outside one.
+ * Labels that ride with the page. AEL: fixed English labels, as on ael.egagofur.studio; the timer runs from the
+ * start of the session and is absent outside one. Berita: the red LANGSUNG tag. Terminal: the window's title bar.
  */
 function Chrome({ kind, liveSince }: { kind: NonNullable<CaptionTemplate["chrome"]>; liveSince: number | null }) {
+  if (kind === "news") {
+    return (
+      <div className="ok-chrome-bar">
+        <span className="ok-chrome-tag">
+          <span className="ok-chrome-dot" /> LANGSUNG
+        </span>
+      </div>
+    );
+  }
+  if (kind === "terminal") {
+    return (
+      <div className="ok-chrome-bar">
+        <span>● ● ●</span>
+        <span>live — zsh</span>
+      </div>
+    );
+  }
   if (kind === "headline") {
     return (
       <div className="ok-chrome-bar">
@@ -67,13 +84,17 @@ function Letters({ text }: { text: string }) {
   );
 }
 
-function Word({ word, still, active, fast, template }: { word: RenderWord; still: boolean; active: boolean; fast: boolean; template: CaptionTemplate }) {
+type LineEdge = "start" | "end" | "both";
+
+function Word({ word, still, active, fast, template, edge }: { word: RenderWord; still: boolean; active: boolean; fast: boolean; template: CaptionTemplate; edge?: LineEdge }) {
   const t = still ? INSTANT : fast ? FAST : SPRING;
   const cf = word.crossfadeFrom;
   const style: Vars = {
     "--ok-opacity": word.opacity,
     "--ok-scale": word.scale,
     "--ok-old-opacity": cf ? word.opacity * (1 - cf.progress) : 0,
+    // Crossfade progress, so a template can blur the old text out and the new text in on the same clock.
+    "--ok-cf": cf ? cf.progress : 1,
   };
   const newStyle: Vars = cf ? { ...style, "--ok-opacity": word.opacity * cf.progress } : style;
   const shown = displayText(template, word.text);
@@ -85,6 +106,8 @@ function Word({ word, still, active, fast, template }: { word: RenderWord; still
       data-phase={word.phase}
       data-active={active || undefined}
       data-role={template.wordRoles ? wordRole(template, word.text) : undefined}
+      data-swap={cf ? true : undefined}
+      data-edge={edge}
       data-x={word.x}
       data-y={word.y}
       initial={{ x: word.x, y: word.y }}
@@ -120,6 +143,28 @@ export function activeWordId(words: RenderWord[], style = "card"): string | null
 }
 
 /**
+ * Which words open and close their line, for templates that draw a ribbon behind each line (bersih). Lines are the
+ * words that share a y; leaving words are left out so the ribbon follows the words that stay.
+ */
+export function lineEdges(words: RenderWord[]): Map<string, LineEdge> {
+  const lines = new Map<number, RenderWord[]>();
+  for (const w of words) {
+    if (w.phase === "exiting") continue;
+    const y = Math.round(w.y);
+    lines.set(y, [...(lines.get(y) ?? []), w]);
+  }
+  const edges = new Map<string, LineEdge>();
+  for (const line of lines.values()) {
+    const sorted = [...line].sort((a, b) => a.x - b.x);
+    const first = sorted[0]!;
+    const last = sorted[sorted.length - 1]!;
+    edges.set(first.id, first === last ? "both" : "start");
+    if (first !== last) edges.set(last.id, "end");
+  }
+  return edges;
+}
+
+/**
  * Draws one frame. Style "card": a dark rounded card (DESIGN.md, caption template). Every other style is a
  * template from src/renderer/templates.ts drawn by caption.css: pages of words, an optional plate behind them,
  * and the newest word highlighted when the template says so. Positions spring towards the
@@ -147,6 +192,7 @@ export function CaptionView({ frame, config, liveSince = null }: { frame: Render
   const chrome: CSSProperties | undefined = box && template.chrome ? { left: box.x, top: box.y, width: box.width } : undefined;
   // A new page gets a new inner plate, so its entry animation plays once per page.
   const pageKey = frame.words[0]?.id ?? "";
+  const edges = template.ribbon ? lineEdges(frame.words) : null;
   return (
     <div className="ok-card" data-style={config.style} data-empty={frame.words.length === 0}>
       <div className="ok-stage" data-testid="caption-stage" style={stage} aria-live="off">
@@ -163,7 +209,7 @@ export function CaptionView({ frame, config, liveSince = null }: { frame: Render
             </motion.div>
           )}
           {frame.words.map((w) => (
-            <Word key={w.id} word={w} still={reduce} active={w.id === active} fast={template.layout !== "scroll"} template={template} />
+            <Word key={w.id} word={w} still={reduce} active={w.id === active} fast={template.layout !== "scroll"} template={template} edge={edges?.get(w.id)} />
           ))}
         </motion.div>
       </div>

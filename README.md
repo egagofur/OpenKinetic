@@ -26,7 +26,7 @@ Captions on a stream usually mean an editor after the fact, or a plain line of t
 - **Stays on top, where you want it.** Pin the overlay above every window, full-screen apps and presentations included, and put it in any of nine spots on the screen with a live preview in the panel.
 - **Switch styles mid-sentence.** Pick another caption style while you talk; the words on screen change look at once, in the overlay and in OBS.
 - **No double captions.** The floating overlay is left out of screen recordings by default, so OBS display capture, Zoom and Meet shares only show the OBS caption. One switch puts it back in.
-- **14 caption styles.** From a calm dark card to neon, comic bubbles, a terminal and a 3D stack.
+- **16 caption styles, plus 3 live-stream looks for OBS.** From a calm dark card and clean streaming subtitles to liquid glass, comic bubbles, a terminal and a 3D stack, with bundled fonts so they look the same everywhere.
 - **Online or fully offline.** Use Google's recognizer through Chrome (free, no API key), or Whisper.cpp on your computer with no network at all.
 
 <p align="center"><img src="docs/images/caption-styles.png" alt="Nine caption styles over a live stream, a slide and a code editor: orange highlight, dark card, news, karaoke, comic, terminal, neon, 3D stack and highlighter" width="100%"></p>

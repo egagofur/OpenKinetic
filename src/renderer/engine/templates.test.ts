@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { parsePreset } from "@/features/presets/presetSchema";
 import type { RenderConfig, WordPayload } from "@/types/subtitle-event";
 import { activeWordId } from "../view/CaptionView";
-import { displayText, TEMPLATES, templateOf } from "../templates";
+import { displayText, GROUP_LABELS, TEMPLATES, templateOf } from "../templates";
 import { ManualClock } from "./clock";
 import { AnimationEngine } from "./engine";
 import { layoutPages, layoutRolling } from "./layout";
@@ -36,6 +36,24 @@ describe("caption templates", () => {
     expect(new Set(ids).size).toBe(ids.length);
     const rust = readFileSync(path.join(root, "src-tauri/src/events/schema.rs"), "utf8");
     for (const id of ids.filter((i) => i !== "card")) expect(rust, id).toContain(`include_str!("../../../presets/${id}.json"))`);
+  });
+
+  it("the overlay picker offers 16 styles in five groups; glitch is gone and neon now reads aurora", () => {
+    const overlay = TEMPLATES.filter((t) => t.group !== "live");
+    expect(overlay).toHaveLength(16);
+    expect(new Set(TEMPLATES.map((t) => GROUP_LABELS[t.group]))).toEqual(new Set(["Dasar", "Formal", "Kreator", "Ekspresif", "Live (AEL)"]));
+    expect(templateOf("glitch").id, "an old saved glitch falls back like any unknown style").toBe("card");
+    expect(templateOf("neon").label).toBe("aurora");
+    expect(templateOf("streaming").label).toBe("bersih");
+    for (const id of ["fokus", "kapsul"]) expect(templateOf(id).id).toBe(id);
+  });
+
+  it("kapsul is one short line of at most four words", () => {
+    const k = templateOf("kapsul");
+    expect([k.maxLines, k.maxWordsPerPage]).toEqual([1, 4]);
+    const words = ["a", "b", "c", "d", "e"].map((text, i) => ({ id: String(i), text }));
+    const r = layoutPages(words, measurer, "", 1000, 20, k.maxLines, 5, { maxWordsPerPage: k.maxWordsPerPage });
+    expect([...r.positions.keys()]).toEqual(["4"]);
   });
 
   it("unknown styles fall back to the card", () => {
@@ -80,6 +98,14 @@ describe("caption templates", () => {
     engine.apply(w(0, "halo"));
     engine.tick();
     expect(seen).toContain("HALO");
+  });
+
+  it("the engine follows a change of the reduced-motion setting", () => {
+    const engine = new AnimationEngine({ clock: new ManualClock(0), measurer, config: presetOf("card") });
+    engine.apply(w(0, "halo"));
+    expect(engine.tick().frame.words[0]!.scale).toBeLessThan(1);
+    engine.setReducedMotion(true);
+    expect(engine.tick().frame.words[0]!.scale).toBe(1);
   });
 
   it("only templates that highlight get an active word", () => {

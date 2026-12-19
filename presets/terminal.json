@@ -8,7 +8,7 @@
   "max_words": 200,
   "max_width_px": 1000,
   "max_height_px": 153,
-  "font_family": "ui-monospace, Menlo, monospace",
+  "font_family": "\"Geist Mono\", ui-monospace, Menlo, monospace",
   "font_size_px": 34,
   "line_height": 1.5,
   "style": "terminal"

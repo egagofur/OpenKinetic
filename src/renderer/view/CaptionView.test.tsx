@@ -12,7 +12,7 @@ import { TEMPLATES } from "../templates";
 import { AnimationEngine } from "../engine/engine";
 import type { RenderFrame } from "../engine/types";
 import type { SubtitleSource } from "../sources/types";
-import { CaptionView, formatElapsed } from "./CaptionView";
+import { CaptionView, formatElapsed, lineEdges } from "./CaptionView";
 
 const config = preset as RenderConfig;
 
@@ -90,15 +90,16 @@ describe("CaptionView", () => {
     }
   });
 
-  it("the AEL templates draw a LIVE header with the session timer, and nothing else does", () => {
+  it("templates with chrome draw their labels (AEL: LIVE and the session timer), and nothing else does", () => {
     const words = [{ id: "1:0", text: "halo", x: 0, y: 0, opacity: 1, scale: 1, phase: "committed" as const }];
     const box = { x: 0, y: 0, width: 100, height: 40 };
+    const label = { run: "LIVE", receipt: "LIVE", headline: "LIVE", news: "LANGSUNG", terminal: "live — zsh" } as const;
     for (const t of TEMPLATES) {
       const { container, unmount } = render(<CaptionView frame={{ t: 0, words, scrollY: 0, box }} config={{ ...config, style: t.id }} liveSince={performance.now() - 65_000} />);
       const chrome = container.querySelector(".ok-chrome");
       expect(chrome !== null, t.id).toBe(t.chrome !== undefined);
-      if (t.chrome) expect(chrome?.textContent, t.id).toContain("LIVE");
-      if (t.chrome === "run" || t.chrome === "receipt") expect(container.querySelector(".ok-chrome-time")?.textContent, t.id).toBe("00:01:05");
+      if (t.chrome) expect(chrome?.textContent, t.id).toContain(label[t.chrome]);
+      expect(container.querySelector(".ok-chrome-time")?.textContent, t.id).toBe(t.chrome === "run" || t.chrome === "receipt" ? "00:01:05" : undefined);
       unmount();
     }
     const { container } = render(<CaptionView frame={{ t: 0, words, scrollY: 0, box }} config={{ ...config, style: "ael-run" }} />);
@@ -133,6 +134,24 @@ describe("CaptionView", () => {
     expect(screen.getByTestId("caption-stage").style.getPropertyValue("--ok-line")).toBe(`${config.font_size_px * config.line_height}px`);
   });
 
+  it("a replaced word carries its crossfade progress, so the old text can blur out as the new one sharpens", () => {
+    render(<CaptionView frame={frame()} config={{ ...config, style: "dokumenter" }} />);
+    const word = document.querySelector<HTMLElement>('.ok-word[data-id="1:2"]')!;
+    expect(word).toHaveAttribute("data-swap", "true");
+    expect(screen.getByText("production").style.getPropertyValue("--ok-cf")).toBe("0.25");
+    expect(document.querySelector('.ok-word[data-id="1:0"]')).not.toHaveAttribute("data-swap");
+  });
+
+  it("bersih marks where each line starts and ends, so the ribbon rounds only its ends", () => {
+    const at = (id: string, x: number, y: number, phase: "committed" | "exiting" = "committed") => ({ id, text: id, x, y, opacity: 1, scale: 1, phase });
+    const words = [at("a", 0, 0), at("b", 60, 0), at("c", 120, 0), at("d", 30, 50), at("e", 200, 50, "exiting")];
+    expect([...lineEdges(words).entries()]).toEqual([["a", "start"], ["c", "end"], ["d", "both"]]);
+    const { container } = render(<CaptionView frame={{ t: 0, words, scrollY: 0 }} config={{ ...config, style: "streaming" }} />);
+    expect([...container.querySelectorAll<HTMLElement>(".ok-word")].map((e) => e.dataset.edge ?? "")).toEqual(["start", "", "end", "both", ""]);
+    const { container: other } = render(<CaptionView frame={{ t: 0, words, scrollY: 0 }} config={{ ...config, style: "neon" }} />);
+    expect(other.querySelector(".ok-word[data-edge]")).toBeNull();
+  });
+
   it("body_background_is_transparent", () => {
     const css = readFileSync(path.resolve(import.meta.dirname, "caption.css"), "utf8");
     expect(css).toMatch(/html,\s*body,\s*#root\s*\{[^}]*background:\s*transparent/);
@@ -142,12 +161,13 @@ describe("CaptionView", () => {
     expect(css).not.toContain("surface-primary");
   });
 
-  it("caption_css_uses_tokens_only_and_animates_transform_opacity_only", () => {
+  it("caption_css_uses_tokens_only_and_animates_transform_opacity_blur_and_clip_only", () => {
     const css = readFileSync(path.resolve(import.meta.dirname, "caption.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
     expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(|oklch\(/);
     expect(css).not.toMatch(/transition\s*:\s*all|ease-in(?!-out)/);
     const props = [...css.matchAll(/transition(?:-property)?\s*:\s*([^;]+);/g)].map((m) => m[1]);
-    for (const p of props) expect(p).toMatch(/^(none|(transform|opacity)(\s*,\s*(transform|opacity))*)\b/);
+    // DESIGN.md §1 rule 3: transform and opacity, plus filter (blur) and clip-path for words entering or settling.
+    for (const p of props) expect(p).toMatch(/^(none|(transform|opacity|filter|clip-path)(\s*,\s*(transform|opacity|filter|clip-path))*)\b/);
   });
 
   it("reduced_motion_removes_scale_and_translate_keeps_opacity", () => {
