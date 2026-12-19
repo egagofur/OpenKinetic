@@ -151,7 +151,7 @@ export function CaptionView({ frame, config, liveSince = null }: { frame: Render
     <div className="ok-card" data-style={config.style} data-empty={frame.words.length === 0}>
       <div className="ok-stage" data-testid="caption-stage" style={stage} aria-live="off">
         <motion.div className="ok-scroll" initial={{ y: -frame.scrollY }} animate={{ y: -frame.scrollY }} transition={reduce ? INSTANT : SPRING}>
-          {template.glass === "jelly" && <JellyPlate box={box} pageKey={pageKey} em={config.font_size_px} reduce={reduce} />}
+          {template.glass === "jelly" && <JellyPlate box={box ?? null} pageKey={pageKey} em={config.font_size_px} reduce={reduce} />}
           {plate && template.glass !== "jelly" && (
             <motion.div className="ok-plate" layout style={plate} transition={reduce ? INSTANT : FAST} aria-hidden="true">
               <div key={pageKey} className="ok-plate-in" />
