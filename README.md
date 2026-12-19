@@ -119,7 +119,7 @@ Set `OPENKINETIC_MODELS` to use another folder. Then choose **Whisper.cpp (offli
 
 ## Build from source
 
-Install Node.js with pnpm, then the tools for your system:
+Install Node.js with pnpm and Rust 1.92 or newer (`rustup update stable`), then the tools for your system:
 
 | System | You need |
 |---|---|
