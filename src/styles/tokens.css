@@ -135,6 +135,7 @@
 
   --font-system: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --font-system-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --font-geist: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
 
   --size-30: 30px;
   --size-34-lh: 34px;
@@ -228,7 +229,7 @@
   --caption-radius: var(--radius-26);
   --caption-pad-x: var(--space-6);
   --caption-pad-y: var(--space-5);
-  --caption-font: "Geist", var(--font-system);
+  --caption-font: var(--font-geist);
   /* Pop style: sampled from ref/ref animasi.mp4, white balance corrected so the white text reads #ffffff. */
   --pop-text: var(--white-100);
   --pop-pill: var(--orange-pop);
@@ -290,7 +291,7 @@
   --kapsul-text: var(--ink-comic);
   --kapsul-pill: var(--ink-comic);
   --kapsul-pill-text: var(--white-100);
-  --font-sans-caption: "Geist", var(--font-system);
+  --font-sans-caption: var(--font-geist);
   --kaca-text: var(--white-fog);
   --kaca-key: var(--yellow-kaca);
   --kaca-plate: var(--ink-kaca-82);
