@@ -32,7 +32,7 @@ const idOf = (segment: number, index: number): string => `${segment}:${index}`;
  * injected clock and the events applied so far (Requirement 10.7).
  */
 export class AnimationEngine {
-  private readonly o: EngineOptions;
+  private o: EngineOptions;
   private config: RenderConfig;
   private words = new Map<string, WordState>();
   private layoutCache: Map<string, { x: number; y: number }> | null = null;
@@ -218,6 +218,12 @@ export class AnimationEngine {
     this.leaving.clear();
     this.layoutCache = null;
     this.scrollY = 0;
+  }
+
+  /** Follows a change of the system's reduced-motion setting while the caption is on screen. */
+  setReducedMotion(on: boolean): void {
+    this.o = { ...this.o, reducedMotion: on };
+    if (on) this.leaving.clear();
   }
 
   /** Lays the words out again with fresh measurements (after a font loads); keeps every word and its state. */

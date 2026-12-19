@@ -54,6 +54,18 @@ export function CaptionStage({ source, onError, target = "overlay" }: { source: 
     };
   }, [config, measurer, engine, wake]);
 
+  // The reduced-motion setting can change while the overlay is open; the engine follows it (the CSS does by itself).
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const follow = () => {
+      engine.setReducedMotion(query.matches);
+      wake();
+    };
+    query.addEventListener?.("change", follow);
+    return () => query.removeEventListener?.("change", follow);
+  }, [engine, wake]);
+
   useEffect(() => {
     const stop = source.subscribe((env) => {
       if (!isSupportedEnvelope(env)) {
