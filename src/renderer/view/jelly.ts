@@ -137,3 +137,31 @@ export function bounds(points: Array<[number, number]>): { x: number; y: number;
   }
   return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
 }
+
+/**
+ * How much faster than a page change the plate moves when a word only widens the page. The reference video has no
+ * such change (its plate was sized to the whole page after recording), so this is free to pick: fast enough that a
+ * new word waits only about 150 ms for the plate, slow enough to still read as jelly.
+ */
+export const WORD_PACE = 2;
+/** The plate has "reached" its new size once it has come this far towards it. The rest is overshoot and wobble. */
+export const ARRIVED = 0.9;
+
+/**
+ * Seconds, in real time, until the outline has come ARRIVED of the way from `from` to `to` in every direction that
+ * changes by a pixel or more; 0 when the size does not change. New words wait this long before they appear, so the
+ * plate reaches its width first and the text follows (`pace` is the time stretch the plate is drawn with).
+ */
+export function arrivalS(from: Size, to: Size, em: number, strength: number, pace = 1): number {
+  const dw = to.width - from.width;
+  const dh = to.height - from.height;
+  const moves = (d: number) => Math.abs(d) >= 1;
+  if (!moves(dw) && !moves(dh)) return 0;
+  const reached = (have: number, start: number, d: number) => !moves(d) || (have - start) / d >= ARRIVED;
+  const end = SETTLE_S / pace;
+  for (let t = 0; t < end; t += 1 / 120) {
+    const b = bounds(jellyOutline({ from, to, t: t * pace, em, strength }));
+    if (reached(b.width, from.width, dw) && reached(b.height, from.height, dh)) return t;
+  }
+  return end;
+}

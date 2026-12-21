@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { parsePreset } from "@/features/presets/presetSchema";
 import type { RenderConfig, WordPayload } from "@/types/subtitle-event";
 import { templateOf, wordRole } from "../templates";
-import { bounds, jellyOutline, OUTLINE_POINTS, ring, SETTLE_S, spring } from "../view/jelly";
+import { arrivalS, ARRIVED, bounds, jellyOutline, OUTLINE_POINTS, ring, SETTLE_S, spring, WORD_PACE } from "../view/jelly";
 import { ManualClock } from "./clock";
 import { AnimationEngine } from "./engine";
 import { roleFont } from "./font";
@@ -120,5 +120,20 @@ describe("kaca jelly plate", () => {
     expect(spring(0, 0.3, 15)).toBe(1);
     expect(Math.abs(spring(SETTLE_S, 0.3, 15))).toBeLessThan(0.05);
     expect(Math.abs(spring(SETTLE_S, 0.52, 16))).toBeLessThan(0.05);
+  });
+
+  it("knows when the outline has reached its new size, so words can wait for it", () => {
+    const narrow = { width: 400, height: 110 };
+    const wide = { width: 520, height: 110 };
+    expect(arrivalS(narrow, narrow, em, 1)).toBe(0);
+    const page = arrivalS(narrow, wide, em, 1);
+    // Not there yet a moment before, there at the moment.
+    const width = (t: number) => bounds(jellyOutline({ from: narrow, to: wide, t, em, strength: 1 })).width;
+    expect(width(page)).toBeGreaterThanOrEqual(narrow.width + ARRIVED * (wide.width - narrow.width));
+    expect(width(page - 0.02)).toBeLessThan(narrow.width + ARRIVED * (wide.width - narrow.width));
+    expect(page).toBeGreaterThan(0.1);
+    expect(page).toBeLessThan(SETTLE_S);
+    // A word that only widens the page moves the plate faster, so it waits less.
+    expect(arrivalS(narrow, wide, em, 0.25, WORD_PACE)).toBeLessThan(page * 0.7);
   });
 });
