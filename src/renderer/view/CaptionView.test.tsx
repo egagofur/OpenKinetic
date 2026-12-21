@@ -134,6 +134,28 @@ describe("CaptionView", () => {
     expect(screen.getByTestId("caption-stage").style.getPropertyValue("--ok-line")).toBe(`${config.font_size_px * config.line_height}px`);
   });
 
+  it("kaca keeps a new word hidden until the plate has reached its new width", () => {
+    const kaca = { ...config, style: "kaca" };
+    const at = (id: string, text: string, x: number, phase: "committed" | "exiting" = "committed") => ({ id, text, x, y: 0, opacity: 1, scale: 1, phase });
+    const wait = (container: HTMLElement, id: string) => container.querySelector<HTMLElement>(`.ok-word[data-id="${id}"] .ok-glyphs`)!.style.getPropertyValue("--ok-wait");
+    const ms = (v: string) => Number(v.replace("ms", ""));
+    const { container, rerender } = render(<CaptionView frame={{ t: 0, words: [at("1:0", "halo", 0)], scrollY: 0, box: { x: 0, y: 0, width: 100, height: 74 } }} config={kaca} />);
+    // The first page appears with its plate at full width: nothing to wait for.
+    expect(wait(container, "1:0")).toBe("");
+    // A word widens the page: it waits for the plate, the word already shown does not.
+    rerender(<CaptionView frame={{ t: 16, words: [at("1:0", "halo", 0), at("1:1", "semuanya", 110)], scrollY: 0, box: { x: 0, y: 0, width: 300, height: 74 } }} config={kaca} />);
+    expect(ms(wait(container, "1:1"))).toBeGreaterThan(80);
+    expect(wait(container, "1:0")).toBe("");
+    // A new page: its words also wait for the old page to blur out (70 ms) and one empty frame.
+    rerender(
+      <CaptionView
+        frame={{ t: 32, words: [at("1:0", "halo", 0, "exiting"), at("1:1", "semuanya", 110, "exiting"), at("1:2", "oke", 0)], scrollY: 0, box: { x: 0, y: 0, width: 60, height: 74 } }}
+        config={kaca}
+      />,
+    );
+    expect(ms(wait(container, "1:2"))).toBeGreaterThan(70 + 30);
+  });
+
   it("a replaced word carries its crossfade progress, so the old text can blur out as the new one sharpens", () => {
     render(<CaptionView frame={frame()} config={{ ...config, style: "dokumenter" }} />);
     const word = document.querySelector<HTMLElement>('.ok-word[data-id="1:2"]')!;

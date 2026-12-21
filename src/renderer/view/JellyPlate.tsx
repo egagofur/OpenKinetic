@@ -1,44 +1,105 @@
 import { useEffect, useId, useLayoutEffect, useRef } from "react";
 import type { PageBox } from "../engine/layout";
-import { bounds, jellyOutline, ring, RADIUS_EM, SETTLE_S, spring, toPath, type Size } from "./jelly";
+import { arrivalS, bounds, jellyOutline, ring, RADIUS_EM, SETTLE_S, spring, toPath, WORD_PACE, type Size } from "./jelly";
 
 /** Room around the page's lines, in em: the plate is about 2.5 em tall for one line, as in the reference video. */
 export const JELLY_PAD_X_EM = 0.9;
 export const JELLY_PAD_Y_EM = 0.45;
 /** A word that only widens the page wobbles the plate this much of a page change. */
 const WORD_STRENGTH = 0.25;
+/** One frame of the reference video (30 fps): the plate stands empty this long between two pages. */
+const EMPTY_PLATE_MS = 1000 / 30;
 
-interface Shape {
+export interface JellyShape {
   from: Size;
   to: Size;
   fromCenter: [number, number];
   toCenter: [number, number];
+  /** performance.now() of the change. */
   at: number;
   strength: number;
+  /** Time stretch the outline is drawn with: 1 for a new page, WORD_PACE for a word that only widens it. */
+  pace: number;
+  /**
+   * performance.now() before which a word that appears now stays hidden: the plate reaches its new size first,
+   * then the text sharpens in. Never earlier than the previous change's, so words keep their order.
+   */
+  revealAt: number;
+  /** The shape drawn until `at`, when the change starts later than it was made (a new page waits for the old one). */
+  before: JellyShape | null;
+}
+
+/**
+ * Where the kaca plate goes, and when words may appear. Worked out while rendering, before the words, so a word
+ * that mounts in the same frame as the change it caused already knows how long to wait (CaptionView passes the
+ * wait to Word, which keeps the value it mounted with). Same inputs give the same shape, so extra renders are free.
+ * `pageKey` names the page on screen (its first word that is not leaving); an empty key keeps the last one, so a
+ * page that fades out as a whole is not taken for a new page.
+ */
+export function useJellyShape({ box, pageKey, em, reduce, pageExitMs = 0 }: { box: PageBox | null; pageKey: string; em: number; reduce: boolean; pageExitMs?: number }): JellyShape | null {
+  const shape = useRef<JellyShape | null>(null);
+  const lastPage = useRef(pageKey);
+  const wasEmpty = useRef(true);
+  const lastKey = useRef("");
+  const key = box ? `${box.x}|${box.y}|${box.width}|${box.height}|${pageKey}|${em}|${reduce}` : "";
+  if (key === lastKey.current) return shape.current;
+  lastKey.current = key;
+  if (!box) {
+    wasEmpty.current = true;
+    return shape.current;
+  }
+  const to: Size = { width: box.width + 2 * JELLY_PAD_X_EM * em, height: box.height + 2 * JELLY_PAD_Y_EM * em };
+  const toCenter: [number, number] = [box.x + box.width / 2, box.y + box.height / 2];
+  const now = performance.now();
+  const prev = shape.current;
+  const newPage = pageKey !== "" && pageKey !== lastPage.current;
+  if (pageKey !== "") lastPage.current = pageKey;
+  if (prev && Math.abs(prev.to.width - to.width) < 0.5 && Math.abs(prev.to.height - to.height) < 0.5 && !newPage) return prev;
+  if (!prev || wasEmpty.current) {
+    // The first page after an empty stage appears in place at its full width; the plate fades in with it.
+    wasEmpty.current = false;
+    shape.current = { from: to, to, fromCenter: toCenter, toCenter, at: now - SETTLE_S * 1000, strength: 0, pace: 1, revealAt: now, before: null };
+    return shape.current;
+  }
+  const strength = newPage ? 1 : WORD_STRENGTH;
+  const pace = newPage ? 1 : WORD_PACE;
+  // A new page holds the plate still while the old words blur out, then moves it, as in the reference video.
+  const at = newPage && !reduce ? now + pageExitMs : now;
+  // Start from where the plate will be then, so a change in the middle of a wobble does not jump.
+  const t = ((at - prev.at) / 1000) * prev.pace;
+  const sw = spring(t - 1 / 60, 0.52, 16);
+  const sh = spring(t - 1 / 60, 0.3, 15);
+  const from: Size = { width: prev.to.width + (prev.from.width - prev.to.width) * sw, height: prev.to.height + (prev.from.height - prev.to.height) * sh };
+  const fromCenter: [number, number] = [prev.toCenter[0] + (prev.fromCenter[0] - prev.toCenter[0]) * sw, prev.toCenter[1] + (prev.fromCenter[1] - prev.toCenter[1]) * sw];
+  // Words wait until the plate has reached its new size; a new page's words also leave the plate empty for a frame.
+  const wait = reduce ? 0 : Math.max(newPage ? EMPTY_PLATE_MS : 0, arrivalS(from, to, em, strength, pace) * 1000);
+  const before = at > now ? { ...prev, before: null } : null;
+  shape.current = { from, to, fromCenter, toCenter, at, strength, pace, revealAt: Math.max(prev.revealAt, at + wait), before };
+  return shape.current;
 }
 
 /**
  * The kaca plate: a dark glass slab behind the current page whose outline springs like jelly whenever the page
  * changes size (src/renderer/view/jelly.ts). The outline is drawn into a clip path for the glass and into an SVG
- * for the glossy rim, imperatively on animation frames, and only while it moves.
+ * for the glossy rim, imperatively on animation frames, and only while it moves. Where it goes comes from
+ * useJellyShape.
  */
-export function JellyPlate({ box, pageKey, em, reduce }: { box: PageBox | null; pageKey: string; em: number; reduce: boolean }) {
+export function JellyPlate({ shape: next, empty, em, reduce }: { shape: JellyShape | null; empty: boolean; em: number; reduce: boolean }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const glassRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
-  const shape = useRef<Shape | null>(null);
-  const lastPage = useRef(pageKey);
-  const wasEmpty = useRef(true);
+  const shape = useRef<JellyShape | null>(null);
   const raf = useRef(0);
   const clipId = `ok-jelly-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
 
   const draw = (now: number): boolean => {
-    const s = shape.current;
+    const target = shape.current;
+    const s = target && now < target.at && target.before ? target.before : target;
     const root = rootRef.current;
     const glass = glassRef.current;
     const svg = svgRef.current;
     if (!s || !root || !glass || !svg) return false;
-    const t = (now - s.at) / 1000;
+    const t = Math.max(0, ((now - s.at) / 1000) * s.pace);
     const settled = reduce || t >= SETTLE_S;
     const points = settled ? ring(s.to, RADIUS_EM * em) : jellyOutline({ from: s.from, to: s.to, t, em, strength: s.strength });
     const c = settled ? 0 : spring(t - 1 / 60, 0.52, 16);
@@ -57,7 +118,7 @@ export function JellyPlate({ box, pageKey, em, reduce }: { box: PageBox | null; 
     glass.style.clipPath = `path("${path}")`;
     svg.setAttribute("viewBox", `0 0 ${w.toFixed(1)} ${h.toFixed(1)}`);
     for (const p of svg.querySelectorAll("path")) p.setAttribute("d", path);
-    return !settled;
+    return !settled || s !== target;
   };
 
   const run = () => {
@@ -73,39 +134,17 @@ export function JellyPlate({ box, pageKey, em, reduce }: { box: PageBox | null; 
   };
 
   useLayoutEffect(() => {
-    if (!box) {
-      wasEmpty.current = true;
-      return;
-    }
-    const to: Size = { width: box.width + 2 * JELLY_PAD_X_EM * em, height: box.height + 2 * JELLY_PAD_Y_EM * em };
-    const toCenter: [number, number] = [box.x + box.width / 2, box.y + box.height / 2];
+    if (!next) return;
+    shape.current = next;
     const now = performance.now();
-    const prev = shape.current;
-    const newPage = pageKey !== lastPage.current;
-    lastPage.current = pageKey;
-    if (prev && Math.abs(prev.to.width - to.width) < 0.5 && Math.abs(prev.to.height - to.height) < 0.5 && !newPage) return;
-    if (!prev || wasEmpty.current) {
-      // The first page after an empty stage appears in place; the plate fades in with it.
-      wasEmpty.current = false;
-      shape.current = { from: to, to, fromCenter: toCenter, toCenter, at: now - SETTLE_S * 1000, strength: 0 };
-      draw(now);
-      return;
-    }
-    // Start from where the plate is now, so a change in the middle of a wobble does not jump.
-    const t = (now - prev.at) / 1000;
-    const sw = spring(t - 1 / 60, 0.52, 16);
-    const sh = spring(t - 1 / 60, 0.3, 15);
-    const from: Size = { width: prev.to.width + (prev.from.width - prev.to.width) * sw, height: prev.to.height + (prev.from.height - prev.to.height) * sh };
-    const fromCenter: [number, number] = [prev.toCenter[0] + (prev.fromCenter[0] - prev.toCenter[0]) * sw, prev.toCenter[1] + (prev.fromCenter[1] - prev.toCenter[1]) * sw];
-    shape.current = { from, to, fromCenter, toCenter, at: now, strength: newPage ? 1 : WORD_STRENGTH };
-    if (reduce) draw(now);
+    if (reduce || ((now - next.at) / 1000) * next.pace >= SETTLE_S) draw(now);
     else run();
-  }, [box?.x, box?.y, box?.width, box?.height, pageKey, em, reduce]);
+  }, [next, reduce]);
 
   useEffect(() => () => cancelAnimationFrame(raf.current), []);
 
   return (
-    <div ref={rootRef} className="ok-jelly" data-empty={box === null} aria-hidden="true">
+    <div ref={rootRef} className="ok-jelly" data-empty={empty} aria-hidden="true">
       <div ref={glassRef} className="ok-jelly-glass" />
       <svg ref={svgRef} className="ok-jelly-rim">
         <defs>

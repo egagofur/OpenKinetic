@@ -3,7 +3,7 @@ import { useEffect, useState, type CSSProperties } from "react";
 import type { RenderConfig } from "@/types/subtitle-event";
 import { captionFontWeight } from "../engine/font";
 import { displayText, templateOf, wordRole, type CaptionTemplate } from "../templates";
-import { JellyPlate } from "./JellyPlate";
+import { JellyPlate, useJellyShape } from "./JellyPlate";
 import type { RenderFrame, RenderWord } from "../engine/types";
 import "./caption.css";
 
@@ -86,8 +86,11 @@ function Letters({ text }: { text: string }) {
 
 type LineEdge = "start" | "end" | "both";
 
-function Word({ word, still, active, fast, template, edge }: { word: RenderWord; still: boolean; active: boolean; fast: boolean; template: CaptionTemplate; edge?: LineEdge }) {
+function Word({ word, still, active, fast, template, edge, waitMs = 0 }: { word: RenderWord; still: boolean; active: boolean; fast: boolean; template: CaptionTemplate; edge?: LineEdge; waitMs?: number }) {
   const t = still ? INSTANT : fast ? FAST : SPRING;
+  // How long the word stays hidden before its entry plays (kaca: until the plate has reached its new size). Kept
+  // from the first render: the entry starts once, and a later, shorter wait must not move it.
+  const [wait] = useState(() => Math.round(waitMs));
   const cf = word.crossfadeFrom;
   const style: Vars = {
     "--ok-opacity": word.opacity,
@@ -98,7 +101,7 @@ function Word({ word, still, active, fast, template, edge }: { word: RenderWord;
   };
   const newStyle: Vars = cf ? { ...style, "--ok-opacity": word.opacity * cf.progress } : style;
   const shown = displayText(template, word.text);
-  const glyphStyle: Vars = { ...newStyle, "--ok-n": [...shown].length };
+  const glyphStyle: Vars = { ...newStyle, "--ok-n": [...shown].length, ...(wait > 0 ? { "--ok-wait": `${wait}ms` } : {}) };
   return (
     <motion.span
       className="ok-word"
@@ -193,11 +196,17 @@ export function CaptionView({ frame, config, liveSince = null }: { frame: Render
   // A new page gets a new inner plate, so its entry animation plays once per page.
   const pageKey = frame.words[0]?.id ?? "";
   const edges = template.ribbon ? lineEdges(frame.words) : null;
+  // The page on screen for the plate: its first word that is not leaving, so the plate knows of a new page as soon
+  // as the old words start to blur out.
+  const livePage = frame.words.find((w) => w.phase !== "exiting")?.id ?? "";
+  const jelly = useJellyShape({ box: template.glass === "jelly" ? (box ?? null) : null, pageKey: livePage, em: config.font_size_px, reduce, pageExitMs: template.pageExitMs });
+  // Words that appear now wait until the plate has reached its new size (kaca), so the width comes first, then the text.
+  const waitMs = template.glass === "jelly" && jelly ? Math.max(0, jelly.revealAt - performance.now()) : 0;
   return (
     <div className="ok-card" data-style={config.style} data-empty={frame.words.length === 0}>
       <div className="ok-stage" data-testid="caption-stage" style={stage} aria-live="off">
         <motion.div className="ok-scroll" initial={{ y: -frame.scrollY }} animate={{ y: -frame.scrollY }} transition={reduce ? INSTANT : SPRING}>
-          {template.glass === "jelly" && <JellyPlate box={box ?? null} pageKey={pageKey} em={config.font_size_px} reduce={reduce} />}
+          {template.glass === "jelly" && <JellyPlate shape={jelly} empty={!box} em={config.font_size_px} reduce={reduce} />}
           {plate && template.glass !== "jelly" && (
             <motion.div className="ok-plate" layout style={plate} transition={reduce ? INSTANT : FAST} aria-hidden="true">
               <div key={pageKey} className="ok-plate-in" />
@@ -209,7 +218,7 @@ export function CaptionView({ frame, config, liveSince = null }: { frame: Render
             </motion.div>
           )}
           {frame.words.map((w) => (
-            <Word key={w.id} word={w} still={reduce} active={w.id === active} fast={template.layout !== "scroll"} template={template} edge={edges?.get(w.id)} />
+            <Word key={w.id} word={w} still={reduce} active={w.id === active} fast={template.layout !== "scroll"} template={template} edge={edges?.get(w.id)} waitMs={waitMs} />
           ))}
         </motion.div>
       </div>

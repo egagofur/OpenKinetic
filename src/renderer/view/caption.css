@@ -738,8 +738,10 @@ html[data-target="obs"] #root {
   stop-color: var(--kaca-rim);
 }
 
+/* A new word waits (--ok-wait, from useJellyShape) until the plate has reached its new size; the backwards fill
+   keeps it hidden meanwhile, so the plate leads and the text follows. */
 .ok-card[data-style="kaca"] .ok-glyphs {
-  animation: ok-kaca-in var(--dur-kaca-in) linear both;
+  animation: ok-kaca-in var(--dur-kaca-in) linear var(--ok-wait, 0ms) both;
 }
 
 .ok-card[data-style="kaca"] .ok-word[data-role="filler"] .ok-glyphs {
